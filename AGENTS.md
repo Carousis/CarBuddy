@@ -3,7 +3,7 @@
 ## Scope and authority
 
 - Read README.md and all six documents in docs/ before starting a feature. PRODUCT_SPEC.md defines product behavior; DATA_MODEL.md defines data invariants; ROADMAP.md and TEST_PLAN.md define phase boundaries and gates. Resolve contradictions with the owner before implementation; do not silently expand scope.
-- Current state: documentation only. **Do not start Phase 0 or generate Flutter code until the owner explicitly authorizes it.** After that, implement only the approved phase. Do not proceed to the next phase without owner review and acceptance of the current gate.
+- Current state: Phase 0 explicitly authorized on 2026-12-30. Implement only Phase 0; Phase 1 remains blocked pending CI, device verification and explicit owner acceptance. Do not proceed to the next phase without owner review and acceptance of the current gate.
 - Android only, Flutter/Dart, English-first minimalist UI. Support multiple cars. No server, accounts, cloud sync, AI integration, paid APIs, analytics, ads, community features, motorcycle support, vehicle document vault or embedded map.
 - OBD2 is Phase 7 only; no Bluetooth permissions/dependencies or hardware work in earlier phases.
 

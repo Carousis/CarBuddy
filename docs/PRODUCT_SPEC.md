@@ -1,6 +1,6 @@
 # CarBuddy product specification
 
-Status: agreed planning baseline, 2026-12-29. Implementation is not authorized yet.
+Status: agreed planning baseline, 2026-12-29. Phase 0 authorized on 2026-12-30; all subsequent phases remain gated.
 
 ## Purpose and constraints
 

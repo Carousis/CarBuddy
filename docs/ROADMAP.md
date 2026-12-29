@@ -1,6 +1,6 @@
 # Development roadmap
 
-Status: planning only. All gates are unchecked; no phase has started. Owner authorizes each phase individually. Each phase ends with a tested APK, actual test report, changelog and review. No dates/effort commitments yet. Deliver incrementally and never expose unfinished controls.
+Status: Phase 0 authorized and in progress; Phase 1–7 not started. Phase 0 implementation and local tests are recorded in PHASE_0_REPORT.md; CI and physical device gates must be verified before acceptance. Owner authorizes each phase individually. Each phase ends with a tested APK, actual test report, changelog and review. No dates/effort commitments yet. Deliver incrementally and never expose unfinished controls.
 
 | Phase | Outcome | Dependencies |
 |---|---|---|

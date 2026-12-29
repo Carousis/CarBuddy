@@ -1,8 +1,17 @@
 # Changelog
 
-All notable project changes are documented here. This is a planning baseline, not a software release.
+All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
-## Unreleased — 2026-12-29
+## Unreleased — 2026-12-30 (Phase 0)
+
+### Added
+- Android-only Flutter project with Material 3 Home and Settings, light/dark/system preference, application router and Riverpod provider setup.
+- Drift SQLite app_settings v1, generated code, schema snapshot and safe migration guard.
+- Automated widget and database tests, pinned SDK/dependency lockfile, GitHub Actions debug APK build and artifact workflow.
+- App-private local storage and Android automatic backup disabled; no OBD or garage CRUD.
+- Phase 0 verification report and manual device test checklist. Stable signing and Phase 1 remain pending.
+
+## Planning baseline — 2026-12-29
 
 ### Added
 - Product scope and business rules, application flow, logical data model, Flutter architecture, phased roadmap and acceptance test plan.
