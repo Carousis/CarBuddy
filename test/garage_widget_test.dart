@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 void main() {
   testWidgets('switch cars and quick add to the displayed car', (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
+
     final repo = GarageRepository(db);
     final date = localDate(DateTime.now());
     await tester.runAsync(() async {
@@ -50,5 +50,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1100 km'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    final closing = db.close();
+    await tester.pump(const Duration(seconds: 1));
+    await closing;
   });
 }

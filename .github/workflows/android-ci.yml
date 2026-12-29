@@ -62,6 +62,7 @@ jobs:
       - name: Static analysis
         run: flutter --suppress-analytics --no-version-check analyze --no-pub
       - name: Automated tests
+        timeout-minutes: 5
         run: flutter --suppress-analytics --no-version-check test --no-pub
       - name: Build disposable ARM64 release APK
         run: flutter --suppress-analytics --no-version-check build apk --release --target-platform android-arm64 --split-per-abi --analyze-size --no-pub
