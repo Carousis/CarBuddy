@@ -9,7 +9,7 @@ All notable project changes are documented here. This is an unreleased technical
 - Drift SQLite app_settings v1, generated code, schema snapshot and safe migration guard.
 - Automated widget and database tests, pinned SDK/dependency lockfile, GitHub Actions debug APK build and artifact workflow.
 - App-private local storage and Android automatic backup disabled; no OBD or garage CRUD.
-- Phase 0 verification report and manual device test checklist. Stable signing and Phase 1 remain pending.
+- Phase 0 verification report and manual device test checklist. CI successful on Ubuntu 24.04, artifact available; stable signing, owner device acceptance, and Phase 1 remain pending.
 
 ## Planning baseline — 2026-12-29
 

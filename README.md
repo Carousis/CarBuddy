@@ -4,7 +4,7 @@ Tools for monitoring my cars — an offline-first personal vehicle management as
 
 ## Status
 
-**Phase 0 — Foundation implementation in progress; owner device acceptance pending.** Only the technical prototype is implemented. Phase 1 is not authorized. Use test data only until stable signing and backup/recovery are established.
+**Phase 0 — CI build successful; owner device acceptance pending.** Only the technical prototype is implemented. Phase 1 is not authorized. Use test data only until stable signing and backup/recovery are established.
 
 CarBuddy is intended for free personal use and sharing as an Android APK. It supports multiple cars, with manual odometer records, customizable maintenance, service history, repair tasks, personal spare-part catalog, fuel and expense reporting, manual tax records/reminders, personal workshop bookmarks, clinometer, PDF service book and local backup/restore. Basic read-only OBD2 diagnostics is deliberately deferred until after the core release.
 
@@ -33,6 +33,6 @@ flutter test --no-pub
 flutter build apk --debug --no-pub
 ```
 
-Linux tests require system SQLite (`libsqlite3-dev` on Debian/Ubuntu). Android uses the bundled SQLite configured by the package. Drift generated source is committed; after changing tables run `dart run build_runner build` and export the schema snapshot. GitHub Actions builds and uploads the disposable debug APK. View the [Android CI workflow](.github/workflows/android-ci.yml) and [Actions runs](https://github.com/Carousis/CarBuddy/actions). Debug artifacts are not stable releases: ephemeral signing can prevent in-place updates.
+Linux tests require system SQLite (`libsqlite3-dev` on Debian/Ubuntu). Android uses the bundled SQLite configured by the package. Drift generated source is committed; after changing tables run `dart run build_runner build` and export the schema snapshot. GitHub Actions builds and uploads the disposable debug APK. View the [Android CI workflow](.github/workflows/android-ci.yml) and [Actions runs](https://github.com/Carousis/CarBuddy/actions). The [first successful Phase 0 APK artifact](https://github.com/Carousis/CarBuddy/actions/runs/52615992942/artifacts/18185376036) is available from [run 52615992942](https://github.com/Carousis/CarBuddy/actions/runs/52615992942) (artifact retention 14 days). Debug artifacts are not stable releases: ephemeral signing can prevent in-place updates.
 
 The existing [license](LICENSE) is retained. No license changes are made by this planning baseline.
