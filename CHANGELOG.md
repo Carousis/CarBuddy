@@ -14,6 +14,8 @@ All notable project changes are documented here. This is an unreleased technical
 ### Changed
 - Default CI artifact changed from universal debug to disposable ARM64 release mode; added an actual 25 MB APK size gate, ZIP-entry breakdown and Flutter code-size analysis artifact, plus asset optimization guidelines. CI passed all checks and produced a 19,199,435-byte ARM64 release-mode APK (19.20 MB; 25 MB budget passed). Owner physical-device acceptance and stable signing remain pending.
 
+- Changed APK artifact ZIP compression to level 6 without modifying the signed APK. Owner reported successful device smoke test; separate SQLite experiment authorized, Phase 1 remains gated.
+
 ## Planning baseline — 2026-12-29
 
 ### Added

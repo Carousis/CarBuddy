@@ -75,3 +75,7 @@ Owner requested optimized ARM64 release APK before Phase 1. No changes to Dart a
 | Total APK | 19,199,435 |
 
 The approximately 88.6% reduction relative to the owner-reported ~169 MB is illustrative rather than exact; the original APK was not independently measured. CI baseline is 19,199,435 bytes for future identical ABI/release comparisons. See [APK and asset optimization](APK_OPTIMIZATION.md). Owner physical device check and stable signing/recovery remain pending; Phase 1 not started.
+
+## Owner test and artifact compression
+
+Owner reported the ARM64 release APK installed and worked safely on their phone. Specific device/Android version, airplane-mode and persistence checklist details were not supplied. Owner authorized ZIP level 6 and separate Android system SQLite experiment before Phase 1; no feature development authorized. Keep bundled SQLite on main until experimental results and owner decision. ZIP simulation: 8,907,847 bytes (level 6) from the 19,199,435-byte signed APK; CI measurement pending.
