@@ -14,9 +14,9 @@ Status: Phase 0 authorized and in progress; Phase 1–7 not started. Phase 0 imp
 | 7 | CarBuddy 1.1 diagnostic update | Phase 6 accepted |
 
 ## 0 — Project Foundation
-Flutter Android bootstrap (no existing source assumed), application ID, compatible/pinned SDK/package versions, folder conventions, theme/navigation shell, Riverpod, SQLite/Drift database/migration foundation/settings, basic validation and error patterns, GitHub Actions format/analyze/test/build/artifact. Configure signing continuity and basic safe backup/recovery approach before real data entry; test owner-device installation. No OBD work.
+Flutter Android bootstrap (no existing source assumed), application ID, compatible/pinned SDK/package versions, folder conventions, theme/navigation shell, Riverpod, SQLite/Drift database/migration foundation/settings, basic validation and error patterns, GitHub Actions format/analyze/test/build/artifact; ARM64 release-mode APK with enforced 25 MB Phase 0 size budget and size analysis. Configure signing continuity and basic safe backup/recovery approach before real data entry; test owner-device installation. No OBD work.
 
-Gate: CI builds APK, artifact accessible, installed/launched offline on owner Android, theme and basic navigation usable, local DB round-trip, tests and analysis pass; documentation records versions and actual build commands. No production data in unsigned/disposable prototype.
+Gate: CI builds APK, artifact accessible, installed/launched offline on owner Android, theme and basic navigation usable, local DB round-trip, tests and analysis pass; documentation records versions and actual build commands; APK size budget and ABI verified. No production data in unsigned/disposable prototype.
 
 ## 1 — Garage & Odometer
 Multi-car CRUD (archive only), active selector, current/historical manual odometer with validation, dashboard and Quick Add foundation, photo optional. Data partitioned per car, shared app settings persist. Basic safe recovery before real records.
@@ -54,4 +54,4 @@ Only after stable 1.0. Verify Classic ELM327 protocol and physical adapter/ECU; 
 Gate: real adapter connects and verified ECU data read; unsupported/stale PIDs identified, DTC/freeze frame correctly handled, session save and CSV, reconnect/error/permission handling tested; no fake data, no regression offline/non-OBD features; release APK and owner signoff. If hardware incompatibility blocks it, report honestly and retain stable 1.0.
 
 ## Exit-gate process
-Run relevant tests in TEST_PLAN.md, format/analyze, CI build and owner manual tests. Document pass/fail/not-run with evidence and artifact, known limitations, migration notes and next phase proposal. Update changelog; tag accepted milestone. Never mark tests passed based solely on code inspection; obtain approval before advancing.
+Run relevant tests in TEST_PLAN.md, format/analyze, CI build and owner manual tests. Document pass/fail/not-run with evidence and artifact, known limitations, migration notes and next phase proposal. Review APK size and asset changes per [APK optimization](APK_OPTIMIZATION.md). Update changelog; tag accepted milestone. Never mark tests passed based solely on code inspection; obtain approval before advancing.

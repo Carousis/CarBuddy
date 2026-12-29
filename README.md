@@ -19,6 +19,7 @@ No account, backend, cloud sync, ads, analytics, AI API, paid map SDK or communi
 - [Roadmap](docs/ROADMAP.md) — phase boundaries and exit gates.
 - [Test plan](docs/TEST_PLAN.md) — acceptance and regression tests.
 - [Agent instructions](AGENTS.md) — mandatory working rules.
+- [APK and asset optimization](docs/APK_OPTIMIZATION.md) — size budget, measurement and asset guidelines.
 - [Changelog](CHANGELOG.md) — project changes.
 
 ## Development and builds
@@ -30,9 +31,9 @@ flutter pub get --enforce-lockfile
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze --no-pub
 flutter test --no-pub
-flutter build apk --debug --no-pub
+flutter build apk --release --target-platform android-arm64 --split-per-abi --analyze-size --no-pub
 ```
 
-Linux tests require system SQLite (`libsqlite3-dev` on Debian/Ubuntu). Android uses the bundled SQLite configured by the package. Drift generated source is committed; after changing tables run `dart run build_runner build` and export the schema snapshot. GitHub Actions builds and uploads the disposable debug APK. View the [Android CI workflow](.github/workflows/android-ci.yml) and [Actions runs](https://github.com/Carousis/CarBuddy/actions). The [first successful Phase 0 APK artifact](https://github.com/Carousis/CarBuddy/actions/runs/52615992942/artifacts/18185376036) is available from [run 52615992942](https://github.com/Carousis/CarBuddy/actions/runs/52615992942) (artifact retention 14 days). Debug artifacts are not stable releases: ephemeral signing can prevent in-place updates.
+Linux tests require system SQLite (`libsqlite3-dev` on Debian/Ubuntu). Android uses the bundled SQLite configured by the package. Drift generated source is committed; after changing tables run `dart run build_runner build` and export the schema snapshot. GitHub Actions builds and uploads a disposable ARM64 release-mode APK and size analysis. View the [Android CI workflow](.github/workflows/android-ci.yml) and [Actions runs](https://github.com/Carousis/CarBuddy/actions). The Phase 0 25 MB APK size budget is enforced in CI. Release-mode test APKs still use disposable debug signing; ephemeral signing can prevent in-place updates. Do not enter real records.
 
 The existing [license](LICENSE) is retained. No license changes are made by this planning baseline.

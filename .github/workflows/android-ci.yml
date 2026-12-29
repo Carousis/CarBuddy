@@ -63,12 +63,31 @@ jobs:
         run: flutter --suppress-analytics --no-version-check analyze --no-pub
       - name: Automated tests
         run: flutter --suppress-analytics --no-version-check test --no-pub
-      - name: Build disposable debug APK
-        run: flutter --suppress-analytics --no-version-check build apk --debug --no-pub
+      - name: Build disposable ARM64 release APK
+        run: flutter --suppress-analytics --no-version-check build apk --release --target-platform android-arm64 --split-per-abi --analyze-size --no-pub
+      - name: Inspect APK and enforce size budget
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/apk-report
+          cp "$HOME"/.flutter-devtools/apk-code-size-analysis*.json build/apk-report/
+          status=0
+          python3 scripts/apk_size.py build/app/outputs/flutter-apk/app-arm64-v8a-release.apk --max-bytes 25000000 | tee build/apk-report/apk-size.md || status=$?
+          cat build/apk-report/apk-size.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: CarBuddy-phase0-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: CarBuddy-android-arm64-release-test
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Upload APK size report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarBuddy-apk-size-report
+          path: build/apk-report/
+          if-no-files-found: ignore
           retention-days: 14

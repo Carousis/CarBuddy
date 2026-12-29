@@ -1,6 +1,6 @@
 # Acceptance criteria and test plan
 
-Phase 0 implementation and test results are tracked in PHASE_0_REPORT.md. All later-phase tests are Not run. Use synthetic data, deterministic clock and DB fixtures, real Android owner tests where specified. Unit tests for pure rules; widgets for forms/states; integration tests for atomic transactions, migrations and backup; manual/device tests for OS/hardware. Report actual result, build SHA/APK, environment and steps for failures. Every phase also runs previous regression suite, format check, static analysis and CI APK build. Owner approval required before next phase.
+Phase 0 implementation and test results are tracked in PHASE_0_REPORT.md. All later-phase tests are Not run. Use synthetic data, deterministic clock and DB fixtures, real Android owner tests where specified. Unit tests for pure rules; widgets for forms/states; integration tests for atomic transactions, migrations and backup; manual/device tests for OS/hardware. Report actual result, build SHA/APK, environment and steps for failures. Every phase also runs previous regression suite, format check, static analysis and CI APK build. Owner approval required before next phase. Review actual APK size growth and asset/dependency changes according to [APK optimization](APK_OPTIMIZATION.md) for each phase.
 
 ## Foundation (P0)
 | ID | Scenario | Expected |
@@ -10,6 +10,7 @@ Phase 0 implementation and test results are tracked in PHASE_0_REPORT.md. All la
 | FND-003 | Light/dark + navigation | Consistent readable UI, usable routes/back |
 | FND-004 | SQLite round trip and reopen | Stored fixture persists |
 | FND-005 | Review signing/recovery before real records | Stable identity/backup plan, no secrets in repo |
+| FND-006 | Build ARM64 release APK and inspect size | Single arm64-v8a, AOT library, no debug kernel, actual APK <= 25,000,000 bytes; size report and analysis artifact |
 
 ## Garage & mileage (P1)
 | ID | Scenario | Expected |

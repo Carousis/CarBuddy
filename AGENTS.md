@@ -17,6 +17,7 @@
 - Data remain local. Request only necessary permissions at feature-use time; do not commit user data, backups, signing keys, tokens or credentials. Never store STNK, VIN/chassis/engine numbers or identity documents. Optional vehicle photos and service receipt images are allowed; inform users about privacy.
 - Default templates are editable examples, not manufacturer-approved maintenance or safety guidance. Do not claim diagnostics, fuel estimates, tax amounts or phone angles are guaranteed accurate.
 - Keep dependencies small, verify compatibility and licenses; pin reproducible versions and commit the application lockfile. Add packages only for the current phase.
+- Follow docs/APK_OPTIMIZATION.md: build an ARM64 release-mode test APK, enforce the current byte budget, record actual APK size/delta, review assets and dependencies in every phase. Do not silently relax size gates.
 - Keep changes narrowly scoped; preserve unrelated files and existing LICENSE. Record decisions and changes in the appropriate docs and CHANGELOG.md.
 
 ## Verification and handoff

@@ -1,0 +1,28 @@
+# APK and asset optimization
+
+Applies from Phase 0 onward. CarBuddy is an offline-first personal utility: avoid unnecessary code, native libraries and bundled assets.
+
+## Distribution and measurement
+
+- Owner test builds use a single-ABI ARM64 (`arm64-v8a`) optimized release APK, not a universal debug APK. Debug remains available for developers locally. Other ABIs may be built separately when needed; do not bundle every ABI in the default download.
+- Command: `flutter build apk --release --target-platform android-arm64 --split-per-abi --analyze-size --no-pub`. Output: `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`. This prototype retains Flutter's debug signing config; it is not a stable signed production release. Never use real car data until signing continuity and recovery are verified.
+- CI measures the actual APK file in bytes, verifies the ABI and AOT library, reports compressed/uncompressed ZIP entry groups, largest entries and SHA-256, and attaches the Flutter DevTools size analysis JSON. The APK, GitHub artifact ZIP and installed size are different metrics; do not compare them interchangeably.
+- Initial Phase 0 budget: <= 25,000,000 bytes (25 MB decimal). Future provisional targets: MVP <= 30 MB, feature-complete <= 40 MB; revise only with measured evidence and owner approval. Current CI budget stays in force until explicitly revised. Investigate unexpected growth, review the largest entries and Dart analysis diff before accepting each phase; never remove needed functionality just to meet a number.
+- Inspect size reports with Dart DevTools (`dart devtools --appSizeBase=path/to/apk-code-size-analysis.json`); record measured baselines, deltas, and reasons for new dependencies in phase reports. Preserve icon tree shaking and default release optimizations. Test shrink/obfuscation changes and native plugin compatibility before enabling additional rules; no size-driven changes to signing, privacy, backup or data safety.
+
+## Bundled asset rules
+
+- Prefer Material icons (constant references for tree shaking), native UI shapes and existing Flutter widgets; use simple vector artwork only when useful. No duplicate icon packs, unused font weights, full icon fonts or decorative stock-photo libraries. Avoid adding a rendering library solely for an SVG or single icon; prefer native widgets or appropriately exported assets.
+- Use WebP for photographic/illustrative raster assets when quality permits; PNG for crisp transparency or exact pixel graphics when appropriate. Resize to actual rendered physical pixels including needed density variants, do not bundle full-resolution originals or redundant variants; inspect on representative devices/light/dark. Keep editable source artwork outside the runtime asset set. For each asset record purpose, license, file size, dimensions; exclude unused files, design sources, debug fixtures and unnecessary fonts from pubspec asset declarations.
+- Provisional review thresholds: investigate bundled images over 250 KB and cumulative new bundled artwork/fonts over 1 MB per phase (not automatic rejection). Limit supported local fonts/weights to required scripts; preserve readability and offline coverage. Prefer system fonts where adequate.
+- Future user photos (vehicles, receipts) are local data, not APK assets. Resize/compress managed copies to a sensible display resolution (starting point longest edge 1600 px, quality ~80 for lossy encoding; receipt legibility checked, allow higher quality where needed), remove unnecessary location/EXIF metadata, generate thumbnails on demand, avoid duplicate copies and decode at display size. Never modify the source file, silently discard needed receipt detail, or delete referenced data. Apply managed-file lifecycle and backup rules; validate quality, storage and recovery before implementation. No network image fetch required.
+- Do not bundle sample cars, receipt images, OBD datasets, map SDKs, or other feature assets before their authorized phase. Use small synthetic test fixtures outside runtime assets. Audit licenses for any packaged assets.
+- No asset optimization may compromise accessibility, user data, offline operation or PDF legibility.
+
+## Reviewer checklist
+
+- [ ] Single ABI and release build verified; APK byte count and hash recorded.
+- [ ] Compare APK and asset groups against last accepted baseline; justify growth.
+- [ ] Audit new dependency, native libraries, images/fonts and asset declarations; remove unused items.
+- [ ] Verify visual quality/readability and local storage/backup behavior where applicable.
+- [ ] Run prior regression tests and owner device tests; size alone is not acceptance.
