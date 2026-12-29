@@ -12,7 +12,8 @@ dependencies:
   flutter_riverpod: 3.5.0
   go_router: 18.2.1
   drift: 2.36.0
-  drift_flutter: 0.3.1
+  drift_sqflite: 2.0.1
+  path_provider: 2.1.6
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -23,12 +24,15 @@ flutter:
   uses-material-design: true
 
 # Host tests use the system SQLite to avoid a native binary download.
-# Android ships the verified, bundled SQLite binary from the sqlite3 package.
+# Android uses the public SDK SQLite API through sqflite, not sqlite3 FFI.
+# The process asset keeps sqlite3 (needed by host tests) from bundling a native
+# Android binary. No Android runtime code should invoke sqlite3 FFI.
 hooks:
   user_defines:
     sqlite3:
       source:
         linux: system
+        android: process
         default: sqlite3
       name:
         linux: sqlite3

@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
-import 'package:drift_flutter/drift_flutter.dart';
+import 'package:drift_sqflite/drift_sqflite.dart';
+import 'package:path_provider/path_provider.dart';
 
 part 'app_database.g.dart';
 
@@ -15,7 +16,13 @@ class AppSettings extends Table {
 @DriftDatabase(tables: [AppSettings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
-    : super(executor ?? driftDatabase(name: 'carbuddy'));
+    : super(executor ?? _androidDatabase());
+
+  static QueryExecutor _androidDatabase() => LazyDatabase(() async {
+    final directory = await getApplicationDocumentsDirectory();
+    // Preserve the previous Drift Flutter database file path.
+    return SqfliteQueryExecutor(path: '${directory.path}/carbuddy.sqlite');
+  });
 
   @override
   int get schemaVersion => 1;

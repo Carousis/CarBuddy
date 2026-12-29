@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, experiment/android-system-sqlite]
   pull_request:
   workflow_dispatch:
 
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   verify-and-build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 55
     env:
       FLUTTER_SUPPRESS_ANALYTICS: 'true'
       DART_SUPPRESS_ANALYTICS: 'true'
@@ -25,6 +25,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -56,7 +57,14 @@ jobs:
             sudo apt-get update && sudo apt-get install -y libsqlite3-dev
           fi
       - name: Resolve dependencies
-        run: flutter --suppress-analytics --no-version-check pub get --enforce-lockfile
+        run: flutter --suppress-analytics --no-version-check pub get
+      - name: Capture resolved experimental lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: experimental-pubspec-lock
+          path: pubspec.lock
+          if-no-files-found: error
+          retention-days: 14
       - name: Formatting
         run: dart format --output=none --set-exit-if-changed lib test
       - name: Static analysis
@@ -74,11 +82,12 @@ jobs:
           status=0
           python3 scripts/apk_size.py build/app/outputs/flutter-apk/app-arm64-v8a-release.apk --max-bytes 25000000 | tee build/apk-report/apk-size.md || status=$?
           cat build/apk-report/apk-size.md >> "$GITHUB_STEP_SUMMARY"
+          if unzip -Z1 build/app/outputs/flutter-apk/app-arm64-v8a-release.apk | grep -E '(^|/)lib(sqlite3|sqlcipher)\\.so
           exit "$status"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: CarBuddy-android-arm64-release-test
+          name: CarBuddy-system-sqlite-arm64-release-test
           path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           if-no-files-found: error
           retention-days: 14
@@ -89,5 +98,99 @@ jobs:
         with:
           name: CarBuddy-apk-size-report
           path: build/apk-report/
+          if-no-files-found: ignore
+          retention-days: 14
+; then
+            echo 'Unexpected bundled SQLite native library'; status=1
+          fi
+          exit "$status"
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarBuddy-system-sqlite-arm64-release-test
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
+      - name: Upload APK size report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarBuddy-apk-size-report
+          path: build/apk-report/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Build two x86_64 release benchmark APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/benchmark"
+          cp lib/sqlite_benchmark.dart "$RUNNER_TEMP/benchmark/"
+          flutter --suppress-analytics --no-version-check build apk --release --target-platform android-x64 --split-per-abi --target lib/sqlite_benchmark.dart --no-pub
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "$RUNNER_TEMP/benchmark/system.apk"
+          git checkout --force --detach c66303e80faf4b91cad21566bec16c969a4fa0d5
+          cp "$RUNNER_TEMP/benchmark/sqlite_benchmark.dart" lib/sqlite_benchmark.dart
+          flutter clean
+          flutter --suppress-analytics --no-version-check pub get --enforce-lockfile
+          flutter --suppress-analytics --no-version-check build apk --release --target-platform android-x64 --split-per-abi --target lib/sqlite_benchmark.dart --no-pub
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "$RUNNER_TEMP/benchmark/bundled.apk"
+      - name: Benchmark on one Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          manager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$manager" ]]; then manager="$(find "$sdk_root/cmdline-tools" -path '*/bin/sdkmanager' -type f -print -quit)"; fi
+          export PATH="$sdk_root/platform-tools:$sdk_root/emulator:$(dirname "$manager"):$PATH"
+          "$manager" --sdk_root="$sdk_root" 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+          echo no | avdmanager create avd -n carbuddy-bench -k 'system-images;android-35;google_apis;x86_64' --force
+          emulator -avd carbuddy-bench -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > "$RUNNER_TEMP/benchmark/emulator.log" 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 300 adb wait-for-device
+          timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 5; done'
+          adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell getprop ro.build.version.release > "$RUNNER_TEMP/benchmark/android-version.txt"
+          for backend in bundled system; do
+            adb install -r "$RUNNER_TEMP/benchmark/$backend.apk"
+            adb shell pm clear com.carousis.carbuddy
+            adb logcat -c
+            adb shell am start -n com.carousis.carbuddy/.MainActivity
+            for i in $(seq 1 90); do
+              adb logcat -d -s flutter:I > "$RUNNER_TEMP/benchmark/$backend.log"
+              if grep -qE 'CB_BENCH_RESULT|CB_BENCH_ERROR' "$RUNNER_TEMP/benchmark/$backend.log"; then break; fi
+              sleep 2
+            done
+            adb shell am force-stop com.carousis.carbuddy
+          done
+          python3 - "$RUNNER_TEMP/benchmark" <<'PY'
+          import json, pathlib, statistics, sys
+          root = pathlib.Path(sys.argv[1])
+          report = {}
+          for backend in ('bundled', 'system'):
+              text = (root / f'{backend}.log').read_text()
+              lines = [line.split('CB_BENCH_RESULT ', 1)[1] for line in text.splitlines() if 'CB_BENCH_RESULT ' in line]
+              if not lines or 'CB_BENCH_ERROR' in text:
+                  print(text)
+                  raise SystemExit(f'Benchmark failed ({backend})')
+              trials = json.loads(lines[-1])
+              assert len(trials) == 5
+              report[backend] = {'trials': trials, 'median_us': {key: statistics.median(t[key] for t in trials) for key in trials[0] if key.endswith('_us')}}
+          print(json.dumps(report, indent=2))
+          (root / 'results.json').write_text(json.dumps(report, indent=2))
+          PY
+      - name: Upload emulator benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sqlite-benchmark-evidence
+          path: |
+            ${{ runner.temp }}/benchmark/*.log
+            ${{ runner.temp }}/benchmark/*.txt
+            ${{ runner.temp }}/benchmark/results.json
           if-no-files-found: ignore
           retention-days: 14
