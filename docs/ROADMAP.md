@@ -1,0 +1,57 @@
+# Development roadmap
+
+Status: planning only. All gates are unchecked; no phase has started. Owner authorizes each phase individually. Each phase ends with a tested APK, actual test report, changelog and review. No dates/effort commitments yet. Deliver incrementally and never expose unfinished controls.
+
+| Phase | Outcome | Dependencies |
+|---|---|---|
+| 0 | Technical prototype | Approved docs and explicit owner authorization |
+| 1 | Garage prototype | Phase 0 accepted |
+| 2 | Maintenance alpha | Phase 1 accepted |
+| 3 | Ownership alpha | Phase 2 accepted |
+| 4 | Management beta | Phase 3 accepted |
+| 5 | Feature-complete beta | Phase 4 accepted |
+| 6 | CarBuddy 1.0 core release | Phase 5 accepted |
+| 7 | CarBuddy 1.1 diagnostic update | Phase 6 accepted |
+
+## 0 — Project Foundation
+Flutter Android bootstrap (no existing source assumed), application ID, compatible/pinned SDK/package versions, folder conventions, theme/navigation shell, Riverpod, SQLite/Drift database/migration foundation/settings, basic validation and error patterns, GitHub Actions format/analyze/test/build/artifact. Configure signing continuity and basic safe backup/recovery approach before real data entry; test owner-device installation. No OBD work.
+
+Gate: CI builds APK, artifact accessible, installed/launched offline on owner Android, theme and basic navigation usable, local DB round-trip, tests and analysis pass; documentation records versions and actual build commands. No production data in unsigned/disposable prototype.
+
+## 1 — Garage & Odometer
+Multi-car CRUD (archive only), active selector, current/historical manual odometer with validation, dashboard and Quick Add foundation, photo optional. Data partitioned per car, shared app settings persist. Basic safe recovery before real records.
+
+Gate: two cars created/edited/switched/archived, correct historical chronology/current reading after backdating, no cross-car leakage, restart persistence, primary flows usable offline and tests pass.
+
+## 2 — Maintenance & Service
+Editable default/custom time/mileage/both templates, due and warning thresholds, completion, snooze, one-time adjustment, recurring interval edits; service record and flexible invoice/custom items, snapshots, free task completion, linked repair issues; shared spare-part catalog/compatibilities and optional receipt images. Use transaction coordinator; notifications: permission/denial, reconciliation, reboot test. Introduce prior-purchase/workshop minimal reference schema if needed; full expense linking UI Phase 3 and workshop UI Phase 4.
+
+Gate: schedule statuses and combined basis correct; service completes only selected tasks; no-cost completion no expense; historical no mileage valid; edits/deletes recompute; snooze/adjustment distinct; repair and catalog references function; owner tests actual notification; rollback verified.
+
+## 3 — Fuel & Expense
+Manual fuel log (no full/partial), local date, actual odometer, price/volume and clearly labeled approximate efficiency/cost per km; manual expense categories; unified service/fuel/manual aggregation and query filters, prior-purchase references and double-count prevention; charts/statistics. Tax expense added Phase 4.
+
+Gate: create/edit/delete fuel, correct price/liter/estimation/insufficient-data handling and mileage update, aggregate totals correct, no duplicated payment, all-car/date/category reports, previous phases pass.
+
+## 4 — Tax & Workshop
+Manual annual/five-year due dates and payment/breakdown, confirmation of next dates, tax reminders and report integration; shared personal workshop directory, categories/location filters, hyperlink external launch, optional service association.
+
+Gate: one payment can update two obligations without duplicate expense; reminder tests pass; manual tax amounts only; workshop save/edit/archive or safe removal and multi-category filters; external map link works or shows graceful failure; offline bookmarks; links survive appropriately in service history.
+
+## 5 — Utilities & Reports
+Clinometer with zero calibration and pitch/roll, orientation and sensor absence handling; local PDF service book, range filter, print/share; full versioned .carbuddy backup/restore with DB/settings/photos, integrity and invalid archive protection.
+
+Gate: sensor verified on real device stationary, PDF opens/prints/shares, complete backup restores on another device or fresh test installation, corrupt/incompatible archive rejected without touching active data, settings/photos/notifications consistent.
+
+## 6 — Core release (1.0)
+Integration, accessibility/layout polish, performance, permission handling, backup and migration/upgrade regression, stable signed APK release. Verify offline core including reports and reminders; external Maps may require network. Owner approval and known limitations documented.
+
+Gate: all earlier gates and test plan pass; no known blocking crashes/data loss; app update preserves records, signed install-compatible release succeeds, owner approves physical-device testing. No OBD dependencies or permissions; distribute free APK using approved release mechanism.
+
+## 7 — OBD2 diagnostics (1.1)
+Only after stable 1.0. Verify Classic ELM327 protocol and physical adapter/ECU; separate transport/protocol, simulator, supported PID detection, read-only gauges/DTC/freeze frame, data logger/graphs/CSV, alert thresholds and service linkage. No performance dyno, vehicle commands or clearing codes.
+
+Gate: real adapter connects and verified ECU data read; unsupported/stale PIDs identified, DTC/freeze frame correctly handled, session save and CSV, reconnect/error/permission handling tested; no fake data, no regression offline/non-OBD features; release APK and owner signoff. If hardware incompatibility blocks it, report honestly and retain stable 1.0.
+
+## Exit-gate process
+Run relevant tests in TEST_PLAN.md, format/analyze, CI build and owner manual tests. Document pass/fail/not-run with evidence and artifact, known limitations, migration notes and next phase proposal. Update changelog; tag accepted milestone. Never mark tests passed based solely on code inspection; obtain approval before advancing.

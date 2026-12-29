@@ -1,0 +1,47 @@
+# Application flow
+
+English-first minimal Material 3, responsive portrait layouts and dark/light themes. No sign-in or online onboarding. Use straightforward forms with clear labels, optional fields and visible validation. All mock data are conceptual, not production defaults.
+
+## Entry and navigation
+
+Launch -> open local database/migrate -> load settings -> if no active non-archived car, add/select a car -> dashboard. Persist active vehicle ID; if archived, pick another available car or show empty garage. Handle database failure explicitly; never silently recreate user data.
+
+Bottom navigation (available features only):
+- Home: dashboard, vehicle switcher/My Garage, odometer readings, upcoming reminders.
+- Service: Maintenance Schedule, Service History, Repair To-do, Spare Part Catalog.
+- Expenses: overview, Fuel Log, All Expenses, Statistics and add other expense.
+- Places: shared workshop/parts directory and filters.
+- More: Vehicle Tax, Clinometer, PDF Reports, Backup & Restore, Settings, later OBD2.
+
+Dashboard shows active profile, current odometer/date, due maintenance, estimated fuel efficiency, monthly expenses, annual tax. No fabricated placeholder values when real data absent. Quick Add offers implemented actions (odometer, service, fuel, other expense, repair, bookmark, tax). Hide deferred features; do not show inert controls. OBD2 added only in Phase 7.
+
+All vehicle-specific lists observe active vehicle; report supports all vehicles, including archived history as explicitly selected. Directory and catalog are shared, catalog can filter compatible cars. Capture vehicle ID when form opens and show it; do not change saved target on active vehicle switch. If leaving dirty form, offer discard/cancel. Double submit must not create duplicated transactions.
+
+## Main flows
+
+### Add vehicle / update odometer
+Add profile -> initial actual km -> optional photo/details -> save -> select new vehicle. Odometer form: today's date, actual reading (last reading as reference, not a new measurement), notes -> validate chronology -> save -> recalculate mileage-based reminders and dashboard. For older readings, insert chronologically; do not replace newer current reading. Archive retains history; if active archived, switch to another or empty state.
+
+### Maintenance
+Select car -> maintenance list -> choose editable template/custom item -> enter interval, completion baseline when known, threshold -> save. Show original and adjusted due where applicable. Mark completed (date, optional historical km, notes) -> save event -> next interval from actual completion -> refresh and notification reconciliation. Free checks do not create costs. Snooze changes notification only; reschedule overrides current due only; edit interval changes permanent settings. Confirm changes and prevent stale-cycle override from applying to a new cycle.
+
+### Service record
+Quick Add -> show captured car and local today -> actual odometer or unknown historical mileage -> choose optional workshop or DIY -> complaint/notes -> add arbitrary line items and optional photos -> select completed maintenance tasks separately -> optionally resolve repair issues -> review costs (including prior purchases separately) -> atomic save -> service history, odometer, reminder, expense and issue views refresh. Linked purchases show cost without charging it again. A workshop package can complete multiple maintenance tasks. Save progress/error state; allow editing/deleting with impact confirmation, regenerate derived data and notifications. If necessary retain historical snapshot of workshop/part.
+
+### Repair and parts
+Create issue -> set priority/status, notes, optional estimate/target date -> monitor/schedule/resolve in any reasonable order -> optionally associate valid same-car service -> resolved date. No auto expense from estimate. Shared catalog -> add/edit item, alternatives, supplier and compatible cars -> optionally select catalog entry in service item, capture snapshot. No inventory tracking.
+
+### Fuel / expenses
+Quick Add -> select captured car -> date (today, editable), actual odometer, fuel type, volume in L and total IDR, optional notes -> save atomically with odometer -> derived price/volume/estimate and expense update. No full/partial field. In history, edit/delete updates source and calculations. Reports filter local date range/category/car/all cars; select source row to open original record. Other expense form includes date, category, description, amount and applicable vehicle; parts expense may be linked to later service.
+
+### Tax
+Vehicle Tax -> annual/five-year due date and reminder inputs -> save. Record payment -> date and amount (optional breakdown) -> select schedules satisfied -> user confirms next due date(s) -> save one payment -> update reminders and expense report. Do not infer official amount or regulatory dates.
+
+### Workshop
+Places -> add personal bookmark with name, categories (multiple/custom), region, URL and optional contact/notes/rating -> save -> filter list by location/category -> click link to launch external app; handle missing/invalid link and missing handler. Service history link optional. Removing a shared entry must not remove past service or other data.
+
+### Utilities and release
+Clinometer -> explain indicative measurement -> calibrate stationary -> show pitch/roll, orientation handling -> session max/reset. Reports -> select vehicle/date range/inclusions -> preview -> export/print/share; cancellation harmless. Backup -> choose destination -> warn about private contents -> generate validated versioned archive; restore -> select file -> validate format/version/contents -> preview overwrite warning -> confirm -> replace only after safe staging, rebuild settings/notifications -> report success/failure. Never delete active data on invalid backup.
+
+### OBD2 (Phase 7 only)
+Open diagnostics -> choose paired adapter/request Bluetooth permission -> connect/init -> discover supported protocol/PIDs -> show supported values or unavailable/disconnected -> select sensors and record -> stop/save session or scan DTC -> link to service if desired -> CSV export. Read-only; never clear DTC or send vehicle-control commands in initial scope. Reconnect/stop gracefully; core app remains usable.

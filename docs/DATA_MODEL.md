@@ -1,0 +1,47 @@
+# Logical data model
+
+This is a logical schema, not executable SQL. Introduce tables/migrations only when needed. All IDs UUID text. Money integer IDR, km integer, mL integer (display liters); quantity decimal/fixed precision with deterministic rounding to integer IDR. Nonnegative amounts/mileage, positive fuel quantities. Calendar dates ISO local date, timestamps UTC; record date defaults today and is editable. Nullable fields mean unknown, not zero. FK constraints and same-vehicle checks; index vehicle+date, frequently queried parent IDs and categories. No independently mutable derived totals, status, current odometer, km/L or due totals. Preserve historical snapshots. Use explicit transactions; no destructive migrations.
+
+## Entities and relations
+
+| Table | Key fields (besides id/metadata as appropriate) |
+|---|---|
+| app_settings | active_vehicle_id, theme, reminder preferences, units/settings |
+| vehicles | brand, model, year, nickname?, plate?, transmission?, engine_capacity?, fuel_type?, photo_path?, purchase_date?, purchase_price?, archived_at? |
+| odometer_readings | vehicle_id, reading_km, reading_date, source (manual/service/fuel/maintenance), notes?, stable ordering metadata |
+| maintenance_templates | name, suggested time/mileage intervals, example reminder thresholds |
+| maintenance_schedules | vehicle_id, name, interval_km?, interval_value?, interval_unit? (day/month/year), initial_date?, initial_km?, thresholds, enabled |
+| maintenance_events | schedule_id, service_record_id?, completed_date, odometer_reading_id?, notes |
+| maintenance_adjustments | schedule_id, cycle reference (baseline event or initial cycle), original due date/km, adjusted due date/km?, reason?, created_at; separate snooze-until state |
+| service_records | vehicle_id, service_date, odometer_reading_id?, workshop_id?, workshop name snapshot?, complaint?, notes? |
+| service_items | service_record_id, name snapshot, category, quantity, unit_price, brand?, part_number?, supplier?, spare_part_id?, prior_expense_id?, notes |
+| service_attachments | service_record_id, managed relative path, type, metadata |
+| repair_issues | vehicle_id, title, description, identified_date, priority, status, estimated_cost?, target_date?, resolved_date?, service_record_id? |
+| spare_parts | name, OEM/part_number?, brand?, alternatives?, last_price?, supplier?, notes? |
+| part_compatibilities | spare_part_id, vehicle_id, notes?; unique pair |
+| fuel_records | vehicle_id, date, odometer_reading_id, fuel_type, volume_ml, total_price_idr, notes? |
+| expense_categories | name, builtin/custom |
+| manual_expenses | vehicle_id, date, category_id, description, amount_idr, notes? |
+| tax_schedules | vehicle_id, type (annual/five_year), due_date, reminder thresholds, enabled; unique vehicle/type |
+| tax_payments | vehicle_id, date, total_amount_idr, notes? |
+| tax_payment_items | tax_payment_id, label, amount_idr (optional breakdown; sum matches payment total) |
+| tax_payment_schedule_links | tax_payment_id, tax_schedule_id, prior due date, confirmed next due date |
+| workshops | name, city/regency, province, address?, map_url?, phone/WhatsApp?, rating?, notes?, archived_at? |
+| workshop_categories | name, builtin/custom |
+| workshop_category_links | workshop_id, category_id; unique pair |
+| notification_state | schedule identity, cycle/threshold identity, platform ID, planned/snoozed metadata as needed |
+| report/backup settings | local preferences, format metadata if required |
+
+No full_tank field. No VIN, engine number, STNK or generic document storage. Optional vehicle and receipt photos only. Workshops/catalog shared; all transactional rows scoped to vehicle directly or via parent. Later Phase 7: obd_profiles, diagnostic_sessions, dtc_records, sensor_samples/logs (timestamp, PID, units/value, validity); optional service linkage, local file storage if appropriate; exact schema deferred.
+
+## Key invariants
+- Vehicle archive preserves service, expense, tax, and other history and shared directory/catalog; disable its reminders, offer historical reports. No destructive vehicle deletion. Delete shared workshop/category/catalog only when safe or archive/detach reference while retaining snapshot; do not cascade service history. Parent-owned subordinate lines/attachments may cascade with explicit parent deletion. Recalculate linked completion and reading records; never delete unrelated manual readings or independent purchases.
+- Manual odometer, fuel and service/maintenance references point to actual observations with same car. Capture once per event when applicable; no double insertion. Current reading selected by chronological reading date with deterministic same-day ordering (request confirmation for ambiguity/inconsistent history). Reject negative readings, warn/block conflicts against surrounding chronological readings and request correction; odometer rollover/replacement is not automatically inferred. When a historical reading is unknown, leave null. Fuel requires actual mileage. Edits/deletes update dependent references safely and recompute current reading.
+- Maintenance event selects concrete schedule and optional same-car service. Baseline from latest chronological actual completion, or explicit initial baseline if no event. A missing latest mileage is unknown; do not use older mileage as if current completion happened there. Combined schedule due when either known due threshold reached; show missing basis if applicable. Status order: disabled/not scheduled otherwise overdue after due, due at threshold, due soon within custom lead, up to date before; show original and adjusted due separately. Adjustments are bound to the current cycle; snooze only affects notification. Changes to prior records recompute cycle; stale overrides not silently applied.
+- Service cost line vs task completion independent. Service items have captured price/name; use prior_expense_id to represent an already booked purchase of the same car, not another payable cost. For one expense linked to multiple lines, tracked allocations must not exceed that expense's amount; decide exact schema during implementation, enforce at save. Previously paid line shown in service-related cost, excluded from payable service subtotal and unified ledger. If linked expense would be deleted, require unlink/reclassification (or block) to avoid silently losing cost or double counting. A manual purchase and service cost count once at actual recorded payment date; a part not previously logged can be included at service date. Repair estimate excluded.
+- Unified Expense Report is a query/view combining service payable lines (service_date), fuel total (date), tax total once (date), manual expenses (date). Stable source IDs/types enable drill-down. Filter by local date range, category, vehicle/all. Tax breakdown not extra expenses; one payment may link both schedules, with explicit confirmed next due dates. Tax edits/deletes reconcile history and reminder; avoid silently overwriting later confirmed due dates.
+- Fuel price per liter = total IDR * 1000 / mL, rounded for display. Use weighted average cost/volume. Period fuel estimates only when adequate chronologically ordered valid mileage readings and recorded purchases exist: distance between first and last fuel observations, sum purchases after first observation through last as an approximation, not consumption. Show estimated km/L and IDR/km with positive distance/volume; exclude first observation purchase from interval estimate, keep it in actual period totals. If missing/inconsistent/zero data, show unavailable. No assumption of full tank; tank-level/missing-fill uncertainty remains.
+- Keep category custom labels and historical names stable. Use case-insensitive category/location filter where practical. Use optional relative attachment paths, staging on writes and cleanup only when safely unreferenced. No absolute device paths in backups.
+
+## Migration plan
+Phase 0: DB framework/settings, migration test infrastructure. Phase 1: vehicles/readings. Phase 2: maintenance, service, repair, parts, attachments; introduce only minimal shared workshop/expense reference support early or add nullable FK via later migration; phase gate does not require future module UI. Phase 3: fuel/manual expense/categories and prior-purchase linking/report. Phase 4: tax/workshops and complete unified report. Phase 5: full backup/report preferences. Phase 6: upgrade/recovery verification. Phase 7: diagnostics only. Store schema versions and export test fixtures; no data loss on updates.

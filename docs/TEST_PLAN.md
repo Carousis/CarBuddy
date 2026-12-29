@@ -1,0 +1,107 @@
+# Acceptance criteria and test plan
+
+Planning only — no implementation/test executed. All tests start Not run. Use synthetic data, deterministic clock and DB fixtures, real Android owner tests where specified. Unit tests for pure rules; widgets for forms/states; integration tests for atomic transactions, migrations and backup; manual/device tests for OS/hardware. Report actual result, build SHA/APK, environment and steps for failures. Every phase also runs previous regression suite, format check, static analysis and CI APK build. Owner approval required before next phase.
+
+## Foundation (P0)
+| ID | Scenario | Expected |
+|---|---|---|
+| FND-001 | CI from clean checkout | Pinned toolchain, format/analyze/tests pass, APK artifact available |
+| FND-002 | Install APK on Android, airplane mode, launch/restart | Core shell opens without network/account |
+| FND-003 | Light/dark + navigation | Consistent readable UI, usable routes/back |
+| FND-004 | SQLite round trip and reopen | Stored fixture persists |
+| FND-005 | Review signing/recovery before real records | Stable identity/backup plan, no secrets in repo |
+
+## Garage & mileage (P1)
+| ID | Scenario | Expected |
+|---|---|---|
+| VEH-001 | Add Aerio and Avanza fixtures, switch active | All vehicle views isolate records; active selection persists |
+| VEH-002 | Edit profile and archive car | Historical data retained, shared directory/catalog unaffected, reminders inactive |
+| VEH-003 | Switch vehicle while form is open | Captured target unambiguous; no cross-car writes |
+| VEH-004 | Invalid required/negative data | Clear validation; no record created |
+| ODO-001 | Current 185000 km; insert older 170000 km record | Current stays 185000 |
+| ODO-002 | Negative or conflicting chronological reading | Reject/require correction; no silent reset |
+| ODO-003 | Edit/delete reading used by record | Dependent data reconciled or deletion blocked; no orphan |
+| ODO-004 | Same-day observations/duplicate submission | Stable chronological order and no accidental duplicate |
+
+## Maintenance & service (P2)
+| ID | Scenario | Expected |
+|---|---|---|
+| MNT-001 | Completed at 180000 km with interval 5000 | Next due 185000 |
+| MNT-002 | One-time reschedule +1000 km | Adjusted due 186000; original due visible; interval unchanged |
+| MNT-003 | Actual completion 186000 km | Next regular due 191000; previous override ends |
+| MNT-004 | Delete latest linked service | Recompute from previous valid baseline; cancel obsolete notification/override |
+| MNT-005 | Date-only, mileage-only, combined, configured threshold | Correct due soon/due/overdue; combined earliest threshold wins |
+| MNT-006 | No baseline, disabled schedule, unknown last km | Not scheduled/disabled or explicit missing basis, no invented mileage |
+| MNT-007 | Snooze | Only notification deferred; original/adjusted due unchanged |
+| MNT-008 | Calendar month-end/leap year; local date changes | Defined consistent calendar calculation, no drift |
+| MNT-009 | Mark free tire check completed | Completion saved, next due updated, no expense |
+| SVC-001 | Single package with three selected tasks | One cost line, exactly three completions |
+| SVC-002 | Custom labor/parts/own parts, DIY, optional workshop | Arbitrary lines accepted, exact totals |
+| SVC-003 | Historical service without mileage | Saved date/notes; no fabricated reading or mileage baseline |
+| SVC-004 | Force error midway through multi-table save | DB transaction rolls back; no partial history or notifications |
+| SVC-005 | Edit/delete service | Linked events and odometer recalculated; unaffected history retained |
+| SVC-006 | Edit/delete shared catalog item after service | Historical snapshots and prices unchanged |
+| SVC-007 | Double tap save | One record/transaction |
+| RPR-001 | Open -> monitoring -> resolved with service | Correct issue status/link; estimate not treated as expense |
+| NTF-001 | Grant notification permission, schedule near-term date reminder; background app | Reminder appears subject to Android scheduling; no exact-second guarantee (device) |
+| NTF-002 | Deny/revoke permission | No crash; in-app due status still available (device) |
+| NTF-003 | Edit schedule, snooze, complete, reopen/reboot | Obsolete notifications cancelled/reconciled, no duplicate (device) |
+| NTF-004 | Mileage crossing after actual manual odometer update | Due status and eligible alert evaluated immediately; no assumed automatic tracking |
+| NTF-005 | Failure scheduling after successful service save | Service retained, reconciliation can retry |
+
+## Fuel & expenses (P3)
+| ID | Scenario | Expected |
+|---|---|---|
+| FUEL-001 | 20 L for Rp200000 | Rp10000/L; integer money, mL conversion |
+| FUEL-002 | Form open local today, backdate | Correct default and editable historical date; no full/partial option |
+| FUEL-003 | 1000 km reading then 1200 km reading with 20 L second purchase | Estimated 10 km/L (not actual); first purchase excluded from interval estimate, included in total purchases |
+| FUEL-004 | One reading, zero distance/volume, invalid history | No division by zero or fake efficiency; invalid volume rejected |
+| FUEL-005 | Edit/delete fuel | Odometer and calculations recomputed |
+| EXP-001 | Parts Rp320000 + labor Rp50000 | Total Rp370000 |
+| EXP-002 | Prior manual purchase Rp320000 linked as own part, service labor Rp50000 | Rp370000 across dates; Rp50000 paid at service; no duplicate |
+| EXP-003 | Link purchase to multiple lines beyond amount / different car | Invalid allocation/link rejected |
+| EXP-004 | Delete linked purchase | Require unlink/reclassification or block; no silent loss |
+| EXP-005 | Dates/category/vehicle filters and all-car report | Exact sums matched to source, historical edits reflect without duplicated ledger |
+| EXP-006 | Repair estimated cost or free maintenance | Not expense |
+
+## Tax & places (P4)
+| ID | Scenario | Expected |
+|---|---|---|
+| TAX-001 | One manually entered payment linked to annual and five-year schedules | One expense; user-confirmed next dates for both |
+| TAX-002 | Optional breakdown | Sum matches manual total; no automatic regulatory estimate |
+| TAX-003 | Edit due/payment, revoke permissions | Notification reconciliation and dashboard correct |
+| TAX-004 | Historical payment edit with later confirmed date | No unintended overwrite of later schedule |
+| PLC-001 | Workshop multiple categories and custom city/category | Filter and shared list work offline |
+| PLC-002 | Tap Google Maps link, offline/no handler/invalid URL | External launch if available, graceful error otherwise (device) |
+| PLC-003 | Link workshop to service, then archive/remove | Service history retained; no unintended cascade |
+
+## Utilities and release (P5/6)
+| ID | Scenario | Expected |
+|---|---|---|
+| CLN-001 | Stationary zero calibration, known orientation/tilt | Pitch/roll direction and calibration consistent (device) |
+| CLN-002 | Portrait/landscape, unsupported sensor | Correct axes or clear unavailable; no misleading safety claim (device) |
+| PDF-001 | Export selected car/range and full service book | Accurate profile/items/costs/dates; PDF opens with readable pages, no other car leakage |
+| PDF-002 | Share/print/cancel and optional photo/receipts | System integration works, cancellation harmless (device) |
+| BKP-001 | Corrupt/truncated backup | Rejected without changing active DB/files |
+| BKP-002 | Export/restore all vehicles, photos, settings | Data parity on fresh test install/other device; user confirmation; notifications rebuilt |
+| BKP-003 | Unsupported newer schema, path traversal, oversize, interrupted restore | Reject safely, preserve old data; no partial overwrite |
+| MIG-001 | Upgrade prior signed APK with real-like fixture | Same app/signing identity; migration succeeds, all history retained (device/integration) |
+| MIG-002 | Migration failure | Clearly reported, no destructive reset |
+| REL-001 | Airplane mode, principal end-to-end workflows | All core features operate offline; external map availability documented |
+| REL-002 | Permission denial, restart, small screen, light/dark | No blocking crash, usable error/empty states and no clipped critical labels |
+| REL-003 | Signed APK CI and owner acceptance | Installable/update-compatible APK with artifact/tag/known limitations; owner explicitly approves |
+
+## Deferred OBD2 (P7)
+| ID | Scenario | Expected |
+|---|---|---|
+| OBD-001 | Actual Classic ELM327 and target ECU | Pair/connect/init, protocol and PID support verified (device/car) |
+| OBD-002 | Known sample replies and malformed/timeouts | Verified decoding, proper scale/units, error state not guessed values |
+| OBD-003 | Unsupported/missing/stale sensor | Unavailable/stale label, never fake zero/old live value |
+| OBD-004 | Disconnect/reconnect, permission refusal | Safe recovery, core usable, sessions not corrupted (device) |
+| OBD-005 | Read DTC, freeze frame supported/not supported | Correct read-only response/description or unknown; no clear/reset commands |
+| OBD-006 | Record multiple selected sensors, stop, CSV | Timestamps/units/data preserved, min/max/avg correct, valid export |
+| OBD-007 | User-configured sensor warning | Configurable alert only for valid sample, no repeated flood or invented safe limits |
+| OBD-008 | No adapter and offline regression | All 1.0 functions still work |
+
+## Reporting
+For each test record ID, status (Pass/Fail/Not run/Blocked), commit/build, fixture/device/OS, observations or evidence, defect link and owner signoff if manual. Automated test failure blocks gate. Do not claim device tests passed without actual testing. Review compatibility, privacy and backups before sharing APK. Keep test data synthetic and secrets/private documents out of public repository.

@@ -1,0 +1,26 @@
+# CarBuddy agent instructions
+
+## Scope and authority
+
+- Read README.md and all six documents in docs/ before starting a feature. PRODUCT_SPEC.md defines product behavior; DATA_MODEL.md defines data invariants; ROADMAP.md and TEST_PLAN.md define phase boundaries and gates. Resolve contradictions with the owner before implementation; do not silently expand scope.
+- Current state: documentation only. **Do not start Phase 0 or generate Flutter code until the owner explicitly authorizes it.** After that, implement only the approved phase. Do not proceed to the next phase without owner review and acceptance of the current gate.
+- Android only, Flutter/Dart, English-first minimalist UI. Support multiple cars. No server, accounts, cloud sync, AI integration, paid APIs, analytics, ads, community features, motorcycle support, vehicle document vault or embedded map.
+- OBD2 is Phase 7 only; no Bluetooth permissions/dependencies or hardware work in earlier phases.
+
+## Engineering rules
+
+- Feature-based MVVM with Riverpod; keep UI, state, pure business logic, repository/database and platform adapters separated. Avoid unnecessary abstractions, empty scaffolding, dependencies and speculative features.
+- Local SQLite/Drift is the source of truth. Use explicit vehicle IDs and validated foreign keys; never infer a write target from mutable active-vehicle state.
+- Atomic multi-table saves; rollback on failure. Reconcile notifications only after commit, with retry if scheduling fails. Do not duplicate costs or store independently mutable derived totals/statuses. Maintain historical snapshots.
+- Use integer IDR, integer km, integer mL, local calendar dates and UTC metadata timestamps. Do not invent missing data. Respect nullable historical odometer.
+- Use versioned migrations and test upgrades from prior schemas. No destructive migration, forced reset or deletion of user data to fix a bug. Archive vehicles by default.
+- Data remain local. Request only necessary permissions at feature-use time; do not commit user data, backups, signing keys, tokens or credentials. Never store STNK, VIN/chassis/engine numbers or identity documents. Optional vehicle photos and service receipt images are allowed; inform users about privacy.
+- Default templates are editable examples, not manufacturer-approved maintenance or safety guidance. Do not claim diagnostics, fuel estimates, tax amounts or phone angles are guaranteed accurate.
+- Keep dependencies small, verify compatibility and licenses; pin reproducible versions and commit the application lockfile. Add packages only for the current phase.
+- Keep changes narrowly scoped; preserve unrelated files and existing LICENSE. Record decisions and changes in the appropriate docs and CHANGELOG.md.
+
+## Verification and handoff
+
+For every implemented phase: run formatting, static analysis, meaningful unit/widget/integration tests, migration tests where applicable, and CI build. Record actual commands/results, artifact link, known limitations and manual test instructions. Never mark unrun tests as passing. Real-device notification, sensor, file sharing and OBD tests require owner participation.
+
+Definition of done: requirements met; validated input; usable loading/empty/error states; offline persistence; critical business rules tested; previous features still pass; docs updated; APK built and manual acceptance completed where required. No release or phase advancement on failed gates. Commit only authorized changes; do not expose secrets. Keep a stable application ID/signing identity before real data is entered.
