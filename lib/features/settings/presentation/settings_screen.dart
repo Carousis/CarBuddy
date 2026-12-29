@@ -86,8 +86,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         const ListTile(
           contentPadding: EdgeInsets.zero,
           leading: Icon(Icons.info_outline),
-          title: Text('CarBuddy 0.0.1'),
-          subtitle: Text('Phase 0 · Technical prototype'),
+          title: Text('CarBuddy 0.1.0'),
+          subtitle: Text('Phase 1 · Garage & odometer prototype'),
         ),
         const ListTile(
           contentPadding: EdgeInsets.zero,

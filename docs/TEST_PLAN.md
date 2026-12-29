@@ -1,6 +1,6 @@
 # Acceptance criteria and test plan
 
-Phase 0 implementation and test results are tracked in PHASE_0_REPORT.md. All later-phase tests are Not run. Use synthetic data, deterministic clock and DB fixtures, real Android owner tests where specified. Unit tests for pure rules; widgets for forms/states; integration tests for atomic transactions, migrations and backup; manual/device tests for OS/hardware. Report actual result, build SHA/APK, environment and steps for failures. Every phase also runs previous regression suite, format check, static analysis and CI APK build. Owner approval required before next phase. Review actual APK size growth and asset/dependency changes according to [APK optimization](APK_OPTIMIZATION.md) for each phase.
+Phase 0 implementation and test results are tracked in PHASE_0_REPORT.md. Phase 1 verification is tracked in PHASE_1_REPORT.md. Phase 2 onward tests are Not run. Use synthetic data, deterministic clock and DB fixtures, real Android owner tests where specified. Unit tests for pure rules; widgets for forms/states; integration tests for atomic transactions, migrations and backup; manual/device tests for OS/hardware. Report actual result, build SHA/APK, environment and steps for failures. Every phase also runs previous regression suite, format check, static analysis and CI APK build. Owner approval required before next phase. Review actual APK size growth and asset/dependency changes according to [APK optimization](APK_OPTIMIZATION.md) for each phase.
 
 ## Foundation (P0)
 | ID | Scenario | Expected |

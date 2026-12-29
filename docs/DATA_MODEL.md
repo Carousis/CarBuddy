@@ -45,3 +45,6 @@ No full_tank field. No VIN, engine number, STNK or generic document storage. Opt
 
 ## Migration plan
 Phase 0: DB framework/settings, migration test infrastructure. Phase 1: vehicles/readings. Phase 2: maintenance, service, repair, parts, attachments; introduce only minimal shared workshop/expense reference support early or add nullable FK via later migration; phase gate does not require future module UI. Phase 3: fuel/manual expense/categories and prior-purchase linking/report. Phase 4: tax/workshops and complete unified report. Phase 5: full backup/report preferences. Phase 6: upgrade/recovery verification. Phase 7: diagnostics only. Store schema versions and export test fixtures; no data loss on updates.
+
+## Implemented schema v2 (Phase 1)
+`vehicles` and `odometer_readings` are introduced; `app_settings.active_vehicle_id` is nullable and references `vehicles`. Manual observations have `sequence` for stable same-day ordering, unique `(vehicle_id, reading_date, reading_km)` and an index on `(vehicle_id, reading_date)`. The current reading is derived, never stored on the vehicle. Archive preserves rows and prevents new edits; selection moves to another car or null. Photos use an app-private relative filename, not an external gallery URI. Migration v1→v2 preserves theme settings; snapshots v1 and v2 are checked in.

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:carbuddy/app/app.dart';
+import 'package:carbuddy/core/database/app_database.dart';
+import 'package:drift/native.dart';
 import 'package:carbuddy/features/settings/application/settings_providers.dart';
 import 'package:carbuddy/features/settings/data/settings_repository.dart';
 import 'package:carbuddy/features/settings/domain/theme_preference.dart';
@@ -33,11 +35,16 @@ void main() {
   testWidgets('navigation and theme setting update the visible app', (
     tester,
   ) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
     final repo = FakeSettingsRepository();
     addTearDown(repo.close);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [settingsRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          settingsRepositoryProvider.overrideWithValue(repo),
+        ],
         child: const CarBuddyApp(),
       ),
     );
@@ -68,11 +75,16 @@ void main() {
   testWidgets('save failure is visible and retains previous theme', (
     tester,
   ) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
     final repo = FakeSettingsRepository()..fail = true;
     addTearDown(repo.close);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [settingsRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          settingsRepositoryProvider.overrideWithValue(repo),
+        ],
         child: const CarBuddyApp(),
       ),
     );

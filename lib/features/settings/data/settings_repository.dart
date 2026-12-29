@@ -12,14 +12,13 @@ class DriftSettingsRepository implements SettingsRepository {
   DriftSettingsRepository(this._database, {DateTime Function()? now})
     : _now = now ?? DateTime.now;
 
-  static const _settingsId = '00000000-0000-4000-8000-000000000001';
   final AppDatabase _database;
   final DateTime Function() _now;
 
   @override
   Stream<ThemePreference> watchTheme() {
     final query = _database.select(_database.appSettings)
-      ..where((row) => row.id.equals(_settingsId));
+      ..where((row) => row.id.equals(settingsId));
     return query.watchSingleOrNull().map(
       (row) => row == null
           ? ThemePreference.system
@@ -29,14 +28,24 @@ class DriftSettingsRepository implements SettingsRepository {
 
   @override
   Future<void> setTheme(ThemePreference theme) async {
-    await _database
-        .into(_database.appSettings)
-        .insertOnConflictUpdate(
-          AppSettingsCompanion.insert(
-            id: _settingsId,
-            theme: Value(theme.name),
-            updatedAt: _now().toUtc(),
-          ),
-        );
+    await _database.transaction(() async {
+      await _database
+          .into(_database.appSettings)
+          .insert(
+            AppSettingsCompanion.insert(
+              id: settingsId,
+              updatedAt: _now().toUtc(),
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+      await (_database.update(
+        _database.appSettings,
+      )..where((row) => row.id.equals(settingsId))).write(
+        AppSettingsCompanion(
+          theme: Value(theme.name),
+          updatedAt: Value(_now().toUtc()),
+        ),
+      );
+    });
   }
 }

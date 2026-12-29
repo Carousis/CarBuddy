@@ -20,7 +20,7 @@ void main() {
     expect(pragma.read<int>('foreign_keys'), 1);
   });
 
-  test('schema v1 survives closing and reopening a file database', () async {
+  test('schema v2 survives closing and reopening a file database', () async {
     final dir = await Directory.systemTemp.createTemp('carbuddy_test_');
     addTearDown(() async => dir.delete(recursive: true));
     final file = File('${dir.path}/settings.sqlite');
@@ -39,7 +39,7 @@ void main() {
     final version = await reopened
         .customSelect('PRAGMA user_version')
         .getSingle();
-    expect(version.read<int>('user_version'), 1);
+    expect(version.read<int>('user_version'), 2);
   });
 
   test(

@@ -1,6 +1,6 @@
 # Technical architecture
 
-Status: Phase 0 underway. Flutter 3.50.4 / Dart 3.14.4; application ID com.carousis.carbuddy; min API 24, compile/target 36, NDK 28.2.13676358 and Java 21 CI (Java 17 bytecode), Flutter-generated Android template. Direct versions in pubspec.yaml, transitive lock in pubspec.lock. Material UI is the separate material_ui package on this Flutter version. Phase 0 uses debug signing only; stable signing and recovery gate before real data.
+Status: Phase 1 prototype underway; Phase 0 accepted. Flutter 3.50.4 / Dart 3.14.4; application ID com.carousis.carbuddy; min API 24, compile/target 36, NDK 28.2.13676358 and Java 21 CI (Java 17 bytecode), Flutter-generated Android template. Direct versions in pubspec.yaml, transitive lock in pubspec.lock. Material UI is the separate material_ui package on this Flutter version. Phase 0 and Phase 1 test APKs use disposable debug signing only; stable signing and recovery gate before real data.
 
 ## Architecture
 Feature-based MVVM plus repository pattern and selective domain layer. Avoid overengineering. Presentation renders state and collects input; Riverpod application controllers/view models orchestrate actions; pure domain rules/calculators handle complex behavior; repositories wrap Drift queries and platform adapters. No widgets importing database or invoking native APIs directly. Repositories do not call one another; multi-source domain/application coordinators handle transactions. Inject clock, database and platform adapters for tests. Read reactive streams for list/report/dashboard state. Use typed validation/error results and explicit loading/empty/error UI.
@@ -54,3 +54,6 @@ GitHub-hosted runner: checkout, pinned Flutter/SDK setup, dependency resolve, fo
 - Android notification permission: https://developer.android.com/develop/ui/views/notifications/notification-permission
 - Android alarms: https://developer.android.com/develop/background-work/services/alarms
 - GitHub Actions artifacts: https://docs.github.com/en/actions/concepts/workflows-and-actions/workflow-artifacts
+
+## Phase 1 implementation
+Garage and odometer use one straightforward Drift repository, Riverpod providers, immutable domain models and ordinary Material forms. Selection is stored separately from the theme. Android retains bundled SQLite; the system-SQLite experiment is not merged. Photo selection uses the platform gallery; a resized, re-encoded image is stored in the app-private directory. No network or Bluetooth dependency is added for app functionality.

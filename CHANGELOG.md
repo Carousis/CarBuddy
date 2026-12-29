@@ -2,6 +2,16 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## Unreleased — 2026-12-30 (Phase 1)
+
+### Added
+- Garage: add, edit, select and archive multiple cars; optional private photo and profile fields.
+- Manual odometer history, quick add, date and mileage validation, stable same-day ordering, edit/delete and duplicate protection.
+- Per-car dashboard, persisted active vehicle, schema v2 migration and automated repository/widget tests.
+
+### Decisions
+- Keep bundled SQLite and level 6 download ZIP compression. Use test data only; Phase 2 not authorized.
+
 ## Unreleased — 2026-12-30 (Phase 0)
 
 ### Added

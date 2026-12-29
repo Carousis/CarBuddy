@@ -3,13 +3,13 @@
 ## Scope and authority
 
 - Read README.md and all six documents in docs/ before starting a feature. PRODUCT_SPEC.md defines product behavior; DATA_MODEL.md defines data invariants; ROADMAP.md and TEST_PLAN.md define phase boundaries and gates. Resolve contradictions with the owner before implementation; do not silently expand scope.
-- Current state: Phase 0 explicitly authorized on 2026-12-30. Implement only Phase 0; Phase 1 remains blocked pending CI, device verification and explicit owner acceptance. Do not proceed to the next phase without owner review and acceptance of the current gate.
+- Current state: Phase 0 owner accepted the test APK on 2026-12-30 and explicitly authorized Phase 1. Only implement Phase 1; Phase 2 remains blocked until CI, device review and explicit owner acceptance. Keep bundled SQLite and download ZIP compression level 6. Use test data only until stable signing and backup/recovery.
 - Android only, Flutter/Dart, English-first minimalist UI. Support multiple cars. No server, accounts, cloud sync, AI integration, paid APIs, analytics, ads, community features, motorcycle support, vehicle document vault or embedded map.
 - OBD2 is Phase 7 only; no Bluetooth permissions/dependencies or hardware work in earlier phases.
 
 ## Engineering rules
 
-- Feature-based MVVM with Riverpod; keep UI, state, pure business logic, repository/database and platform adapters separated. Avoid unnecessary abstractions, empty scaffolding, dependencies and speculative features.
+- Feature-based MVVM with Riverpod; keep UI, state, pure business logic, repository/database and platform adapters separated. Keep handwritten code simple and readable. Avoid unnecessary abstractions, empty scaffolding, dependencies and speculative features.
 - Local SQLite/Drift is the source of truth. Use explicit vehicle IDs and validated foreign keys; never infer a write target from mutable active-vehicle state.
 - Atomic multi-table saves; rollback on failure. Reconcile notifications only after commit, with retry if scheduling fails. Do not duplicate costs or store independently mutable derived totals/statuses. Maintain historical snapshots.
 - Use integer IDR, integer km, integer mL, local calendar dates and UTC metadata timestamps. Do not invent missing data. Respect nullable historical odometer.

@@ -1,6 +1,6 @@
 # Phase 0 — Foundation verification
 
-Authorized 2026-12-30. Status: ARM64 release CI successful and size budget passed; physical Android test and owner acceptance pending.
+Authorized 2026-12-30. Status: ARM64 release CI successful and size budget passed; owner confirmed APK works and authorized Phase 1.
 
 ## Implemented
 - Android-only Flutter 3.50.4, Dart 3.14.4 (official archive SHA-256 checked); application ID com.carousis.carbuddy; Flutter defaults min API 24, compile/target 36, NDK 28.2.13676358. App version 0.0.1+1. Android scaffold generated with flutter create.
@@ -83,3 +83,6 @@ Owner reported the ARM64 release APK installed and worked safely on their phone.
 ## SQLite experiment outcome (separate branch)
 
 [Experiment report](https://github.com/Carousis/CarBuddy/blob/experiment/android-system-sqlite/docs/SQLITE_EXPERIMENT.md): ARM64 system SQLite APK 17,183,870 bytes; level-6 ZIP 8,238,673 bytes, vs main ZIP 9,238,121 bytes. Android API 35 x86_64 [benchmark retry](https://github.com/Carousis/CarBuddy/actions/runs/52631497445) passed rollback/FK/reopen checks on both executors; system median 4.65x batch insert latency, 2.61x read latency and 1.09x transaction latency relative to bundled. Different SQLite versions and journal modes; emulator only, no ARM64 device timing or cross-backend upgrade tested. Recommendation retain bundled SQLite; owner decision pending; no merge and no Phase 1.
+
+## Owner decision (2026-12-30)
+Owner confirmed the test APK works, chose bundled SQLite over the native Android system-SQLite experiment, and approved keeping download ZIP compression level 6. Retain experiment branch for comparison; do not merge. Exact device test matrix was not reported. Stable signing and backup/recovery remain prerequisites to real data; Phase 1 is authorized as a disposable test-data prototype.
