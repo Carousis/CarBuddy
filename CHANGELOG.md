@@ -12,7 +12,7 @@ All notable project changes are documented here. This is an unreleased technical
 - Phase 0 verification report and manual device test checklist. CI successful on Ubuntu 24.04, artifact available; stable signing, owner device acceptance, and Phase 1 remain pending.
 
 ### Changed
-- Default CI artifact changed from universal debug to disposable ARM64 release mode; added an actual 25 MB APK size gate, ZIP-entry breakdown and Flutter code-size analysis artifact, plus asset optimization guidelines. Build verification pending.
+- Default CI artifact changed from universal debug to disposable ARM64 release mode; added an actual 25 MB APK size gate, ZIP-entry breakdown and Flutter code-size analysis artifact, plus asset optimization guidelines. CI passed all checks and produced a 19,199,435-byte ARM64 release-mode APK (19.20 MB; 25 MB budget passed). Owner physical-device acceptance and stable signing remain pending.
 
 ## Planning baseline — 2026-12-29
 

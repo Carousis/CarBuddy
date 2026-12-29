@@ -10,6 +10,10 @@ Applies from Phase 0 onward. CarBuddy is an offline-first personal utility: avoi
 - Initial Phase 0 budget: <= 25,000,000 bytes (25 MB decimal). Future provisional targets: MVP <= 30 MB, feature-complete <= 40 MB; revise only with measured evidence and owner approval. Current CI budget stays in force until explicitly revised. Investigate unexpected growth, review the largest entries and Dart analysis diff before accepting each phase; never remove needed functionality just to meet a number.
 - Inspect size reports with Dart DevTools (`dart devtools --appSizeBase=path/to/apk-code-size-analysis.json`); record measured baselines, deltas, and reasons for new dependencies in phase reports. Preserve icon tree shaking and default release optimizations. Test shrink/obfuscation changes and native plugin compatibility before enabling additional rules; no size-driven changes to signing, privacy, backup or data safety.
 
+## Phase 0 measured baseline (2026-12-30)
+
+19,199,435 bytes (19.20 MB / 18.31 MiB), ARM64 release mode, passed 25 MB budget. [Successful CI run](https://github.com/Carousis/CarBuddy/actions/runs/52622566579); [Hash/entry report and DevTools analysis archive](https://github.com/Carousis/CarBuddy/actions/runs/52622566579/artifacts/18187163000) (report only); [APK ZIP](https://github.com/Carousis/CarBuddy/actions/runs/52622566579/artifacts/18188311655). See [Phase 0 report](PHASE_0_REPORT.md) for build SHA and breakdown. Use this exact-byte baseline in subsequent phase comparisons. Owner device acceptance still pending.
+
 ## Bundled asset rules
 
 - Prefer Material icons (constant references for tree shaking), native UI shapes and existing Flutter widgets; use simple vector artwork only when useful. No duplicate icon packs, unused font weights, full icon fonts or decorative stock-photo libraries. Avoid adding a rendering library solely for an SVG or single icon; prefer native widgets or appropriately exported assets.

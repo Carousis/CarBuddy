@@ -1,6 +1,6 @@
 # Phase 0 — Foundation verification
 
-Authorized 2026-12-30. Status: CI successful; physical Android test and owner acceptance pending.
+Authorized 2026-12-30. Status: ARM64 release CI successful and size budget passed; physical Android test and owner acceptance pending.
 
 ## Implemented
 - Android-only Flutter 3.50.4, Dart 3.14.4 (official archive SHA-256 checked); application ID com.carousis.carbuddy; Flutter defaults min API 24, compile/target 36, NDK 28.2.13676358. App version 0.0.1+1. Android scaffold generated with flutter create.
@@ -33,9 +33,10 @@ FND-002 not run: physical Android offline launch.
 FND-003 automated widget navigation/theme pass; device visual check pending.
 FND-004 pass locally: SQLite round trip, reopen, singleton upsert and unsupported schema rejection; Android DB persistence pending device verification.
 FND-005 approach documented; release key and recoverability not configured. Do not enter real vehicle data or advance until approved continuity/recovery setup. User may test only disposable settings in this prototype.
+FND-006 pass: ARM64 release-mode APK 19,199,435 bytes, only arm64-v8a, Flutter AOT library present, no debug kernel; 25,000,000-byte gate passed.
 
 ## Owner manual test
-1. Open [successful Android CI run 52615992942](https://github.com/Carousis/CarBuddy/actions/runs/52615992942), download [CarBuddy-phase0-debug](https://github.com/Carousis/CarBuddy/actions/runs/52615992942/artifacts/18185376036) (ZIP, 87,895,638 bytes; expires 2027-01-13 04:23 WIB), extract app-debug.apk, install via Android's usual unknown-app confirmation. Debug APK is disposable and may use a different key on each runner; no real records.
+1. Download [CarBuddy-android-arm64-release-test](https://github.com/Carousis/CarBuddy/actions/runs/52622566579/artifacts/18188311655) from [successful Android CI run 52622566579](https://github.com/Carousis/CarBuddy/actions/runs/52622566579) (ZIP 19,199,599 bytes; expires 2027-01-13 05:02 WIB). Extract app-arm64-v8a-release.apk (19,199,435 bytes, ARM64 only), install via Android's usual unknown-app confirmation. Release mode still uses ephemeral debug signing; the previous prototype may not update in place. Do not uninstall if it contains any important data; only disposable settings are intended. No real records.
 2. Enable airplane mode; launch CarBuddy. Check Home displays empty garage and Database ready, no login/account request.
 3. Open Settings, choose Dark, confirm dark theme; choose Light, confirm light theme; System follows device.
 4. Close app fully and reopen while offline. Chosen preference should persist. Home/Settings navigation and Android back work without crash.
@@ -46,3 +47,31 @@ FND-005 approach documented; release key and recoverability not configured. Do n
 - Build source: a361c98ad2b5d2dc9dbeec163d0a83f822ec5c9e.
 - [Successful CI run](https://github.com/Carousis/CarBuddy/actions/runs/52615992942), job 162818053665.
 - [APK artifact ZIP](https://github.com/Carousis/CarBuddy/actions/runs/52615992942/artifacts/18185376036), ID 18185376036, 87,895,638 bytes, artifact ZIP SHA-256 c6e66eac120986886ce776fa098bdeed73c7c7d59e52f164500073176ffdb046. GitHub confirmed upload success. Physical installation not tested yet.
+
+
+## Phase 0 APK optimization — 2026-12-30
+
+Owner requested optimized ARM64 release APK before Phase 1. No changes to Dart application code, dependencies, database schema or Android permissions. Original debug artifact above retained as historical evidence; report of approximately 169 MB for extracted debug APK supplied by owner, not independently measured. Earlier artifact ZIP 87,895,638 bytes is not the same metric.
+
+- Source commit: 41c621fc403540c52fbd78cd4a90f7c7ebe839a4
+- Build: `flutter --suppress-analytics --no-version-check build apk --release --target-platform android-arm64 --split-per-abi --analyze-size --no-pub`
+- CI: [run 52622566579](https://github.com/Carousis/CarBuddy/actions/runs/52622566579), job 162840547142; formatting, analysis, five automated tests, release build, APK check and artifact uploads succeeded.
+- Size script tested locally using synthetic APK ZIPs: valid single ABI passes; wrong ABI, debug kernel and oversize cases fail.
+- Actual APK: **19,199,435 bytes (19.20 MB; 18.31 MiB)**; exact size from CI filesystem, not artifact ZIP. Budget 25,000,000 bytes: PASS, 5,800,565 bytes headroom.
+- APK SHA-256: `bfe9ef3aafce6daf1f8caa47b877544f51eb8ddb2ae5f560030698033583d000`
+- APK artifact: [download ZIP](https://github.com/Carousis/CarBuddy/actions/runs/52622566579/artifacts/18188311655), ID 18188311655, 19,199,599 bytes.
+- [Size report and Flutter DevTools JSON](https://github.com/Carousis/CarBuddy/actions/runs/52622566579/artifacts/18187163000), ID 18187163000, 610,472 bytes.
+- Native ABI arm64-v8a only; release AOT verified from library presence and no debug kernel. Material icon font tree-shaking reduced 1,645,184 to 2,952 uncompressed bytes (99.8%). No Flutter build features disabled for size.
+
+| APK entry / group | Actual compressed bytes |
+|---|---:|
+| Flutter engine (libflutter.so) | 11,346,608 |
+| Dart AOT (libapp.so, framework + app/dependencies) | 5,506,008 |
+| SQLite (libsqlite3.so) | 1,762,768 |
+| Dart JNI (libdartjni.so) | 131,248 |
+| Android DEX | 244,390 |
+| Flutter assets (app + package) | 127,978 |
+| Resources, metadata, other and ZIP/signing overhead | 80,435 |
+| Total APK | 19,199,435 |
+
+The approximately 88.6% reduction relative to the owner-reported ~169 MB is illustrative rather than exact; the original APK was not independently measured. CI baseline is 19,199,435 bytes for future identical ABI/release comparisons. See [APK and asset optimization](APK_OPTIMIZATION.md). Owner physical device check and stable signing/recovery remain pending; Phase 1 not started.
