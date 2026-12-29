@@ -8,7 +8,7 @@ Authorized 2026-12-30. Status: implementation in progress; gate not accepted.
 - Drift v1 app_settings with UUID singleton, theme and update timestamp; generated source, exported schema snapshot, explicit migration guard, FK enforcement, repository/provider/controller. Active vehicle and vehicle schema deferred to Phase 1.
 - Pinned direct dependencies and resolved lockfile. Direct package licenses reviewed: Riverpod/Drift/Drift Flutter/Drift dev MIT, Material UI/go_router/build_runner/flutter_lints BSD-style. Existing repository license retained.
 - Android app-private data, allowBackup false, no release Internet permission/no Bluetooth. Standard debug/profile manifests include development Internet permission for Flutter tooling only. No analytics or runtime network calls; CLI telemetry suppressed.
-- CI checks lockfile, formatting, analysis, automated tests and debug APK artifact; GitHub-hosted runner installation/build pending verification. No production signing material or backup UI.
+- CI checks lockfile, formatting, analysis, automated tests and debug APK artifact; First runner failed at SDK setup; pinned ubuntu-24.04 and explicit SDK manager location for retry. Build pending verification. No production signing material or backup UI.
 
 ## Local verification
 Toolchain downloaded into scratch since no Flutter/Android SDK preinstalled. Ordinary online dependency resolution stalled; cached required public package archives with SHA-256 validation and resolved with `flutter pub get --offline --enforce-lockfile`. SQLite's default native binary download for Linux failed due environment TLS certificate; the package's documented Linux system-library configuration was used (local libsqlite3.so.0 linked in scratch; Ubuntu CI installs libsqlite3-dev). Android still uses bundled SQLite; no TLS verification disabled.
@@ -22,7 +22,7 @@ Toolchain downloaded into scratch since no Flutter/Android SDK preinstalled. Ord
 | dart format --output=none --set-exit-if-changed lib test | Pass |
 | flutter analyze --no-pub | Pass (no issues after switching to material_ui) |
 | flutter test --no-pub | 5 tests pass (3 SQLite tests, 2 widget tests); Linux system SQLite |
-| GitHub Actions clean build / APK | Pending |
+| GitHub Actions run 52615732959 | Failed at SDK setup: ubuntu-latest (26.04) lacks sdkmanager in PATH; no APK; local code checks were not reached |
 | Install/open/restart on owner Android | Not run |
 | Update-compatible signing/backup recovery | Planned, not configured; disposable test data only |
 
