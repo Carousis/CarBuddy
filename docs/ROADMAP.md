@@ -1,6 +1,6 @@
 # Development roadmap
 
-Status: Phase 0 accepted by owner; Phase 1 authorized and implemented as a test prototype, CI and owner device acceptance pending. Phase 2–7 not started. Owner authorizes each phase individually. Each phase ends with a tested APK, actual test report, changelog and review. No dates/effort commitments yet. Deliver incrementally and never expose unfinished controls.
+Status: Phase 0 accepted by owner; Phase 1 authorized and implemented as a test prototype, CI passed; owner device acceptance pending. Phase 2–7 not started. Owner authorizes each phase individually. Each phase ends with a tested APK, actual test report, changelog and review. No dates/effort commitments yet. Deliver incrementally and never expose unfinished controls.
 
 | Phase | Outcome | Dependencies |
 |---|---|---|

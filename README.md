@@ -4,7 +4,7 @@ Tools for monitoring my cars — an offline-first personal vehicle management as
 
 ## Status
 
-**Phase 1 — Garage & Odometer prototype; CI and device acceptance pending.** Phase 0 accepted by owner. Use test data only until stable signing and backup/recovery are established.
+**Phase 1 — Garage & Odometer prototype; CI passed; owner device acceptance pending.** Phase 0 accepted by owner. Use test data only until stable signing and backup/recovery are established.
 
 CarBuddy is intended for free personal use and sharing as an Android APK. It supports multiple cars, with manual odometer records, customizable maintenance, service history, repair tasks, personal spare-part catalog, fuel and expense reporting, manual tax records/reminders, personal workshop bookmarks, clinometer, PDF service book and local backup/restore. Basic read-only OBD2 diagnostics is deliberately deferred until after the core release.
 
@@ -35,6 +35,6 @@ flutter test --no-pub
 flutter build apk --release --target-platform android-arm64 --split-per-abi --analyze-size --no-pub
 ```
 
-Linux tests require system SQLite (`libsqlite3-dev` on Debian/Ubuntu). Android uses the bundled SQLite configured by the package. Drift generated source is committed; after changing tables run `dart run build_runner build` and export the schema snapshot. GitHub Actions builds and uploads a disposable ARM64 release-mode APK and size analysis. View the [Android CI workflow](.github/workflows/android-ci.yml) and [Actions runs](https://github.com/Carousis/CarBuddy/actions). The Phase 0 25 MB APK size budget is enforced in CI; the first ARM64 release APK measured 19,199,435 bytes (19.20 MB). [Download test APK ZIP](https://github.com/Carousis/CarBuddy/actions/runs/52622566579/artifacts/18188311655) or [inspect size report](https://github.com/Carousis/CarBuddy/actions/runs/52622566579/artifacts/18187163000). Release-mode test APKs still use disposable debug signing; ephemeral signing can prevent in-place updates. Do not enter real records.
+Linux tests require system SQLite (`libsqlite3-dev` on Debian/Ubuntu). Android uses the bundled SQLite configured by the package. Drift generated source is committed; after changing tables run `dart run build_runner build` and export the schema snapshot. GitHub Actions builds and uploads a disposable ARM64 release-mode APK and size analysis. View the [Android CI workflow](.github/workflows/android-ci.yml) and [Actions runs](https://github.com/Carousis/CarBuddy/actions). The 25 MB APK size budget is enforced in CI. Phase 1 ARM64 APK measured 20,090,487 bytes (20.09 MB); ZIP download 9,622,330 bytes. [Download Phase 1 test APK ZIP](https://github.com/Carousis/CarBuddy/actions/runs/52635757818/artifacts/18192518009) or [inspect size report](https://github.com/Carousis/CarBuddy/actions/runs/52635757818/artifacts/18193062210). Release-mode test APKs still use disposable debug signing; ephemeral signing can prevent in-place updates. Do not enter real records.
 
 The existing [license](LICENSE) is retained. No license changes are made by this planning baseline.

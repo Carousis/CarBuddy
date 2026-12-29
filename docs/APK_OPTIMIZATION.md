@@ -31,3 +31,6 @@ Applies from Phase 0 onward. CarBuddy is an offline-first personal utility: avoi
 - [ ] Audit new dependency, native libraries, images/fonts and asset declarations; remove unused items.
 - [ ] Verify visual quality/readability and local storage/backup behavior where applicable.
 - [ ] Run prior regression tests and owner device tests; size alone is not acceptance.
+
+## Phase 1 measurement (2026-12-30)
+ARM64 APK 20,090,487 bytes (+891,052 / 4.64% vs Phase 0); level-6 artifact ZIP 9,622,330 bytes (+384,209 / 4.16%). 25 MB byte gate passed. Engine and SQLite unchanged; Dart AOT 6,357,976 bytes; Flutter app assets 123,731 bytes, package assets 5,262 bytes. No bundled images; user photo selected from device and resized/re-encoded before private storage. Existing package versions unchanged; gallery picker introduced with platform transitives. [CI run](https://github.com/Carousis/CarBuddy/actions/runs/52635757818); [full size report](https://github.com/Carousis/CarBuddy/actions/runs/52635757818/artifacts/18193062210). Installed size was not measured. Retain bundled SQLite and download ZIP level 6.
