@@ -2,9 +2,9 @@
 
 Tools for monitoring my cars — an offline-first personal vehicle management assistant for Android.
 
-## Device diagnostics experiment
+## Native Kotlin migration
 
-This branch builds isolated Flutter and Kotlin diagnostics APKs; see [device test instructions](docs/DEVICE_DIAGNOSTICS.md). The production application ID described below belongs to the original branch, not either diagnostic APK.
+Owner selected Kotlin following successful head-unit installation and reported 15 MB PSS. First migration checkpoint: native Garage and odometer using the unchanged SQLite v4 schema. [Migration plan and phone acceptance tests](docs/KOTLIN_MIGRATION.md). The Kotlin test application has a separate ID; production Flutter is retained as a reference. The legacy Flutter status and build instructions below describe the previous implementation.
 
 ## Status
 

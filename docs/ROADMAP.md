@@ -1,5 +1,7 @@
 # Development roadmap
 
+**Kotlin migration decision:** owner selected Android-native Kotlin. Before Phase 2.4, port and validate the existing .05 feature baseline in isolated native checkpoints, then verify migration/rollback with synthetic databases. The future product phase order below remains intact. See [native migration plan](KOTLIN_MIGRATION.md).
+
 Status: Phase 0 and Phase 1 accepted by owner on 2026-12-30; Phase 2.1 database and signing CI passed. Phase 2.2 accepted by owner; Phase 2.3.1 accepted by owner (.02); Phase 2.3.2 accepted by owner (.03 installed, no crash); Phase 2.3.3 installed successfully by owner (.04, no crash); baseline micro update .05 authorized and implemented, verification pending. Owner authorizes each phase individually. Each phase ends with a tested APK, actual test report, changelog and review. No dates/effort commitments yet. Deliver incrementally and never expose unfinished controls.
 
 | Phase | Outcome | Dependencies |

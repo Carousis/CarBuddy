@@ -4,26 +4,19 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.os.Bundle
 import android.text.InputType
-import android.view.View
+import android.view.ViewGroup
 import android.view.ViewTreeObserver
-import com.carousis.carbuddy.diagnostics.DeviceDiagnostics
-import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Spinner
 import android.widget.TextView
-import android.widget.AdapterView
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.carousis.carbuddy.diagnostics.DeviceDiagnostics
 
 class MainActivity : Activity() {
     private var store: Store? = null
     private lateinit var body: LinearLayout
-    private var selected = 0
+    private var showingHistory = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,124 +34,170 @@ class MainActivity : Activity() {
         })
     }
 
+    private fun column() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        val padding = (16 * resources.displayMetrics.density).toInt()
+        setPadding(padding, padding, padding, padding)
+    }
+
     private fun render() {
-        body = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val padding = (20 * resources.displayMetrics.density).toInt()
-            setPadding(padding, padding, padding, padding)
+        showingHistory = false
+        body = column()
+        setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(body) })
+        text(body, "CarBuddy Kotlin", 26f)
+        text(body, "Migration test · Garage & odometer", 14f)
+        button(body, "Device diagnostics") {
+            DeviceDiagnostics.show(this, "Android first draw callback")
         }
-        val scroll = ScrollView(this).apply {
-            addView(body)
-            fitsSystemWindows = true
-        }
-        setContentView(scroll)
-        text("CarBuddy Kotlin Lab", 24f)
-        text("Synthetic data only • SQLite v4", 14f)
-        body.addView(Button(this).apply {
-            text = "Device diagnostics"
-            isAllCaps = false
-            setOnClickListener {
-                DeviceDiagnostics.show(this@MainActivity, "Android first draw callback")
-            }
-        })
         try {
-            val database = store ?: Store(this).also { store = it }
-            val cars = database.cars()
-            if (cars.isEmpty()) {
-                text("No vehicles")
-                return
+            val db = store ?: Store(this).also { store = it }
+            val cars = db.cars()
+            val active = cars.firstOrNull { it.id == db.activeId() && !it.archived }
+            text(body, "Home", 22f)
+            if (active == null) text(body, "No active car. Add a car to get started.")
+            else {
+                text(body, active.details.label, 20f)
+                text(body, "Odometer: ${active.km?.let { "$it km" } ?: "Unknown"}", 18f)
+                button(body, "Add odometer reading") { readingForm(db, active, null) }
+                button(body, "Odometer history") { history(db, active) }
             }
-            val spinner = Spinner(this)
-            spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
-                cars.map { it.name })
-            body.addView(spinner)
-            selected = selected.coerceIn(cars.indices)
-            spinner.setSelection(selected)
-            val dashboard = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            body.addView(dashboard)
-            fun showCar(index: Int) {
-                selected = index
-                dashboard.removeAllViews()
-                val car = cars[index]
-                dashboard.addView(TextView(this).apply {
-                    text = "Odometer: ${car.km?.let { "$it km" } ?: "Unknown"}"
-                    textSize = 18f
-                })
-                val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-                val schedules = database.schedules(car.id)
-                if (schedules.isEmpty()) dashboard.addView(TextView(this).apply { text = "No schedules" })
-                for (schedule in schedules) {
-                    val due = calculateDue(
-                        schedule.basisDate, schedule.basisKm, schedule.interval, schedule.unit,
-                        schedule.distance, today, car.km, schedule.warningDays, schedule.warningKm,
-                        schedule.enabled
-                    )
-                    dashboard.addView(Button(this).apply {
-                        isAllCaps = false
-                        text = "${schedule.name} · ${due.status}\nDate: ${due.date ?: "—"} / km: ${due.km ?: "—"}"
-                        setOnClickListener { edit(database, car, schedule) }
-                    })
+            text(body, "Garage", 22f)
+            button(body, "Add car") { vehicleForm(db, null) }
+            for (car in cars) {
+                text(body, "${car.details.label} · ${car.details.year}" +
+                    if (car.archived) " · Archived" else if (car.id == active?.id) " · Active" else "", 18f)
+                text(body, "${car.details.brand} ${car.details.model} · ${car.km?.let { "$it km" } ?: "Unknown"}")
+                if (!car.archived) {
+                    if (car.id != active?.id) button(body, "Select ${car.details.label}") {
+                        attempt { db.selectCar(car.id); render() }
+                    }
+                    button(body, "Edit ${car.details.label}") { vehicleForm(db, car) }
+                    button(body, "Archive ${car.details.label}") {
+                        confirm("Archive car?", "${car.details.label} and its history will be kept.") {
+                            db.archiveCar(car.id); render()
+                        }
+                    }
                 }
-            }
-            showCar(selected)
-            spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                    showCar(position)
-                }
-                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+                button(body, "View ${car.details.label} history") { history(db, car) }
             }
         } catch (e: Exception) {
-            text("Database check failed: ${e.message}")
+            text(body, "Database error: ${e.message ?: "Could not open database"}")
+            button(body, "Retry") { render() }
         }
     }
 
-    private fun edit(database: Store, car: Car, schedule: Schedule) {
-        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val date = EditText(this).apply {
-            hint = "Initial date (YYYY-MM-DD)"
-            setText(schedule.initialDate.orEmpty())
-            inputType = InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_DATE
+    private fun history(db: Store, previous: Car) {
+        val car = db.cars().single { it.id == previous.id }
+        showingHistory = true
+        val root = column()
+        text(root, "${car.details.label} · Odometer history", 22f)
+        if (!car.archived) button(root, "Add reading") { readingForm(db, car, null) }
+        for (reading in db.readings(car.id)) {
+            text(root, "${reading.date} · ${reading.km} km", 18f)
+            reading.notes?.let { text(root, it) }
+            if (!car.archived && reading.source == "manual") {
+                button(root, "Edit reading") { readingForm(db, car, reading) }
+                button(root, "Delete reading") {
+                    confirm("Delete reading?", "${reading.date} · ${reading.km} km") {
+                        db.deleteReading(car.id, reading.id); history(db, car)
+                    }
+                }
+            }
         }
-        val km = EditText(this).apply {
-            hint = "Initial mileage"
-            setText(schedule.initialKm?.toString().orEmpty())
-            inputType = InputType.TYPE_CLASS_NUMBER
+        button(root, "Back to garage") { render() }
+        setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(root) })
+    }
+
+    private fun vehicleForm(db: Store, car: Car?) {
+        val old = car?.details
+        val form = column()
+        val brand = field(form, "Brand", old?.brand)
+        val model = field(form, "Model", old?.model)
+        val year = field(form, "Model year", old?.year?.toString(), true)
+        val nickname = field(form, "Nickname (optional)", old?.nickname)
+        val plate = field(form, "Plate (optional)", old?.plate)
+        val transmission = field(form, "Transmission (optional)", old?.transmission)
+        val capacity = field(form, "Engine capacity cc (optional)", old?.engineCapacity?.toString(), true)
+        val fuel = field(form, "Fuel type (optional)", old?.fuelType)
+        val purchaseDate = field(form, "Purchase date YYYY-MM-DD (optional)", old?.purchaseDate)
+        val purchasePrice = field(form, "Purchase price IDR (optional)", old?.purchasePrice?.toString(), true)
+        val km = if (car == null) field(form, "Initial odometer km", null, true) else null
+        val date = if (car == null) field(form, "Reading date YYYY-MM-DD", today()) else null
+        saveForm(if (car == null) "Add car" else "Edit car", form) {
+            val details = VehicleDetails(brand.value().orEmpty(), model.value().orEmpty(),
+                year.value()?.toIntOrNull() ?: error("Enter a valid model year."), nickname.value(),
+                plate.value(), transmission.value(), capacity.optionalNumber(), fuel.value(),
+                purchaseDate.value(), purchasePrice.optionalNumber())
+            if (car == null) db.addCar(details, km!!.requiredNumber(), date!!.value().orEmpty())
+            else db.editCar(car.id, details)
+            render()
         }
-        val enabled = CheckBox(this).apply { text = "Enabled"; isChecked = schedule.enabled }
-        form.addView(date)
-        form.addView(km)
-        form.addView(enabled)
-        val dialog = AlertDialog.Builder(this).setTitle(schedule.name).setView(form)
+    }
+
+    private fun readingForm(db: Store, car: Car, reading: Reading?) {
+        val form = column()
+        text(form, car.details.label, 18f)
+        val km = field(form, "Odometer km", (reading?.km ?: car.km)?.toString(), true)
+        val date = field(form, "Date YYYY-MM-DD", reading?.date ?: today())
+        val notes = field(form, "Notes (optional)", reading?.notes)
+        saveForm(if (reading == null) "Add reading" else "Edit reading", form) {
+            if (reading == null) db.addReading(car.id, km.requiredNumber(), date.value().orEmpty(), notes.value())
+            else db.editReading(car.id, reading.id, km.requiredNumber(), date.value().orEmpty(), notes.value())
+            history(db, car)
+        }
+    }
+
+    private fun field(parent: LinearLayout, label: String, value: String?, number: Boolean = false): EditText {
+        text(parent, label)
+        return EditText(this).apply {
+            setSingleLine(true)
+            inputType = if (number) InputType.TYPE_CLASS_NUMBER else InputType.TYPE_CLASS_TEXT
+            setText(value.orEmpty())
+            parent.addView(this, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+    }
+
+    private fun EditText.value() = text.toString().trim().ifEmpty { null }
+    private fun EditText.requiredNumber() = value()?.toLongOrNull() ?: error("Enter a valid number.")
+    private fun EditText.optionalNumber() = value()?.let { it.toLongOrNull() ?: error("Enter a valid number.") }
+
+    private fun saveForm(title: String, form: LinearLayout, action: () -> Unit) {
+        val error = TextView(this)
+        form.addView(error)
+        val dialog = AlertDialog.Builder(this).setTitle(title)
+            .setView(ScrollView(this).apply { addView(form) })
             .setNegativeButton("Cancel", null).setPositiveButton("Save", null).create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val newDate = date.text.toString().trim().ifEmpty { null }
-                val rawKm = km.text.toString().trim()
-                val newKm = rawKm.toLongOrNull()
-                if (newDate != null && !validDate(newDate)) {
-                    date.error = "Invalid date"
-                } else if (rawKm.isNotEmpty() && (newKm == null || newKm < 0)) {
-                    km.error = "Invalid mileage"
-                } else {
-                    try {
-                        database.saveBaseline(car.id, schedule.id, newDate, newKm, enabled.isChecked)
-                        dialog.dismiss()
-                        render()
-                    } catch (e: Exception) {
-                        km.error = e.message ?: "Save failed"
-                    }
-                }
+                try { action(); dialog.dismiss() }
+                catch (e: Exception) { error.text = e.message ?: "Could not save" }
             }
         }
         dialog.show()
     }
 
-    private fun text(value: String, size: Float = 16f) {
-        body.addView(TextView(this).apply { text = value; textSize = size })
+    private fun confirm(title: String, message: String, action: () -> Unit) {
+        AlertDialog.Builder(this).setTitle(title).setMessage(message).setNegativeButton("Cancel", null)
+            .setPositiveButton("Confirm") { _, _ -> attempt(action) }.show()
     }
 
-    override fun onDestroy() {
-        store?.close()
-        super.onDestroy()
+    private fun attempt(action: () -> Unit) {
+        try { action() }
+        catch (e: Exception) { AlertDialog.Builder(this).setMessage(e.message ?: "Operation failed")
+            .setPositiveButton("OK", null).show() }
     }
+
+    private fun text(parent: LinearLayout, value: String, size: Float = 16f) {
+        parent.addView(TextView(this).apply { text = value; textSize = size })
+    }
+
+    private fun button(parent: LinearLayout, label: String, action: () -> Unit) {
+        parent.addView(Button(this).apply { text = label; isAllCaps = false; setOnClickListener { attempt(action) } })
+    }
+
+    override fun onBackPressed() {
+        if (showingHistory) render() else super.onBackPressed()
+    }
+
+    override fun onDestroy() { store?.close(); super.onDestroy() }
 }
