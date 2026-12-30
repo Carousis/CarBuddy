@@ -10,7 +10,7 @@ Flutter .05 is the reference for feature parity. Do not advance to Phase 2.4 unt
 
 | Step | Scope | Status |
 |---|---|---|
-| K1 | Native v4 DB and Garage/odometer core; clean initial state, persistent active selection, diagnostics | Implemented; CI and phone acceptance pending |
+| K1 | Native v4 DB and Garage/odometer core; clean initial state, persistent active selection, diagnostics | Implemented; CI passed, phone acceptance pending |
 | K2 | Finish Garage parity (photo storage, theme, UI navigation/polish); port full maintenance engine/repository and its tests | Pending |
 | K3 | Port maintenance dashboard/filter, starter/custom schedule creation, editing and initial basis .05 | Pending |
 | K4 | Synthetic same-package signed upgrade test, actual Flutter DB path/photo/WAL verification, backup/recovery and rollback; production ID switch only after owner acceptance | Pending |
@@ -30,3 +30,9 @@ Install only `car_buddy_kotlin_test_0.0.1.06_universal_release.apk` alongside ex
 ## Build verification
 
 CI on `migration/kotlin-native` runs only Android SDK + Gradle, checks SQL snapshot and seed, Kotlin unit tests and lint, signs universal release, validates package ID/certificate/launch activity/size and ensures no `.so` or old synthetic fixture is bundled. Current local environment has no Android SDK/Gradle; host SQL validation is available. CI and device status must be reported separately.
+
+### K1 CI result — 2026-12-31 (JKT)
+
+- [Run 52853208138](https://github.com/Carousis/CarBuddy/actions/runs/52853208138) passed at source commit `dea6c927ec6a11fb232381938364ed17036a50b5`. The initial run failed GestureBackNavigation lint; native API 33+ callback and API 24–32 fallback corrected it. SQL verification, Kotlin unit tests, Android lint, signed release and ID/certificate/size checks all passed.
+- Signed APK: 669,692 bytes (0.67 MB), outer artifact ZIP: 662,869 bytes. No `.so` files, no new runtime dependencies, no bundled vehicle fixture; +9,911 bytes versus Kotlin diagnostic baseline (659,781 bytes). [Download test APK ZIP](https://github.com/Carousis/CarBuddy/actions/runs/52853208138/artifacts/18282357938); [verification report](https://github.com/Carousis/CarBuddy/actions/runs/52853208138/artifacts/18281928731). Actual package `com.carousis.carbuddy.kotlintest`, versionCode 6, versionName `0.0.1.06-kotlin`.
+- Phone acceptance and runtime SQLite round trip remain pending; no head-unit test required at this checkpoint. Production upgrade remains blocked.

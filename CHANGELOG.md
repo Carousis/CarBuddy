@@ -5,7 +5,7 @@ All notable project changes are documented here. This is an unreleased technical
 ## 0.0.1.06 — Kotlin migration checkpoint 1 (test)
 
 - Owner selected native Kotlin + Android Views after head-unit diagnostic results. Native build and CI use Android system SQLite and no Flutter toolchain. Test package `com.carousis.carbuddy.kotlintest` remains separate from production and both diagnostics APKs.
-- Initialize a clean database from the existing Drift v4 schema and template seeds, no synthetic cars embedded. Implement garage add/edit/select/archive and manual mileage add/edit/delete/history, chronology checks and existing diagnostics. Photos/theme and maintenance feature parity are subsequent checkpoints; production migration and phone acceptance pending.
+- Initialize a clean database from the existing Drift v4 schema and template seeds, no synthetic cars embedded. Implement garage add/edit/select/archive and manual mileage add/edit/delete/history, chronology checks and existing diagnostics. Photos/theme and maintenance feature parity are subsequent checkpoints; production migration and phone acceptance pending. CI passed ([run 52853208138](https://github.com/Carousis/CarBuddy/actions/runs/52853208138)); signed APK 669,692 bytes.
 
 ## Device diagnostics experiment (branch only)
 
