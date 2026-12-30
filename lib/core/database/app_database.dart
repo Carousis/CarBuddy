@@ -103,21 +103,17 @@ class AppDatabase extends _$AppDatabase {
           await migrator.addColumn(appSettings, appSettings.activeVehicleId);
         }
         // v3 only adds tables and indexes; existing rows remain untouched.
-        for (final table in [
-          maintenanceTemplates,
-          maintenanceSchedules,
-          serviceRecords,
-          maintenanceEvents,
-          maintenanceAdjustments,
-          maintenanceSnoozes,
-          spareParts,
-          partCompatibilities,
-          serviceItems,
-          serviceAttachments,
-          repairIssues,
-        ]) {
-          await migrator.createTable(table);
-        }
+        await migrator.createTable(maintenanceTemplates);
+        await migrator.createTable(maintenanceSchedules);
+        await migrator.createTable(serviceRecords);
+        await migrator.createTable(maintenanceEvents);
+        await migrator.createTable(maintenanceAdjustments);
+        await migrator.createTable(maintenanceSnoozes);
+        await migrator.createTable(spareParts);
+        await migrator.createTable(partCompatibilities);
+        await migrator.createTable(serviceItems);
+        await migrator.createTable(serviceAttachments);
+        await migrator.createTable(repairIssues);
         for (final index in [
           maintenanceVehicle,
           serviceVehicleDate,
