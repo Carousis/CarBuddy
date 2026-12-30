@@ -143,7 +143,7 @@ jobs:
         id: quality
         run: |
           start=$SECONDS
-          gradle -p kotlin-prototype --no-daemon testReleaseUnitTest lintRelease
+          gradle -p kotlin-prototype --no-daemon :app:testDebugUnitTest :app:lintRelease
           echo "seconds=$((SECONDS-start))" >> "$GITHUB_OUTPUT"
       - name: Clean Kotlin build outputs before timing
         run: gradle -p kotlin-prototype --no-daemon clean
