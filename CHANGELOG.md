@@ -2,6 +2,11 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.1.05 - Initial maintenance basis (test)
+- Default new schedules to today's date and the selected car's latest recorded mileage, with optional manual inputs. Existing schedules can edit initial date and mileage.
+- Preserve actual completion precedence and existing rows; no fabricated completion/odometer records, migration, dependency, permission or signing changes.
+- Update widget tests and acceptance criteria. CI and APK size pending.
+
 ## 0.0.1.04 - Phase 2.3.3 (test)
 - Add schedule detail, edit name/interval/warnings using existing form, enable/disable with retained history and template identity.
 - Preserve existing initial basis and actual completion history. One-time adjustment UI deferred by owner.

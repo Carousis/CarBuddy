@@ -1,7 +1,7 @@
 name: carbuddy
 description: Offline-first personal vehicle management assistant for Android.
 publish_to: 'none'
-version: 0.0.1+4
+version: 0.0.1+5
 environment:
   sdk: '>=3.14.4 <4.0.0'
   flutter: '>=3.50.4'

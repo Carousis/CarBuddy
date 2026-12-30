@@ -64,3 +64,6 @@ Database CHECKs enforce positive intervals/quantity, nonnegative money and milea
 ## Schema v4 (Phase 2.3.2)
 
 `maintenance_schedules.template_id` is a nullable FK to `maintenance_templates.id`. A unique index on `(vehicle_id, template_id)` enforces one schedule per template per vehicle, including disabled schedules. SQLite permits multiple NULL template IDs for custom schedules. Template edits never change existing schedule snapshots. Upgrade v3→v4 adds only the nullable column and index; old schedules remain NULL (no guessing template identity by name), and all other records are preserved. Fresh/v1/v2 databases create the v4 tables. No new tables or dependencies. No new baseline entry: actual linked completion events provide the basis; absent data remains unknown. Existing initial fields are retained for older records.
+
+
+Micro update 0.0.1.05: schedule creation populates existing `initial_date` and `initial_km` from the accepted default or manual values. These are tracking assumptions, not actual service/odometer records. Edit can change the initial basis; latest actual completion still overrides it. No migration or backfill of existing schedules.

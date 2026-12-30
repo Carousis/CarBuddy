@@ -110,8 +110,11 @@ class ScheduleForm extends ConsumerStatefulWidget {
 
 class _ScheduleFormState extends ConsumerState<ScheduleForm> {
   late final TextEditingController _name, _km, _time, _warningKm, _warningDays;
-  late bool _byKm, _byTime;
+  late final TextEditingController _baselineKm;
+  late final String _today;
+  late bool _byKm, _byTime, _automatic;
   late String _unit;
+  String? _baselineDate;
   bool _saving = false, _dirty = false;
   String? _error;
 
@@ -119,6 +122,12 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
   void initState() {
     super.initState();
     final plan = widget.detail?.plan ?? widget.template?.plan;
+    _today = localDate(DateTime.now());
+    _automatic = widget.detail == null;
+    _baselineDate = _automatic ? _today : plan?.initialDate;
+    _baselineKm = TextEditingController(
+      text: (_automatic ? widget.currentKm : plan?.initialKm)?.toString(),
+    );
     _name = TextEditingController(text: plan?.name);
     _km = TextEditingController(text: plan?.intervalKm?.toString());
     _time = TextEditingController(text: plan?.intervalValue?.toString());
@@ -133,7 +142,14 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
 
   @override
   void dispose() {
-    for (final controller in [_name, _km, _time, _warningKm, _warningDays]) {
+    for (final controller in [
+      _name,
+      _km,
+      _time,
+      _warningKm,
+      _warningDays,
+      _baselineKm,
+    ]) {
       controller.dispose();
     }
     super.dispose();
@@ -145,11 +161,30 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
     return value;
   }
 
+  int? _initialMileage() {
+    if (_automatic) return widget.currentKm;
+    if (_baselineKm.text.trim().isEmpty) {
+      return widget.detail == null ? widget.currentKm : null;
+    }
+    return _number(_baselineKm, 'last maintenance mileage');
+  }
+
+  Future<void> _pickBaselineDate() async {
+    final date = await pickLocalDate(context, _baselineDate ?? _today);
+    if (mounted && date != null) {
+      setState(() {
+        _baselineDate = date;
+        _dirty = true;
+        _error = null;
+      });
+    }
+  }
+
   MaintenancePlan _plan() {
     final plan = MaintenancePlan(
       name: _name.text.trim(),
-      initialDate: widget.detail?.plan.initialDate,
-      initialKm: widget.detail?.plan.initialKm,
+      initialDate: _automatic ? _today : _baselineDate,
+      initialKm: _initialMileage(),
       enabled: widget.detail?.plan.enabled ?? true,
       intervalKm: _byKm ? _number(_km, 'mileage interval') : null,
       intervalValue: _byTime ? _number(_time, 'time interval') : null,
@@ -172,6 +207,8 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
       );
     } on ArgumentError {
       return null;
+    } on GarageException {
+      return null;
     }
   }
 
@@ -183,19 +220,24 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
     } on ArgumentError catch (error) {
       setState(() => _error = error.message.toString());
       return;
+    } on GarageException catch (error) {
+      setState(() => _error = error.message);
+      return;
     }
     final previous = widget.detail;
     if (previous != null &&
         (previous.plan.intervalKm != plan.intervalKm ||
             previous.plan.intervalValue != plan.intervalValue ||
-            previous.plan.intervalUnit != plan.intervalUnit) &&
+            previous.plan.intervalUnit != plan.intervalUnit ||
+            previous.plan.initialDate != plan.initialDate ||
+            previous.plan.initialKm != plan.initialKm) &&
         (previous.entry.due.originalKm != previous.entry.due.dueKm ||
             previous.entry.due.originalDate != previous.entry.due.dueDate)) {
       if (!await confirmAction(
         context,
-        'Change regular interval?',
+        'Change schedule interval or basis?',
         'This resets the current one-time adjustment.',
-        'Change interval',
+        'Continue',
       )) {
         return;
       }
@@ -326,6 +368,40 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
                         }),
                 ),
               ],
+              if (widget.detail == null)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Use current date & mileage'),
+                  subtitle: Text(
+                    '$_today · ${widget.currentKm == null ? 'Mileage unknown' : '${widget.currentKm} km'}',
+                  ),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  secondary: Icon(
+                    _automatic ? Icons.expand_more : Icons.expand_less,
+                  ),
+                  value: _automatic,
+                  onChanged: _saving
+                      ? null
+                      : (value) => setState(() {
+                          _automatic = value!;
+                          _dirty = true;
+                          _error = null;
+                        }),
+                ),
+              if (!_automatic) ...[
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Last maintenance date'),
+                  subtitle: Text(_baselineDate ?? 'Unknown'),
+                  trailing: const Icon(Icons.calendar_today_outlined),
+                  onTap: _saving ? null : _pickBaselineDate,
+                ),
+                _field(_baselineKm, 'Last maintenance mileage (km)', numeric: true),
+                if (widget.detail?.completedDate != null)
+                  const Text(
+                    'These fields set the initial basis. Recorded completion takes priority.',
+                  ),
+              ],
               ExpansionTile(
                 title: const Text('Advanced: warning thresholds'),
                 children: [
@@ -358,10 +434,8 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
                           const Text('Disabled')
                         else if (preview.status ==
                             MaintenanceStatus.notScheduled)
-                          Text(
-                            widget.detail == null
-                                ? 'Not scheduled — no recorded completion yet.'
-                                : 'Not scheduled — maintenance basis incomplete.',
+                          const Text(
+                            'Not scheduled — maintenance basis incomplete.',
                           ),
                       ],
                     ],

@@ -7,6 +7,7 @@ import 'package:carbuddy/features/garage/domain/garage_models.dart';
 import 'package:carbuddy/features/maintenance/data/maintenance_repository.dart';
 import 'package:carbuddy/features/maintenance/domain/maintenance_dashboard.dart';
 import 'package:carbuddy/features/maintenance/domain/maintenance_plan.dart';
+import 'package:carbuddy/features/maintenance/presentation/add_schedule_screen.dart';
 import 'package:carbuddy/features/settings/application/settings_providers.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -106,6 +107,65 @@ void main() {
     expect(stream.current.entries.single.status, DashboardStatus.disabled);
   });
 
+  testWidgets('add schedule manual basis and blank mileage fallback', (tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: ScheduleForm(
+            car: GarageVehicle(
+              'car-a',
+              VehicleDetails(brand: 'Toyota', model: 'Avanza', year: 2015),
+              false,
+            ),
+            currentKm: 2000,
+            template: ScheduleTemplate(
+              'oil',
+              MaintenancePlan(
+                name: 'Oil',
+                intervalKm: 500,
+                intervalValue: 1,
+                intervalUnit: 'month',
+              ),
+              added: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Due at: 2500 km'), findsOneWidget);
+    final today = DateTime.now();
+    final defaultDue = addCalendarInterval(localDate(today), 1, 'month');
+    expect(find.text('Due date: $defaultDue'), findsOneWidget);
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pumpAndSettle();
+    expect(find.text('Last maintenance date'), findsOneWidget);
+    await tester.tap(find.text('Last maintenance date'));
+    await tester.pumpAndSettle();
+    final firstDay = find.descendant(
+      of: find.byType(DatePickerDialog),
+      matching: find.text('1'),
+    );
+    await tester.tap(firstDay);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    final manualDate = localDate(DateTime(today.year, today.month));
+    final manualDue = addCalendarInterval(manualDate, 1, 'month');
+    expect(find.text('Due date: $manualDue'), findsOneWidget);
+    final mileage = find.byType(TextField).last;
+    await tester.enterText(mileage, '1800');
+    await tester.pumpAndSettle();
+    expect(find.text('Due at: 2300 km'), findsOneWidget);
+    await tester.enterText(mileage, '');
+    await tester.pumpAndSettle();
+    expect(find.text('Due at: 2500 km'), findsOneWidget);
+  });
+
   testWidgets('dashboard navigation, active car and filter', (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
     final garage = GarageRepository(db);
@@ -161,14 +221,18 @@ void main() {
     await tester.tap(find.text('Custom schedule'));
     await tester.pumpAndSettle();
     expect(find.text('Configure schedule'), findsOneWidget);
-    expect(find.text('Last maintenance'), findsNothing);
+    expect(find.text('Last maintenance date'), findsNothing);
+    expect(find.byType(CheckboxListTile), findsOneWidget);
+    expect(tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value, isTrue);
     await tester.enterText(find.byType(TextField).at(0), 'Custom check');
     await tester.enterText(find.byType(TextField).at(1), '500');
     await tester.pumpAndSettle();
-    expect(
-      find.text('Not scheduled — no recorded completion yet.'),
-      findsOneWidget,
+    await tester.scrollUntilVisible(
+      find.text('Due at: 2500 km'),
+      200,
+      scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Save schedule'),
       200,
@@ -182,6 +246,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Schedule detail'), findsOneWidget);
     expect(find.text('Interval: 500 km'), findsOneWidget);
+    expect(find.text('Date: $date'), findsOneWidget);
+    expect(find.text('Mileage: 2000 km'), findsOneWidget);
+    expect(find.text('Due at: 2500 km'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Edit schedule'),
       200,
@@ -194,6 +261,24 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), '750');
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
+      find.text('Last maintenance date'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    final baseline = find.byWidgetPredicate(
+      (widget) => widget is TextField &&
+          widget.decoration?.labelText == 'Last maintenance mileage (km)',
+    );
+    await tester.scrollUntilVisible(
+      baseline,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(baseline, '1800');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
       find.text('Save schedule'),
       200,
       scrollable: find.byType(Scrollable).first,
@@ -203,6 +288,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edited check'), findsOneWidget);
     expect(find.text('Interval: 750 km'), findsOneWidget);
+    expect(find.text('Due at: 2550 km'), findsOneWidget);
+    expect(find.text('Mileage: 1800 km'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Disable schedule'),
       200,

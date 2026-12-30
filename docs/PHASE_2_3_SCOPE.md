@@ -1,6 +1,6 @@
 # Phase 2.3 — Maintenance UI
 
-Owner accepted Phase 2.2 and the 0.0.1.01 in-place APK update: no uninstall, no crash, existing data retained. Phase 2.3.1 accepted by owner (.02 installed over .01 without crash or data loss). Phase 2.3.2 accepted by owner (.03 installed, no crash); Phase 2.3.3 authorized. Later increments require review. English UI, offline, active car only, reuse the existing engine. No new dependencies or migrations without explicit approval.
+Owner accepted Phase 2.2 and the 0.0.1.01 in-place APK update: no uninstall, no crash, existing data retained. Phase 2.3.1 accepted by owner (.02 installed over .01 without crash or data loss). Phase 2.3.2 accepted by owner (.03 installed, no crash); Phase 2.3.3 installed successfully (.04, no crash); owner requested baseline micro update .05. Later increments require review. English UI, offline, active car only, reuse the existing engine. No new dependencies or migrations without explicit approval.
 
 ## Scope and flow
 
@@ -15,6 +15,7 @@ Status from engine, earliest applicable trigger wins: Overdue, Due, Due soon, Up
 | 2.3.1 | Read-only maintenance dashboard, status summary, filter, sorting, active car | 0.0.1.02 |
 | 2.3.2 | Add schedule from editable starter template or custom form, time/mileage/both, advanced warning thresholds, validated preview without baseline input | 0.0.1.03 |
 | 2.3.3 | Schedule detail, edit name/interval/warnings, enable/disable, no hard delete | 0.0.1.04 |
+| 2.3.3 micro update | Default initial basis and manual baseline editing | 0.0.1.05 |
 | 2.4 | Quick Complete: option C, atomically create linked simple service record with selected completion; no fabricated cost or mileage | 0.0.2.00 (proposed) |
 | 2.5 | Full service invoice, cost, spare parts and repair linkage | Later |
 | 2.6 | Snooze and local notification flows | Later |
@@ -42,9 +43,15 @@ Status from engine, earliest applicable trigger wins: Overdue, Due, Due soon, Up
 - Confirm destructive-in-effect edits, handle errors, cancel safely and refresh list. Validate car ownership, archive protection, cycle integrity and regression. Disabled schedules retain template identity and history.
 - Gate each subphase on CI and physical-device review.
 
+## 0.0.1.05 baseline micro update
+
+Supersedes the earlier no-baseline-input decision. On Add Schedule (template or custom), default to the local date at form open and the selected car's last recorded odometer. A checked "Use current date & mileage" collapses both manual inputs; unchecking reveals them. An empty add mileage falls back to the current reading; if that is unavailable, keep it unknown. Edit always shows the stored initial date and mileage, allows updating them, and preserves unknown legacy fields unless explicitly edited. Never create a completion event, service record, or odometer reading from these defaults. The existing actual completion still takes precedence in due calculations. Existing schedules are not backfilled automatically. No schema or dependency changes.
+
+Acceptance: preview and persisted due values agree for automatic and manually entered basis; date picker and mileage validation; empty add mileage fallback; both edit fields visible; legacy unknown fields remain unchanged until edited; actual completion precedence and all earlier regression tests retained. Signed .05 update over .04, size gate, restart and car isolation pending. No CI polling per owner request.
+
 ## 2.3.3 verification status
 
-No schema, dependency, asset, permission or signing changes. Automated tests added for edit, disable, enable, known/unknown baseline, history and vehicle isolation. SDK unavailable locally; CI format/analyze/test, signed APK and 25 MB size gate pending. No polling per owner request. Install .04 over .03; verify retained data, tap a schedule, edit name/interval/warnings, cancel an edit, disable and re-enable, switch cars and restart. One-time adjustment UI remains deferred.
+Owner confirmed .04 installed and did not crash. Requested a baseline micro update before Phase 2.4. No schema, dependency, asset, permission or signing changes. Automated tests added for edit, disable, enable, known/unknown baseline, history and vehicle isolation. No polling per owner request. Install .04 over .03; verify retained data, tap a schedule, edit name/interval/warnings, cancel an edit, disable and re-enable, switch cars and restart. One-time adjustment UI remains deferred.
 
 ## 2.3.2 verification status
 
