@@ -67,6 +67,7 @@ void main() {
           'aerio.jpg',
         );
         expect(await db.select(db.maintenanceSchedules).get(), isEmpty);
+        expect(await db.select(db.maintenanceTemplates).get(), hasLength(10));
         expect(await db.select(db.serviceRecords).get(), isEmpty);
         expect(await db.select(db.spareParts).get(), isEmpty);
         expect(

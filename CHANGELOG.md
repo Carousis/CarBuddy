@@ -2,6 +2,13 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.1.00 - Phase 2.2 (test)
+
+- Seed ten editable maintenance examples in schema v3 without replacing existing templates or garage records.
+- Add maintenance schedule/template repository and pure due rules: date, mileage, combined, unknown baseline, archived/disabled, month-end and leap-year clamps, stale adjustment checks.
+- Version APK and ZIP names using the owner-requested `car_buddy_0.0.1.00_arm64_release.apk` format. Keep Android versionCode increasing independently via CI.
+- No new screens, schema version, dependency, asset, permission or notification changes. Completion/service writes deferred.
+
 ## Unreleased - Android signing setup
 
 - Prepare permanent PKCS12 signing via GitHub Actions secrets, trusted-branch builds, monotonically increasing CI build numbers and public APK certificate checks. Owner secret setup and upgrade verification pending.

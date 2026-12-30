@@ -131,6 +131,22 @@ class AppDatabase extends _$AppDatabase {
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+      // Stable IDs keep the editable examples from overwriting user changes.
+      await customStatement('''
+        INSERT OR IGNORE INTO maintenance_templates
+          (id, name, interval_km, interval_value, interval_unit, warning_km, warning_days)
+        VALUES
+          ('00000000-0000-4000-8000-000000000101', 'Engine oil', 5000, 6, 'month', 500, 14),
+          ('00000000-0000-4000-8000-000000000102', 'Oil filter', 10000, 12, 'month', 500, 14),
+          ('00000000-0000-4000-8000-000000000103', 'Air filter', 10000, 12, 'month', 500, 14),
+          ('00000000-0000-4000-8000-000000000104', 'Tire pressure check', NULL, 30, 'day', 0, 3),
+          ('00000000-0000-4000-8000-000000000105', 'Transmission oil', 40000, 24, 'month', 1000, 30),
+          ('00000000-0000-4000-8000-000000000106', 'Coolant', NULL, 24, 'month', 0, 30),
+          ('00000000-0000-4000-8000-000000000107', 'Brake fluid', NULL, 24, 'month', 0, 30),
+          ('00000000-0000-4000-8000-000000000108', 'Belt inspection', 10000, 12, 'month', 500, 14),
+          ('00000000-0000-4000-8000-000000000109', 'Battery check', NULL, 6, 'month', 0, 14),
+          ('00000000-0000-4000-8000-000000000110', 'Tire rotation', 10000, NULL, NULL, 500, 0)
+      ''');
     },
   );
 }

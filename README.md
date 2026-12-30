@@ -4,7 +4,7 @@ Tools for monitoring my cars — an offline-first personal vehicle management as
 
 ## Status
 
-**Phase 1 accepted by owner; Phase 2.1 - Maintenance database foundation in progress.** Use test data only until stable signing and backup/recovery are established.
+**Phase 2.2 - Maintenance rules and repository underway.** Phase 2.1 CI and permanent signing passed; owner reported reinstall success and authorized Phase 2.2. Use test data until backup/recovery is established.
 
 CarBuddy is intended for free personal use and sharing as an Android APK. It supports multiple cars, with manual odometer records, customizable maintenance, service history, repair tasks, personal spare-part catalog, fuel and expense reporting, manual tax records/reminders, personal workshop bookmarks, clinometer, PDF service book and local backup/restore. Basic read-only OBD2 diagnostics is deliberately deferred until after the core release.
 
@@ -24,6 +24,7 @@ No account, backend, cloud sync, ads, analytics, AI API, paid map SDK or communi
 
 - [Phase 1 verification](docs/PHASE_1_REPORT.md) - implementation and verification status.
 - [Phase 2.1 database verification](docs/PHASE_2_1_REPORT.md) - schema and test status.
+- [Phase 2.2 verification](docs/PHASE_2_2_REPORT.md) - maintenance engine and APK versioning.
 - [Changelog](CHANGELOG.md) — project changes.
 
 ## Development and builds
@@ -38,6 +39,6 @@ flutter test --no-pub
 flutter build apk --release --target-platform android-arm64 --split-per-abi --analyze-size --no-pub
 ```
 
-Linux tests require system SQLite (`libsqlite3-dev` on Debian/Ubuntu). Android uses the bundled SQLite configured by the package. Drift generated source is committed; after changing tables run `dart run build_runner build` and export the schema snapshot. GitHub Actions builds and uploads a disposable ARM64 release-mode APK and size analysis. View the [Android CI workflow](.github/workflows/android-ci.yml) and [Actions runs](https://github.com/Carousis/CarBuddy/actions). The 25 MB APK size budget is enforced in CI. Phase 1 ARM64 APK measured 20,090,487 bytes (20.09 MB); ZIP download 9,622,330 bytes. [Download Phase 1 test APK ZIP](https://github.com/Carousis/CarBuddy/actions/runs/52635757818/artifacts/18192518009) or [inspect size report](https://github.com/Carousis/CarBuddy/actions/runs/52635757818/artifacts/18193062210). Release-mode test APKs still use disposable debug signing; ephemeral signing can prevent in-place updates. Do not enter real records.
+Linux tests require system SQLite (`libsqlite3-dev` on Debian/Ubuntu). Android uses bundled SQLite. Drift generated source is committed; after changing tables run `dart run build_runner build` and export the schema snapshot. [Android CI](.github/workflows/android-ci.yml) builds a permanently signed ARM64 test APK and size analysis (25 MB budget). Download from [Actions runs](https://github.com/Carousis/CarBuddy/actions); APK and artifact names follow `car_buddy_0.0.1.00_arm64_release.apk`. In `pubspec.yaml`, `0.0.1+0` means version 0.0.1, micro 00; use `+1` for micro 01. CI uses its increasing run number as the Android versionCode, independent of that display version. Do not enter real records before backup/recovery is verified.
 
 The existing [license](LICENSE) is retained. No license changes are made by this planning baseline.

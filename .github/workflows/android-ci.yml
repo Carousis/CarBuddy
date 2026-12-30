@@ -64,6 +64,18 @@ jobs:
       - name: Automated tests
         timeout-minutes: 5
         run: flutter --suppress-analytics --no-version-check test --no-pub
+      - name: Prepare versioned APK name
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(awk '/^version: / {print $2}' pubspec.yaml)"
+          if [[ ! "$version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]|[1-9][0-9])$ ]]; then
+            echo "::error::Use MAJOR.MINOR.PATCH+MICRO (0-99) in pubspec.yaml."
+            exit 1
+          fi
+          full_version="$(printf '%s.%02d' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}")"
+          echo "CARBUDDY_VERSION=$full_version" >> "$GITHUB_ENV"
+          echo "APK_NAME=car_buddy_${full_version}_arm64_release" >> "$GITHUB_ENV"
       - name: Build signed ARM64 release APK
         # Never expose signing secrets to pull-request code or arbitrary branches.
         if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
@@ -82,7 +94,7 @@ jobs:
           trap 'rm -f "$CARBUDDY_KEYSTORE_PATH"' EXIT
           printf '%s' "$CARBUDDY_KEYSTORE_BASE64" | base64 --decode > "$CARBUDDY_KEYSTORE_PATH"
           unset CARBUDDY_KEYSTORE_BASE64
-          flutter --suppress-analytics --no-version-check build apk --release --target-platform android-arm64 --split-per-abi --analyze-size --no-pub --build-number "$GITHUB_RUN_NUMBER"
+          flutter --suppress-analytics --no-version-check build apk --release --target-platform android-arm64 --split-per-abi --analyze-size --no-pub --build-name "$CARBUDDY_VERSION" --build-number "$GITHUB_RUN_NUMBER"
       - name: Verify APK signing identity and version
         if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
         shell: bash
@@ -99,6 +111,8 @@ jobs:
             exit 1
           fi
           "$sdk_root/build-tools/36.0.0/aapt" dump badging "$apk" | grep '^package:' | tee build/apk-report/apk-version.txt
+          grep -F "name='com.carousis.carbuddy' versionCode='$GITHUB_RUN_NUMBER' versionName='$CARBUDDY_VERSION'" build/apk-report/apk-version.txt
+          mv "$apk" "build/app/outputs/flutter-apk/$APK_NAME.apk"
       - name: Inspect APK and enforce size budget
         if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
         shell: bash
@@ -107,15 +121,15 @@ jobs:
           mkdir -p build/apk-report
           cp "$HOME"/.flutter-devtools/apk-code-size-analysis*.json build/apk-report/
           status=0
-          python3 scripts/apk_size.py build/app/outputs/flutter-apk/app-arm64-v8a-release.apk --max-bytes 25000000 | tee build/apk-report/apk-size.md || status=$?
+          python3 scripts/apk_size.py "build/app/outputs/flutter-apk/$APK_NAME.apk" --max-bytes 25000000 | tee build/apk-report/apk-size.md || status=$?
           cat build/apk-report/apk-size.md >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
       - name: Upload APK
         if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
         uses: actions/upload-artifact@v4
         with:
-          name: CarBuddy-android-arm64-signed-test
-          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          name: ${{ env.APK_NAME }}
+          path: build/app/outputs/flutter-apk/${{ env.APK_NAME }}.apk
           if-no-files-found: error
           retention-days: 14
           compression-level: 6

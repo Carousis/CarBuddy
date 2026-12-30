@@ -1,6 +1,6 @@
 # Permanent Android test APK signing
 
-Status: owner configured both secrets; two independent permanent signed builds passed CI with identical signing certificates and increasing version codes. Physical Android upgrade verification pending.
+Status: owner configured both secrets; two independent permanent signed builds passed CI with identical signing certificates and increasing version codes. Owner reported same-APK reinstall success and authorized Phase 2.2; independent A-to-B upgrade/data retention not explicitly confirmed.
 
 ## Why
 
@@ -37,4 +37,9 @@ Phase 1 and Phase 2.1 test APKs were signed with disposable debug keys on fresh 
 - Build commit: 34d9229d1384db4e563463ce1a748eaba99c7f54; [CI run](https://github.com/Carousis/CarBuddy/actions/runs/52702066399). All 15 tests, analysis, pinned certificate verification, ARM64 size gate and upload passed.
 - [APK B ZIP](https://github.com/Carousis/CarBuddy/actions/runs/52702066399/artifacts/18220980954) (9,653,764 bytes; APK 20,221,559 bytes); [size/signature report](https://github.com/Carousis/CarBuddy/actions/runs/52702066399/artifacts/18220541924).
 - Same public certificate SHA-256 and application ID as baseline A; versionCode 2013 > 2011; versionName 0.1.0; APK SHA-256 e584e8d2cd03f08f90c3caddeb586733396c5de1004de80854fb9913dbdc63ae.
-- Both independent signed CI builds succeeded. Physical A-to-B update without uninstalling and data persistence still require owner verification before Phase 2.2.
+- Both independent signed CI builds succeeded. Owner reported same-APK reinstall success and authorized Phase 2.2. On the next version, verify in-place update and test-data persistence.
+
+## Versioned artifacts (Phase 2.2 onward)
+
+- `pubspec.yaml` is the source of the display version; `0.0.1+0` becomes `0.0.1.00` (two-digit micro version, 00-99). CI sets and checks Android versionName and names the APK `car_buddy_0.0.1.00_arm64_release.apk` without modifying its signed contents. The ZIP artifact uses the same base name.
+- Android versionCode continues to use the CI run number; do not lower it or use the display version to derive it. Keep the same app ID and certificate.

@@ -3,7 +3,7 @@
 ## Scope and authority
 
 - Read README.md and all six documents in docs/ before starting a feature. PRODUCT_SPEC.md defines product behavior; DATA_MODEL.md defines data invariants; ROADMAP.md and TEST_PLAN.md define phase boundaries and gates. Resolve contradictions with the owner before implementation; do not silently expand scope.
-- Current state: Phase 0 and Phase 1 accepted by owner on 2026-12-30 (owner reported Phase 1 device checks safe). Phase 2.1 schema/migration explicitly authorized; implement database foundation only. Phase 2.2+ requires owner review. Keep bundled SQLite and download ZIP compression level 6. Use test data only until stable signing and backup/recovery.
+- Current state: Phase 0 and Phase 1 accepted by owner on 2026-12-30. Phase 2.1 database and stable signing CI passed; owner reported same-APK reinstall success and explicitly authorized Phase 2.2 maintenance engine. Phase 2.3+ requires owner review. Keep bundled SQLite and download ZIP compression level 6. Use test data only until backup/recovery.
 - Android only, Flutter/Dart, English-first minimalist UI. Support multiple cars. No server, accounts, cloud sync, AI integration, paid APIs, analytics, ads, community features, motorcycle support, vehicle document vault or embedded map.
 - OBD2 is Phase 7 only; no Bluetooth permissions/dependencies or hardware work in earlier phases.
 
@@ -18,6 +18,7 @@
 - Default templates are editable examples, not manufacturer-approved maintenance or safety guidance. Do not claim diagnostics, fuel estimates, tax amounts or phone angles are guaranteed accurate.
 - Keep dependencies small, verify compatibility and licenses; pin reproducible versions and commit the application lockfile. Add packages only for the current phase.
 - Follow docs/APK_OPTIMIZATION.md: build an ARM64 release-mode test APK, enforce the current byte budget, record actual APK size/delta, review assets and dependencies in every phase. Do not silently relax size gates.
+- Name signed APKs `car_buddy_MAJOR.MINOR.PATCH.MICRO_arm64_release.apk`, with two-digit micro; pubspec version `MAJOR.MINOR.PATCH+MICRO`. Keep Android versionCode increasing via the CI run number and signing certificate unchanged.
 - Keep changes narrowly scoped; preserve unrelated files and existing LICENSE. Record decisions and changes in the appropriate docs and CHANGELOG.md.
 
 ## Verification and handoff
