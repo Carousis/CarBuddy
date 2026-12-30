@@ -2,6 +2,10 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## Device diagnostics experiment (branch only)
+
+- Added identical native process PSS and first-UI startup estimate dialogs to the Flutter and Kotlin lab. Separate launcher labels and package IDs isolate both labs from production and the earlier prototype. CI verifies IDs, signing and APK size before uploading both signed APKs. Device measurements pending. See `docs/DEVICE_DIAGNOSTICS.md`.
+
 ## 0.0.1.05 - Initial maintenance basis (test)
 - Default new schedules to today's date and the selected car's latest recorded mileage, with optional manual inputs. Existing schedules can edit initial date and mileage.
 - Preserve actual completion precedence and existing rows; no fabricated completion/odometer records, migration, dependency, permission or signing changes.

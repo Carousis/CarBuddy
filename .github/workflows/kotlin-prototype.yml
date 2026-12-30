@@ -1,8 +1,8 @@
-name: Kotlin prototype comparison
+name: Device diagnostics comparison
 
 on:
   push:
-    branches: [experiment/kotlin-native]
+    branches: [experiment/device-diagnostics]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   flutter-control:
-    if: github.ref == 'refs/heads/experiment/kotlin-native'
+    if: github.ref == 'refs/heads/experiment/device-diagnostics'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     outputs:
@@ -59,6 +59,7 @@ jobs:
           key: pub-${{ runner.os }}-${{ runner.arch }}-flutter-3.50.4-${{ hashFiles('pubspec.lock') }}
       - name: Existing Flutter quality gates
         run: |
+          cmp android/app/src/main/kotlin/com/carousis/carbuddy/diagnostics/DeviceDiagnostics.kt kotlin-prototype/app/src/main/java/com/carousis/carbuddy/diagnostics/DeviceDiagnostics.kt
           flutter pub get --enforce-lockfile
           dart format --output=none --set-exit-if-changed lib test
           flutter analyze --no-pub
@@ -81,7 +82,7 @@ jobs:
             ~/.gradle/caches/modules-2
             ~/.gradle/wrapper/dists
           key: gradle-${{ runner.os }}-${{ runner.arch }}-java21-flutter3.50.4-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
-      - name: Benchmark current Flutter release (not distributed)
+      - name: Build signed Flutter diagnostics release
         id: build
         env:
           CARBUDDY_KEYSTORE_BASE64: ${{ secrets.CARBUDDY_KEYSTORE_BASE64 }}
@@ -97,7 +98,7 @@ jobs:
           start=$SECONDS
           flutter build apk --release --target-platform android-arm64 --split-per-abi --analyze-size --no-pub --build-name 0.0.1.05 --build-number "$GITHUB_RUN_NUMBER"
           echo "build_seconds=$((SECONDS-start))" >> "$GITHUB_OUTPUT"
-      - name: Measure Flutter APK
+      - name: Verify Flutter package identity, signature and APK size
         id: measure
         run: |
           set -euo pipefail
@@ -106,11 +107,22 @@ jobs:
           expected="$(tr -d '[:space:]' < android/signing-certificate.sha256)"
           grep -Fx "Signer #1 certificate SHA-256 digest: $expected" "$RUNNER_TEMP/control-certificate.txt"
           python3 scripts/apk_size.py "$apk" --max-bytes 25000000 | tee -a "$GITHUB_STEP_SUMMARY"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | tee "$RUNNER_TEMP/flutter-badging.txt"
+          grep -F "package: name='com.carousis.carbuddy.flutterdiagnostics'" "$RUNNER_TEMP/flutter-badging.txt"
+          grep -F "launchable-activity: name='com.carousis.carbuddy.MainActivity'" "$RUNNER_TEMP/flutter-badging.txt"
           echo "apk_bytes=$(stat -c%s "$apk")" >> "$GITHUB_OUTPUT"
+          cp "$apk" "$RUNNER_TEMP/car_buddy_flutter_diag_0.0.1.05_arm64_release.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: car_buddy_flutter_diag_0.0.1.05_arm64_release
+          path: ${{ runner.temp }}/car_buddy_flutter_diag_0.0.1.05_arm64_release.apk
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
 
   kotlin-native:
     needs: flutter-control
-    if: ${{ !cancelled() && github.ref == 'refs/heads/experiment/kotlin-native' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/experiment/device-diagnostics' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -177,8 +189,10 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | tee "$report/signature.txt"
           expected="$(tr -d '[:space:]' < android/signing-certificate.sha256)"
           grep -Fx "Signer #1 certificate SHA-256 digest: $expected" "$report/signature.txt"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep '^package:' | tee "$report/package.txt"
-          grep -F "name='com.carousis.carbuddy.prototype' versionCode='$GITHUB_RUN_NUMBER'" "$report/package.txt"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" > "$report/badging.txt"
+          grep '^package:' "$report/badging.txt" | tee "$report/package.txt"
+          grep -F "launchable-activity: name='com.carousis.carbuddy.prototype.MainActivity'" "$report/badging.txt"
+          grep -F "name='com.carousis.carbuddy.kotlindiagnostics' versionCode='$GITHUB_RUN_NUMBER'" "$report/package.txt"
           size="$(stat -c%s "$apk")"
           test "$size" -le 25000000
           python3 - "$apk" <<'PY'
@@ -188,23 +202,24 @@ jobs:
               assert 'assets/fixture.sqlite' in apk.namelist()
           PY
           {
-            echo '## Kotlin prototype comparison'
-            echo '| Metric | Flutter full app | Kotlin lab |'
+            echo '## Device diagnostics comparison'
+            echo '| Metric | Flutter diagnostics | Kotlin diagnostics |'
             echo '|---|---:|---:|'
             echo "| Signed APK bytes | ${FLUTTER_BYTES:-unavailable} | $size |"
             echo "| Release build command seconds | ${FLUTTER_SECONDS:-unavailable} | $KOTLIN_SECONDS |"
             echo "| Kotlin test + lint seconds | — | $KOTLIN_GATE_SECONDS |"
             echo "| Certificate | Pinned CarBuddy | Pinned CarBuddy |"
+            echo '| Application ID | com.carousis.carbuddy.flutterdiagnostics | com.carousis.carbuddy.kotlindiagnostics |'
             echo '| Native libraries | ARM64 Flutter and bundled SQLite | None (all ABIs, system SQLite) |'
             echo
             echo 'Build command timing excludes SDK setup, tests and upload. Kotlin build outputs are cleaned before timing; dependency caches may differ. Different feature coverage: not a full rewrite benchmark.'
-            echo 'The synthetic database was generated by current Drift v4. Device open/edit/reopen and production upgrade/downgrade are NOT yet verified.'
+            echo 'The synthetic database was generated by current Drift v4. Device RAM, startup, and open/edit/reopen are NOT yet measured. Both APKs use separate app IDs and no production data.'
           } | tee "$report/comparison.md" >> "$GITHUB_STEP_SUMMARY"
-          cp "$apk" "$RUNNER_TEMP/car_buddy_kotlin_lab_0.0.1.05_universal_release.apk"
+          cp "$apk" "$RUNNER_TEMP/car_buddy_kotlin_diag_0.0.1.05_universal_release.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: car_buddy_kotlin_lab_0.0.1.05_universal_release
-          path: ${{ runner.temp }}/car_buddy_kotlin_lab_0.0.1.05_universal_release.apk
+          name: car_buddy_kotlin_diag_0.0.1.05_universal_release
+          path: ${{ runner.temp }}/car_buddy_kotlin_diag_0.0.1.05_universal_release.apk
           if-no-files-found: error
           retention-days: 14
           compression-level: 6

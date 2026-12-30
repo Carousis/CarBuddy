@@ -6,11 +6,11 @@ android {
     namespace = "com.carousis.carbuddy.prototype"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.carousis.carbuddy.prototype"
+        applicationId = "com.carousis.carbuddy.kotlindiagnostics"
         minSdk = 24
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.0.1.05-kotlin"
+        versionName = "0.0.1.05-kotlin-diag"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

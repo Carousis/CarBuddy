@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/dashboard/presentation/dashboard_screen.dart';
@@ -39,7 +40,26 @@ class _AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('CarBuddy')),
+    appBar: AppBar(
+      title: const Text('CarBuddy Flutter Diag'),
+      actions: [
+        IconButton(
+          tooltip: 'Device diagnostics',
+          icon: const Icon(Icons.info_outline),
+          onPressed: () async {
+            try {
+              const channel = MethodChannel('carbuddy/diagnostics');
+              await channel.invokeMethod<void>('show');
+            } catch (_) {
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Diagnostics unavailable.')),
+              );
+            }
+          },
+        ),
+      ],
+    ),
     body: SafeArea(child: child),
     bottomNavigationBar: NavigationBar(
       selectedIndex: _paths.indexOf(location),

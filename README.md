@@ -2,6 +2,10 @@
 
 Tools for monitoring my cars — an offline-first personal vehicle management assistant for Android.
 
+## Device diagnostics experiment
+
+This branch builds isolated Flutter and Kotlin diagnostics APKs; see [device test instructions](docs/DEVICE_DIAGNOSTICS.md). The production application ID described below belongs to the original branch, not either diagnostic APK.
+
 ## Status
 
 **Phase 2.3 baseline micro update (.05) implemented; verification pending.** Owner accepted Phase 2.2 and confirmed the .01 in-place update preserves data. Use test data until backup/recovery is established.

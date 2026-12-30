@@ -5,6 +5,8 @@ import android.app.AlertDialog
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
+import android.view.ViewTreeObserver
+import com.carousis.carbuddy.diagnostics.DeviceDiagnostics
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
@@ -26,6 +28,17 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         render()
+        val root = body
+        val observer = root.viewTreeObserver
+        observer.addOnDrawListener(object : ViewTreeObserver.OnDrawListener {
+            override fun onDraw() {
+                DeviceDiagnostics.recordFirstFrame()
+                root.post {
+                    if (observer.isAlive) observer.removeOnDrawListener(this)
+                    else root.viewTreeObserver.removeOnDrawListener(this)
+                }
+            }
+        })
     }
 
     private fun render() {
@@ -41,6 +54,13 @@ class MainActivity : Activity() {
         setContentView(scroll)
         text("CarBuddy Kotlin Lab", 24f)
         text("Synthetic data only • SQLite v4", 14f)
+        body.addView(Button(this).apply {
+            text = "Device diagnostics"
+            isAllCaps = false
+            setOnClickListener {
+                DeviceDiagnostics.show(this@MainActivity, "Android first draw callback")
+            }
+        })
         try {
             val database = store ?: Store(this).also { store = it }
             val cars = database.cars()

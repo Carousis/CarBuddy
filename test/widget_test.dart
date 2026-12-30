@@ -9,6 +9,7 @@ import 'package:carbuddy/features/settings/domain/theme_preference.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
 
 class FakeSettingsRepository implements SettingsRepository {
   ThemePreference _theme = ThemePreference.system;
@@ -51,6 +52,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No vehicles yet'), findsOneWidget);
     expect(find.text('Database ready'), findsOneWidget);
+    const channel = MethodChannel('carbuddy/diagnostics');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    MethodCall? diagnosticCall;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      diagnosticCall = call;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.tap(find.byTooltip('Device diagnostics'));
+    await tester.pumpAndSettle();
+    expect(diagnosticCall?.method, 'show');
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Appearance'), findsOneWidget);
