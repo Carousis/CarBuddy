@@ -2,6 +2,15 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## Unreleased - 2026-12-30 (Phase 2.1)
+
+### Added
+- Drift schema v3 for maintenance templates, schedules, completion events, adjustments/snoozes, service history/items/receipt references, repair issues and shared spare parts/compatibilities.
+- Additive v2-to-v3 and v1-to-v3 migration and database integrity tests.
+
+### Decisions
+- Owner accepted Phase 1 device test and authorized database foundation only. No UI, notification dependencies, future expense/workshop tables or assets added. Existing APK/signing restrictions remain.
+
 ## Unreleased — 2026-12-30 (Phase 1)
 
 ### Added
@@ -10,7 +19,7 @@ All notable project changes are documented here. This is an unreleased technical
 - Per-car dashboard, persisted active vehicle, schema v2 migration and automated repository/widget tests.
 
 ### Decisions
-- Keep bundled SQLite and level 6 download ZIP compression. Use test data only; Phase 2 not authorized.
+- Keep bundled SQLite and level 6 download ZIP compression. Use test data only; Phase 1 subsequently accepted by owner.
 
 ## Unreleased — 2026-12-30 (Phase 0)
 

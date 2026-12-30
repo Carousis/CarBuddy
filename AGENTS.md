@@ -3,7 +3,7 @@
 ## Scope and authority
 
 - Read README.md and all six documents in docs/ before starting a feature. PRODUCT_SPEC.md defines product behavior; DATA_MODEL.md defines data invariants; ROADMAP.md and TEST_PLAN.md define phase boundaries and gates. Resolve contradictions with the owner before implementation; do not silently expand scope.
-- Current state: Phase 0 owner accepted the test APK on 2026-12-30 and explicitly authorized Phase 1. Only implement Phase 1; Phase 2 remains blocked until CI, device review and explicit owner acceptance. Keep bundled SQLite and download ZIP compression level 6. Use test data only until stable signing and backup/recovery.
+- Current state: Phase 0 and Phase 1 accepted by owner on 2026-12-30 (owner reported Phase 1 device checks safe). Phase 2.1 schema/migration explicitly authorized; implement database foundation only. Phase 2.2+ requires owner review. Keep bundled SQLite and download ZIP compression level 6. Use test data only until stable signing and backup/recovery.
 - Android only, Flutter/Dart, English-first minimalist UI. Support multiple cars. No server, accounts, cloud sync, AI integration, paid APIs, analytics, ads, community features, motorcycle support, vehicle document vault or embedded map.
 - OBD2 is Phase 7 only; no Bluetooth permissions/dependencies or hardware work in earlier phases.
 

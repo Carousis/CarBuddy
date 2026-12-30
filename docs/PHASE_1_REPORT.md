@@ -1,6 +1,6 @@
 # Phase 1 — Garage & Odometer verification
 
-Authorized 2026-12-30. App version 0.1.0+2. Prototype only; Android CI passed; physical device review pending. Phase 2 is not authorized.
+Authorized 2026-12-30. App version 0.1.0+2. Prototype only; Android CI passed; owner reported physical device checks safe on 2026-12-30 and explicitly authorized Phase 2.1.
 
 ## Implemented
 - Garage: add/edit/select/archive cars; optional nickname, plate, transmission, engine capacity, fuel type, purchase date/price and photo. Required brand/model/year and initial odometer.
@@ -36,3 +36,6 @@ Authorized 2026-12-30. App version 0.1.0+2. Prototype only; Android CI passed; p
 | Download artifact ZIP, level 6 | 9,238,121 B | 9,622,330 B | +384,209 B (+4.16%) |
 
 APK gate: PASS (25,000,000 B). Flutter engine 11,346,608 B unchanged; Dart AOT 6,357,976 B; bundled SQLite 1,762,768 B; other native libraries 131,248 B; DEX 273,971 B; Flutter app assets 123,731 B and package assets 5,262 B. No bundled vehicle photos. No prior dependency versions changed. The ZIP is transport compression, not installed size; installed size not measured. No claim of device performance or gallery support until owner test.
+
+## Owner acceptance (2026-12-30)
+Owner confirmed the Phase 1 APK was tested and safe after being asked about vehicle add/switch, odometer and photo storage. No device model, individual results or signed in-place upgrade evidence supplied. Phase 1 accepted; stable signing and data recovery restrictions remain.

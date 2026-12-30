@@ -147,7 +147,7 @@ void main() {
     });
   });
 
-  test('upgrade actual v1 settings file and reopen v2 garage', () async {
+  test('upgrade actual v1 settings file and reopen v3 garage', () async {
     final dir = await Directory.systemTemp.createTemp('carbuddy_migration_');
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/v1.sqlite');
@@ -192,7 +192,7 @@ void main() {
     expect(
       (await reopened.customSelect('PRAGMA user_version').getSingle())
           .read<int>('user_version'),
-      2,
+      3,
     );
     expect(
       await reopened.customSelect('PRAGMA foreign_key_check').get(),
