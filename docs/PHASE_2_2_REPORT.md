@@ -1,6 +1,6 @@
 # Phase 2.2 - Maintenance rules and repository
 
-Owner authorized Phase 2.2 after reporting same-APK reinstall success. A-to-B data-retention testing remains unconfirmed.
+Owner authorized Phase 2.2 after reporting same-APK reinstall success. Owner subsequently confirmed .01 installs over the older APK without uninstall, no crash and data retained.
 
 ## Scope
 
@@ -13,5 +13,5 @@ Owner authorized Phase 2.2 after reporting same-APK reinstall success. A-to-B da
 ## Verification
 
 - Handwritten Dart formatted using standalone Dart 3.14.4; Flutter SDK not installed for this task on owner's PC.
-- CI formatting, analyze, tests, signed ARM64 build, certificate/version verification and 25 MB budget: pending.
-- Device check pending: install new APK over last permanently signed APK, verify launch and retained synthetic car/odometer data. Do not uninstall if existing data matters.
+- CI .00 baseline passed 24 tests; signed ARM64 APK measured 20,221,567 bytes, versionCode 2019, certificate stable. .01 owner-device acceptance reported; exact .01 APK size not reverified here.
+- Device check accepted by owner for .01: in-place installation, launch and data retention. Do not uninstall if existing data matters.

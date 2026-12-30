@@ -1,6 +1,6 @@
 # Development roadmap
 
-Status: Phase 0 and Phase 1 accepted by owner on 2026-12-30; Phase 2.1 database and signing CI passed. Phase 2.2 maintenance engine authorized. Phase 2.3+ not started. Owner authorizes each phase individually. Each phase ends with a tested APK, actual test report, changelog and review. No dates/effort commitments yet. Deliver incrementally and never expose unfinished controls.
+Status: Phase 0 and Phase 1 accepted by owner on 2026-12-30; Phase 2.1 database and signing CI passed. Phase 2.2 accepted by owner; Phase 2.3.1 authorized and implemented, verification pending. Owner authorizes each phase individually. Each phase ends with a tested APK, actual test report, changelog and review. No dates/effort commitments yet. Deliver incrementally and never expose unfinished controls.
 
 | Phase | Outcome | Dependencies |
 |---|---|---|
@@ -29,6 +29,8 @@ Editable default/custom time/mileage/both templates, due and warning thresholds,
 Gate: schedule statuses and combined basis correct; service completes only selected tasks; no-cost completion no expense; historical no mileage valid; edits/deletes recompute; snooze/adjustment distinct; repair and catalog references function; owner tests actual notification; rollback verified.
 
 Phase 2.2 scope: seed editable starter examples, implement schedule/template repository with explicit vehicle ownership and pure calendar/mileage due calculation, including override-cycle checks. No new screens, completion writes, service invoice UI, attachment handling or notifications in this substep. These remain gated for later substeps.
+
+See [Phase 2.3 scope, flow, acceptance criteria and incremental roadmap](PHASE_2_3_SCOPE.md).
 
 ## 3 — Fuel & Expense
 Manual fuel log (no full/partial), local date, actual odometer, price/volume and clearly labeled approximate efficiency/cost per km; manual expense categories; unified service/fuel/manual aggregation and query filters, prior-purchase references and double-count prevention; charts/statistics. Tax expense added Phase 4.

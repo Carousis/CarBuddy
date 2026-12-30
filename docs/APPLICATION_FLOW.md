@@ -45,3 +45,7 @@ Clinometer -> explain indicative measurement -> calibrate stationary -> show pit
 
 ### OBD2 (Phase 7 only)
 Open diagnostics -> choose paired adapter/request Bluetooth permission -> connect/init -> discover supported protocol/PIDs -> show supported values or unavailable/disconnected -> select sensors and record -> stop/save session or scan DTC -> link to service if desired -> CSV export. Read-only; never clear DTC or send vehicle-control commands in initial scope. Reconnect/stop gracefully; core app remains usable.
+
+## Phase 2.3 incremental flow
+
+See [Phase 2.3 scope](PHASE_2_3_SCOPE.md) for the read-only dashboard and separately gated creation/management flows. The Maintenance tab opens the active-car dashboard in 2.3.1; no creation or management controls appear until implemented.

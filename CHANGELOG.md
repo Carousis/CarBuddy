@@ -2,6 +2,17 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.1.02 - Phase 2.3.1 (test)
+
+- Add read-only Maintenance tab, active car/mileage, status summary, filters, deterministic sorting and explicit missing bases.
+- Reuse existing due engine and observe related database changes; add dashboard tests.
+- Finalize Phase 2.3 scope and roadmap. No schema, dependencies, signing or CI changes. CI and device verification pending.
+
+## 0.0.1.01 - Phase 2.2 micro update
+
+- Owner confirmed signed APK upgrade without uninstall, no crash and retained data.
+- Cache Flutter/Pub/Gradle build inputs; owner reported about 25 seconds improvement.
+
 ## 0.0.1.00 - Phase 2.2 (test)
 
 - Seed ten editable maintenance examples in schema v3 without replacing existing templates or garage records.

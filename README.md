@@ -4,7 +4,7 @@ Tools for monitoring my cars — an offline-first personal vehicle management as
 
 ## Status
 
-**Phase 2.2 - Maintenance rules and repository underway.** Phase 2.1 CI and permanent signing passed; owner reported reinstall success and authorized Phase 2.2. Use test data until backup/recovery is established.
+**Phase 2.3.1 - Maintenance dashboard implemented; verification pending.** Owner accepted Phase 2.2 and confirmed the .01 in-place update preserves data. Use test data until backup/recovery is established.
 
 CarBuddy is intended for free personal use and sharing as an Android APK. It supports multiple cars, with manual odometer records, customizable maintenance, service history, repair tasks, personal spare-part catalog, fuel and expense reporting, manual tax records/reminders, personal workshop bookmarks, clinometer, PDF service book and local backup/restore. Basic read-only OBD2 diagnostics is deliberately deferred until after the core release.
 
@@ -25,6 +25,7 @@ No account, backend, cloud sync, ads, analytics, AI API, paid map SDK or communi
 - [Phase 1 verification](docs/PHASE_1_REPORT.md) - implementation and verification status.
 - [Phase 2.1 database verification](docs/PHASE_2_1_REPORT.md) - schema and test status.
 - [Phase 2.2 verification](docs/PHASE_2_2_REPORT.md) - maintenance engine and APK versioning.
+- [Phase 2.3 scope and verification](docs/PHASE_2_3_SCOPE.md) — incremental roadmap and acceptance criteria.
 - [Changelog](CHANGELOG.md) — project changes.
 
 ## Development and builds

@@ -106,3 +106,7 @@ Phase 0 implementation and test results are tracked in PHASE_0_REPORT.md. Phase 
 
 ## Reporting
 For each test record ID, status (Pass/Fail/Not run/Blocked), commit/build, fixture/device/OS, observations or evidence, defect link and owner signoff if manual. Automated test failure blocks gate. Do not claim device tests passed without actual testing. Review compatibility, privacy and backups before sharing APK. Keep test data synthetic and secrets/private documents out of public repository.
+
+## Phase 2.3 acceptance
+
+See [Phase 2.3 scope and acceptance criteria](PHASE_2_3_SCOPE.md). Run dashboard status/filter/sort, repository watch/isolation and widget navigation/filter tests plus all existing quality gates. On-device upgrade from .01 without uninstall, retained data, active car/mileage, empty state and theme; populated schedule fixtures are automated until form UI is delivered.
