@@ -65,7 +65,7 @@ class _ScheduleDetailScreenState extends ConsumerState<ScheduleDetailScreen> {
           .read(maintenanceRepositoryProvider)
           .setScheduleEnabled(widget.car.id, widget.scheduleId, enable);
       if (mounted) {
-        await ref.refresh(scheduleDetailProvider(_key).future);
+        ref.invalidate(scheduleDetailProvider(_key));
       }
     } catch (error) {
       if (mounted) {
@@ -91,6 +91,7 @@ class _ScheduleDetailScreenState extends ConsumerState<ScheduleDetailScreen> {
           child: ref
               .watch(provider)
               .when(
+                skipLoadingOnRefresh: false,
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (_, _) =>
                     GarageLoadError(retry: () => ref.invalidate(provider)),
