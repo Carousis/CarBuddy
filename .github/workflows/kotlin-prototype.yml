@@ -1,0 +1,202 @@
+name: Kotlin prototype comparison
+
+on:
+  push:
+    branches: [experiment/kotlin-native]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-control:
+    if: github.ref == 'refs/heads/experiment/kotlin-native'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    outputs:
+      apk_bytes: ${{ steps.measure.outputs.apk_bytes }}
+      build_seconds: ${{ steps.build.outputs.build_seconds }}
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/flutter.tar.xz
+          key: flutter-${{ runner.os }}-${{ runner.arch }}-3.50.4-42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468
+      - name: Install pinned Flutter and Android SDK
+        run: |
+          set -euo pipefail
+          if [[ ! -f "$RUNNER_TEMP/flutter.tar.xz" ]]; then
+            curl --fail --location --retry 3 --output "$RUNNER_TEMP/flutter.tar.xz" https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.4-stable.tar.xz
+          fi
+          echo "42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468  $RUNNER_TEMP/flutter.tar.xz" | sha256sum --check
+          tar -xf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+          if ! dpkg -s libsqlite3-dev >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+          fi
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.pub-cache/hosted
+            ~/.pub-cache/hosted-hashes
+          key: pub-${{ runner.os }}-${{ runner.arch }}-flutter-3.50.4-${{ hashFiles('pubspec.lock') }}
+      - name: Existing Flutter quality gates
+        run: |
+          flutter pub get --enforce-lockfile
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze --no-pub
+          flutter test --no-pub
+      - name: Export actual Drift v4 synthetic fixture
+        env:
+          CARBUDDY_FIXTURE_PATH: ${{ runner.temp }}/fixture.sqlite
+        run: |
+          flutter test --no-pub kotlin-prototype/fixture_test.dart
+          python3 kotlin-prototype/verify_fixture.py "$CARBUDDY_FIXTURE_PATH"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotlin-lab-synthetic-drift-v4
+          path: ${{ runner.temp }}/fixture.sqlite
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-${{ runner.os }}-${{ runner.arch }}-java21-flutter3.50.4-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
+      - name: Benchmark current Flutter release (not distributed)
+        id: build
+        env:
+          CARBUDDY_KEYSTORE_BASE64: ${{ secrets.CARBUDDY_KEYSTORE_BASE64 }}
+          CARBUDDY_KEYSTORE_PASSWORD: ${{ secrets.CARBUDDY_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$CARBUDDY_KEYSTORE_BASE64" && test -n "$CARBUDDY_KEYSTORE_PASSWORD"
+          umask 077
+          export CARBUDDY_KEYSTORE_PATH="$RUNNER_TEMP/control.p12"
+          trap 'rm -f "$CARBUDDY_KEYSTORE_PATH"' EXIT
+          printf '%s' "$CARBUDDY_KEYSTORE_BASE64" | base64 --decode > "$CARBUDDY_KEYSTORE_PATH"
+          unset CARBUDDY_KEYSTORE_BASE64
+          start=$SECONDS
+          flutter build apk --release --target-platform android-arm64 --split-per-abi --analyze-size --no-pub --build-name 0.0.1.05 --build-number "$GITHUB_RUN_NUMBER"
+          echo "build_seconds=$((SECONDS-start))" >> "$GITHUB_OUTPUT"
+      - name: Measure Flutter APK
+        id: measure
+        run: |
+          set -euo pipefail
+          apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/control-certificate.txt"
+          expected="$(tr -d '[:space:]' < android/signing-certificate.sha256)"
+          grep -Fx "Signer #1 certificate SHA-256 digest: $expected" "$RUNNER_TEMP/control-certificate.txt"
+          python3 scripts/apk_size.py "$apk" --max-bytes 25000000 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "apk_bytes=$(stat -c%s "$apk")" >> "$GITHUB_OUTPUT"
+
+  kotlin-native:
+    needs: flutter-control
+    if: ${{ !cancelled() && github.ref == 'refs/heads/experiment/kotlin-native' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+          cache-read-only: false
+      - name: Install Android SDK (no Flutter or NDK)
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: kotlin-lab-synthetic-drift-v4
+          path: kotlin-prototype/app/src/main/assets
+      - name: Kotlin tests and Android lint
+        id: quality
+        run: |
+          start=$SECONDS
+          gradle -p kotlin-prototype --no-daemon testReleaseUnitTest lintRelease
+          echo "seconds=$((SECONDS-start))" >> "$GITHUB_OUTPUT"
+      - name: Clean Kotlin build outputs before timing
+        run: gradle -p kotlin-prototype --no-daemon clean
+      - name: Benchmark signed Kotlin release
+        id: build
+        env:
+          CARBUDDY_KEYSTORE_BASE64: ${{ secrets.CARBUDDY_KEYSTORE_BASE64 }}
+          CARBUDDY_KEYSTORE_PASSWORD: ${{ secrets.CARBUDDY_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$CARBUDDY_KEYSTORE_BASE64" && test -n "$CARBUDDY_KEYSTORE_PASSWORD"
+          umask 077
+          export CARBUDDY_KEYSTORE_PATH="$RUNNER_TEMP/kotlin-lab.p12"
+          trap 'rm -f "$CARBUDDY_KEYSTORE_PATH"' EXIT
+          printf '%s' "$CARBUDDY_KEYSTORE_BASE64" | base64 --decode > "$CARBUDDY_KEYSTORE_PATH"
+          unset CARBUDDY_KEYSTORE_BASE64
+          start=$SECONDS
+          gradle -p kotlin-prototype --no-daemon --no-build-cache assembleRelease
+          echo "build_seconds=$((SECONDS-start))" >> "$GITHUB_OUTPUT"
+      - name: Verify certificate, package identity and APK size
+        env:
+          FLUTTER_BYTES: ${{ needs.flutter-control.outputs.apk_bytes }}
+          FLUTTER_SECONDS: ${{ needs.flutter-control.outputs.build_seconds }}
+          KOTLIN_SECONDS: ${{ steps.build.outputs.build_seconds }}
+          KOTLIN_GATE_SECONDS: ${{ steps.quality.outputs.seconds }}
+        run: |
+          set -euo pipefail
+          apk=kotlin-prototype/app/build/outputs/apk/release/app-release.apk
+          mkdir -p "$RUNNER_TEMP/lab-report"
+          report="$RUNNER_TEMP/lab-report"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | tee "$report/signature.txt"
+          expected="$(tr -d '[:space:]' < android/signing-certificate.sha256)"
+          grep -Fx "Signer #1 certificate SHA-256 digest: $expected" "$report/signature.txt"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep '^package:' | tee "$report/package.txt"
+          grep -F "name='com.carousis.carbuddy.prototype' versionCode='$GITHUB_RUN_NUMBER'" "$report/package.txt"
+          size="$(stat -c%s "$apk")"
+          test "$size" -le 25000000
+          python3 - "$apk" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              assert not any(n.startswith('lib/') and n.endswith('.so') for n in apk.namelist())
+              assert 'assets/fixture.sqlite' in apk.namelist()
+          PY
+          {
+            echo '## Kotlin prototype comparison'
+            echo '| Metric | Flutter full app | Kotlin lab |'
+            echo '|---|---:|---:|'
+            echo "| Signed APK bytes | ${FLUTTER_BYTES:-unavailable} | $size |"
+            echo "| Release build command seconds | ${FLUTTER_SECONDS:-unavailable} | $KOTLIN_SECONDS |"
+            echo "| Kotlin test + lint seconds | — | $KOTLIN_GATE_SECONDS |"
+            echo "| Certificate | Pinned CarBuddy | Pinned CarBuddy |"
+            echo '| Native libraries | ARM64 Flutter and bundled SQLite | None (all ABIs, system SQLite) |'
+            echo
+            echo 'Build command timing excludes SDK setup, tests and upload. Kotlin build outputs are cleaned before timing; dependency caches may differ. Different feature coverage: not a full rewrite benchmark.'
+            echo 'The synthetic database was generated by current Drift v4. Device open/edit/reopen and production upgrade/downgrade are NOT yet verified.'
+          } | tee "$report/comparison.md" >> "$GITHUB_STEP_SUMMARY"
+          cp "$apk" "$RUNNER_TEMP/car_buddy_kotlin_lab_0.0.1.05_universal_release.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: car_buddy_kotlin_lab_0.0.1.05_universal_release
+          path: ${{ runner.temp }}/car_buddy_kotlin_lab_0.0.1.05_universal_release.apk
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotlin-lab-comparison
+          path: ${{ runner.temp }}/lab-report/
+          if-no-files-found: error
+          retention-days: 14
