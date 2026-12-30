@@ -1,6 +1,6 @@
 # Permanent Android test APK signing
 
-Status: configuration prepared; owner-only secret setup and CI signing verification are pending.
+Status: owner configured both secrets; first permanent signed build passed CI. Independent second signed build and physical Android upgrade verification pending.
 
 ## Why
 
@@ -19,7 +19,15 @@ Phase 1 and Phase 2.1 test APKs were signed with disposable debug keys on fresh 
 
 - Analysis and automated tests run for pull requests. Only trusted pushes/workflow dispatches on main or phase-2.1-database build a signed ARM64 test APK; pull-request code never receives the signing secrets.
 - CI fails a trusted build if either secret is missing/invalid; no fallback to debug signing. The encrypted keystore is decoded into a private runner temporary file, removed after build, and excluded from artifact uploads.
-- The build number is the monotonically increasing GitHub Actions workflow run number. CI verifies the APK signature, records the public certificate SHA-256 fingerprint and manifest version code, checks the same 25 MB APK budget, and uploads only the APK and nonsecret size/signature reports.
+- The build number is the monotonically increasing GitHub Actions workflow run number. CI verifies the APK signature against the public certificate fingerprint in android/signing-certificate.sha256, records the manifest version code, checks the same 25 MB APK budget, and uploads only the APK and nonsecret size/signature reports. A changed certificate blocks APK upload.
 - First verify two independently built signed APKs with identical signing certificate fingerprints and increasing version codes. Owner should install baseline A and update using APK B without uninstalling; verify that a test vehicle/odometer survives.
 - The initial transition from a disposable debug-signed APK will normally require uninstalling that previous APK once. Do not uninstall if it contains important data; existing backup/recovery limitations apply.
 - The stable signing gate does not imply a production release or solve the backup/recovery requirement.
+
+## Signing baseline A (2026-12-30)
+
+- Build commit: 91c1b54ae736a7105b431ddbad84fc823fc4af52; [CI run](https://github.com/Carousis/CarBuddy/actions/runs/52701155589). All 15 tests, analysis, signature verification, ARM64 size gate and upload passed.
+- [APK A ZIP](https://github.com/Carousis/CarBuddy/actions/runs/52701155589/artifacts/18219964322) (9,653,764 bytes; APK 20,221,559 bytes); [size/signature report](https://github.com/Carousis/CarBuddy/actions/runs/52701155589/artifacts/18220183578).
+- Certificate SHA-256 (public): 526913815795e4d0ae06fe3b6066992ec48872727aff9a568a65bdc912ea144a.
+- Application ID com.carousis.carbuddy; versionCode 2011, versionName 0.1.0; APK SHA-256 af3f29f75c8966c2dff5c2168d9abd36608fa29d54d4b5f2f3025ee03926f193.
+- Second build must use the same certificate and a larger versionCode; never publish a different signing identity by accident.

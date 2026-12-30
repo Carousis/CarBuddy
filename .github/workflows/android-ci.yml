@@ -92,6 +92,12 @@ jobs:
           apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           mkdir -p build/apk-report
           "$sdk_root/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | tee build/apk-report/apk-signature.txt
+          expected="$(tr -d '[:space:]' < android/signing-certificate.sha256)"
+          actual="$(awk -F ': ' '/^Signer #1 certificate SHA-256 digest:/ {print $2}' build/apk-report/apk-signature.txt)"
+          if [[ "$actual" != "$expected" ]]; then
+            echo "::error::CarBuddy signing certificate changed. Refusing to upload an incompatible APK."
+            exit 1
+          fi
           "$sdk_root/build-tools/36.0.0/aapt" dump badging "$apk" | grep '^package:' | tee build/apk-report/apk-version.txt
       - name: Inspect APK and enforce size budget
         if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
