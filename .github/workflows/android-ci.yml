@@ -111,7 +111,9 @@ jobs:
             exit 1
           fi
           "$sdk_root/build-tools/36.0.0/aapt" dump badging "$apk" | grep '^package:' | tee build/apk-report/apk-version.txt
-          grep -F "name='com.carousis.carbuddy' versionCode='$GITHUB_RUN_NUMBER' versionName='$CARBUDDY_VERSION'" build/apk-report/apk-version.txt
+          # Flutter split-per-abi adds 2000 to the build number for ARM64.
+          expected_code=$((2000 + GITHUB_RUN_NUMBER))
+          grep -F "name='com.carousis.carbuddy' versionCode='$expected_code' versionName='$CARBUDDY_VERSION'" build/apk-report/apk-version.txt
           mv "$apk" "build/app/outputs/flutter-apk/$APK_NAME.apk"
       - name: Inspect APK and enforce size budget
         if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
