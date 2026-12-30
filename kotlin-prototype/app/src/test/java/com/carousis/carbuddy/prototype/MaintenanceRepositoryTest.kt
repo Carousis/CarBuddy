@@ -137,4 +137,25 @@ class MaintenanceRepositoryTest {
         }
         assertFalse(validPhotoPath("../x.png"))
     }
+
+    @Test fun reviewMatchesSavedScheduleWithoutCreatingReadingsOrEvents() {
+        val draft = MaintenancePlan("Oil", intervalKm = 5000, intervalValue = 1, intervalUnit = "month")
+            .withTrackingBasis(false, true, "2024-12-30", 185000, null, null)
+        val preview = previewSchedule(draft, "2024-12-30", 185000, null)
+        val id = repo.saveSchedule("a", draft)
+        assertEquals(preview, repo.due("a", id))
+        val detail = repo.scheduleDetail("a", id)
+        val edit = draft.copy(name = "Updated").withTrackingBasis(true, false, "2024-12-30", 185000, "2024-11-30", 180000)
+        val editedPreview = previewSchedule(edit, "2024-12-30", 185000, detail)
+        repo.saveSchedule("a", edit, id = id)
+        assertEquals(editedPreview, repo.due("a", id))
+        assertEquals(DashboardStatus.DUE, repo.dashboard("a").entries.single().status)
+        for ((table, count) in listOf("odometer_readings" to 2, "maintenance_events" to 0, "service_records" to 0)) {
+            db.rawQuery("SELECT count(*) FROM $table", null).use {
+                assertTrue(it.moveToFirst())
+                assertEquals(count, it.getInt(0))
+            }
+        }
+    }
+
 }

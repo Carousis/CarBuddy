@@ -39,3 +39,6 @@ ARM64 APK 20,090,487 bytes (+891,052 / 4.64% vs Phase 0); level-6 artifact ZIP 9
 ## Native Kotlin migration
 
 K1 signed ABI-independent APK: 669,692 bytes; level-6 ZIP: 662,869 bytes. K2 retains the same 25 MB cap, no native libraries or runtime dependencies. User photos are private local files, not packaged assets; input capped at 20 MiB and decoded at sampled dimensions before PNG storage. Robolectric is test-only. K2 actual release APK size and delta pending CI; see [migration report](KOTLIN_MIGRATION.md).
+
+
+K3: add only native Views and small Kotlin screen/form logic; no bundled artwork, native libraries or dependency changes. K2 owner confirmed successful phone install; measured K2 and K3 APK sizes/delta are not independently recorded. Keep the existing 25 MB cap and ZIP compression 6.

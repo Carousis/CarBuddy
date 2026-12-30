@@ -46,3 +46,21 @@ internal data class ScheduleDetail(
     val baselineDate get() = completedDate ?: plan.initialDate
     val baselineKm get() = if (completedDate == null) plan.initialKm else completedKm
 }
+
+// New schedules use the captured defaults. Editing preserves explicitly unknown old values.
+internal fun MaintenancePlan.withTrackingBasis(
+    editing: Boolean, automatic: Boolean, openedDate: String, currentKm: Long?,
+    manualDate: String?, manualKm: Long?
+): MaintenancePlan = copy(
+    initialDate = if (automatic && !editing) openedDate else manualDate,
+    initialKm = if (automatic && !editing) currentKm else manualKm ?: if (editing) null else currentKm
+)
+
+internal fun previewSchedule(
+    plan: MaintenancePlan, date: String, currentKm: Long?, previous: ScheduleDetail?
+): MaintenanceDue {
+    val sameCycle = previous != null && !previous.plan.cycleChanged(plan)
+    val oldDue = if (sameCycle) previous?.entry?.due else null
+    return calculateMaintenanceDue(plan, date, currentKm, previous?.completedDate, previous?.completedKm,
+        oldDue?.dueDate, oldDue?.dueKm)
+}

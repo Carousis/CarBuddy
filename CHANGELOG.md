@@ -2,6 +2,12 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.1.08 — Kotlin migration checkpoint 3 (test)
+
+- Owner accepted K2 on phone. Add Maintenance dashboard/tab, counts, filters and active-car isolation, starter/custom schedule picker, review/save form, editable initial tracking basis, detail and enable/disable.
+- Reuse K2 repository and due engine; actual completion takes priority, history preserved, no synthetic service/odometer entries. Add basis/preview/DB and native UI tests.
+- Same schema v4, isolated package and signing, no runtime dependency or new permission. CI, APK byte count and phone acceptance pending; no CI polling.
+
 ## 0.0.1.07 — Kotlin migration checkpoint 2 (test)
 
 - K1 accepted by owner on phone. Add native Home/Garage/Settings navigation, persisted theme, photo selection/local storage and date picker. Keep archived history and diagnostics accessible.

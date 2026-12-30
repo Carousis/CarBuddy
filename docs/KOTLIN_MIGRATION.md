@@ -11,8 +11,8 @@ Flutter .05 is the reference for feature parity. Do not advance to Phase 2.4 unt
 | Step | Scope | Status |
 |---|---|---|
 | K1 | Native v4 DB and Garage/odometer core; clean initial state, persistent active selection, diagnostics | Accepted by owner on phone; CI passed |
-| K2 | Finish Garage parity (photo storage, theme, UI navigation/polish); port full maintenance engine/repository and its tests | Implemented; CI/device verification pending |
-| K3 | Port maintenance dashboard/filter, starter/custom schedule creation, editing and initial basis .05 | Pending |
+| K2 | Finish Garage parity (photo storage, theme, UI navigation/polish); port full maintenance engine/repository and its tests | Accepted by owner on phone |
+| K3 | Port maintenance dashboard/filter, starter/custom schedule creation, editing and initial basis .05 | Implemented; CI/device verification pending |
 | K4 | Synthetic same-package signed upgrade test, actual Flutter DB path/photo/WAL verification, backup/recovery and rollback; production ID switch only after owner acceptance | Pending |
 | K5 | Resume original roadmap at Phase 2.4 | Blocked by earlier gates |
 
@@ -46,6 +46,28 @@ Install the expected `car_buddy_kotlin_test_0.0.1.07_universal_release.apk` **ov
 4. Select Light, Dark and System; restart and verify theme persists without changing active car or records.
 5. Open Settings → Device diagnostics; optionally record PSS and startup with the displayed units. The maintenance UI is not part of K2. No head-unit test required now.
 
+Owner subsequently reported that K2 installed and worked safely on the phone and authorized K3. The complete checklist and CI byte report were not independently inspected.
+
+## K3 implementation — 0.0.1.08-kotlin
+
+- Add Maintenance navigation and Home shortcut. The dashboard reads only the active non-archived car, shows current mileage, total status counts, all five filters and urgency-sorted schedules. It distinguishes empty garage, empty schedules, no filter match, and retryable errors.
+- Add schedule from a starter template or custom task. Already-added templates are disabled per car (also when a schedule is disabled). Copy the defaults into a schedule and allow edits without changing the shared template. Template examples are not manufacturer recommendations.
+- One form serves new and existing schedules: enter mileage, time (days/months/years), or both by leaving unused intervals blank, and enter warning thresholds. Automatic initial basis is today's date at form opening and the selected car's last recorded mileage. Manual add mileage falls back to the captured reading when blank; blank edit mileage/date remain unknown. Actual completion still overrides initial tracking. Review uses existing due rules and explicitly shows the status and effective dues before Save.
+- Detail displays effective and original due, basis, intervals, warning thresholds, and missing values. Edit changes initial basis/name/interval/warnings; enable/disable confirms possible cycle cleanup and retains schedule identity/history. Cycle edits are confirmed at review. No hard delete, completion write, automatic schedules, expense or notifications.
+- Refresh the native snapshot on entering Maintenance, successful writes and app resume. Switching car resets the detail/filter; the edit dialog captures the explicit car ID. Dialog drafts are not restored after activity recreation. Native Android Views only; no asset, runtime dependency, schema, signing, permission, application ID or production data changes.
+- Tests added for initial basis/defaults, actual completion priority, retained vs cleared adjustment preview, preview/save agreement and absence of synthetic service/odometer records, plus a Robolectric native UI flow for template review/cancel/save and switching cars. Local schema generation and Git whitespace checks passed. Android compile, tests, lint, APK size and owner verification are pending CI; no polling.
+
+## K3 phone acceptance
+
+After successful CI, install `car_buddy_kotlin_test_0.0.1.08_universal_release.apk` over K2 without uninstalling. Use test data only.
+
+1. Check existing cars, photos, theme and readings. Enter Maintenance with an active car; check an empty list, then select a starter template. Review and cancel; no schedule should appear. Add it again and Save; the template is disabled in the picker for that car.
+2. Add custom time-only, mileage-only and combined tasks. Try invalid/empty intervals; verify validation, date picker, default/manual tracking basis and review matching the saved due values. No new odometer or service rows should be created.
+3. Open detail; verify original/effective dues and basis. Edit an interval or initial basis; cancel before confirming, then save. Disable/re-enable and check the five filters and summary. Update odometer and re-open Maintenance to recalculate.
+4. Switch cars and check that schedules do not leak and the starter template is available for the other car. Restart in light/dark theme; test Back from detail and return from background. No head-unit test required.
+
+K4 (synthetic same-package migration/rollback) is the next gate, only after K3 acceptance. Phase 2.4 completion remains deferred.
+
 ## Build verification
 
 CI on `migration/kotlin-native` runs only Android SDK + Gradle, checks SQL snapshot and seed, Kotlin unit tests and lint, signs universal release, validates package ID/certificate/launch activity/size and ensures no `.so` or old synthetic fixture is bundled. Current local environment has no Android SDK/Gradle; host SQL validation is available. CI and device status must be reported separately.
@@ -64,3 +86,8 @@ CI on `migration/kotlin-native` runs only Android SDK + Gradle, checks SQL snaps
 - [Initial K2 run 52855799949](https://github.com/Carousis/CarBuddy/actions/runs/52855799949) failed in the unit-test runtime dependency resolution: Maven Central returned HTTP 429 for `org.robolectric:nativeruntime-dist-compat:1.0.18`. Schema validation, debug/release Kotlin compilation and test Kotlin compilation completed; unit-test execution, final lint result, signing and APK verification did not complete.
 - CI retries the test/lint command up to two times (30/60 seconds) only when the log contains HTTP 429. Other failures and exhausted retries still fail the build. No app source, dependency version, schema, application ID or signing changes; APK remains .07. New CI result pending; no polling.
 - [Second K2 run 52857009398](https://github.com/Carousis/CarBuddy/actions/runs/52857009398) hit the same HTTP 429 on all three attempts for the same pinned native-runtime JAR. Change only resolution of `org.robolectric:nativeruntime-dist-compat` to the [Google Cloud hosted Maven Central mirror](https://docs.cloud.google.com/docs/buildpacks/java#google_cloud_hosted_maven_central_mirror) using an exclusive Gradle module filter. Configure [Robolectric runtime SDK downloads](https://robolectric.org/configuring/) to use that same mirror. All other Gradle dependencies still use the original repositories. Retain unit tests, lint, retries, release gates and pinned versions. Mirror accessibility and test results on the CI runner remain unverified; no polling.
+
+
+### K3 CI status
+
+Expected artifact: `car_buddy_kotlin_test_0.0.1.08_universal_release`. [Native workflow](https://github.com/Carousis/CarBuddy/actions/workflows/kotlin-prototype.yml?query=branch%3Amigration%2Fkotlin-native). Same package, certificate and byte cap. APK size and tests not yet verified; owner requested no polling.

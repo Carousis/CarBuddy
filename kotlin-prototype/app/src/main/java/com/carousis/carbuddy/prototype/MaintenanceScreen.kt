@@ -1,0 +1,245 @@
+package com.carousis.carbuddy.prototype
+
+import android.app.AlertDialog
+import android.view.View
+import android.widget.ArrayAdapter
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.Spinner
+
+// Native screen only; all schedule writes and due rules stay in the repository and engine.
+internal class MaintenanceScreen(
+    private val activity: MainActivity,
+    private val refresh: () -> Unit,
+    private val openGarage: () -> Unit
+) {
+    private var filter = DashboardFilter.ALL
+    private var carId: String? = null
+    private var detailId: String? = null
+    private var formDialog: AlertDialog? = null
+    private var reviewDialog: AlertDialog? = null
+
+    fun back(): Boolean {
+        if (detailId == null) return false
+        detailId = null
+        return true
+    }
+
+    fun dismissDialogs() {
+        reviewDialog?.dismiss()
+        formDialog?.dismiss()
+    }
+
+    fun render(parent: LinearLayout, store: Store) = with(activity) {
+        val activeId = store.activeId()
+        val car = store.cars().firstOrNull { it.id == activeId && !it.archived }
+        if (carId != car?.id) {
+            carId = car?.id
+            detailId = null
+            filter = DashboardFilter.ALL
+        }
+        if (car == null) {
+            text(parent, "No active car. Add or select a car first.")
+            button(parent, "Open Garage", openGarage)
+            return@with
+        }
+        val repo = store.maintenance
+        text(parent, car.details.label, 22f)
+        text(parent, "Current odometer: ${mileage(car.km)}")
+        val selected = detailId
+        if (selected != null) {
+            button(parent, "Back to schedules") { back(); refresh() }
+            showDetail(parent, repo, car, repo.scheduleDetail(car.id, selected))
+        } else {
+            val dashboard = repo.dashboard(car.id)
+            text(parent, "Overdue: ${dashboard.count(DashboardStatus.OVERDUE)}")
+            text(parent, "Due or due soon: ${dashboard.count(DashboardStatus.DUE) + dashboard.count(DashboardStatus.DUE_SOON)}")
+            text(parent, "Up to date: ${dashboard.count(DashboardStatus.UP_TO_DATE)}")
+            button(parent, "Add schedule") { chooseTemplate(repo, car) }
+            button(parent, "Filter: ${filter.label}") {
+                AlertDialog.Builder(this).setTitle("Filter schedules").setSingleChoiceItems(
+                    DashboardFilter.entries.map { it.label }.toTypedArray(), filter.ordinal
+                ) { dialog, index ->
+                    dialog.dismiss()
+                    filter = DashboardFilter.entries[index]
+                    refresh()
+                }.setNegativeButton("Cancel", null).show()
+            }
+            val entries = dashboard.filtered(filter)
+            if (dashboard.entries.isEmpty()) text(parent, "No schedules yet. Add one to start tracking maintenance.")
+            else if (entries.isEmpty()) text(parent, "No schedules match this filter.")
+            for (entry in entries) {
+                button(parent, "${entry.name} · ${entry.status.label}") {
+                    detailId = entry.id
+                    refresh()
+                }
+                text(parent, dueLabel(entry.due), 14f)
+            }
+        }
+    }
+
+    private fun showDetail(parent: LinearLayout, repo: MaintenanceRepository, car: Car, detail: ScheduleDetail) = with(activity) {
+        val plan = detail.plan
+        val entry = detail.entry
+        text(parent, entry.name, 22f)
+        text(parent, entry.status.label, 18f)
+        text(parent, intervalLabel(plan))
+        text(parent, dueLabel(entry.due))
+        text(parent, "Original due: ${entry.due.originalDate ?: "—"} · ${mileage(entry.due.originalKm)}")
+        text(parent, if (detail.completedDate == null) "Initial basis" else "Latest recorded completion", 18f)
+        text(parent, "${detail.baselineDate ?: "Date unknown"} · ${mileage(detail.baselineKm)}")
+        if (detail.completedDate != null) {
+            text(parent, "Stored initial basis: ${plan.initialDate ?: "Date unknown"} · ${mileage(plan.initialKm)}", 14f)
+        }
+        text(parent, "Warning: ${plan.warningKm} km · ${plan.warningDays} days")
+        button(parent, "Edit schedule") { scheduleForm(repo, car, detail = detail) }
+        val action = if (plan.enabled) "Disable" else "Enable"
+        button(parent, "$action schedule") {
+            confirm("$action schedule?", "History and template identity will be kept. Any current one-time adjustment or snooze will be cleared.") {
+                repo.setScheduleEnabled(car.id, entry.id, !plan.enabled)
+                refresh()
+            }
+        }
+    }
+
+    private fun chooseTemplate(repo: MaintenanceRepository, car: Car) = with(activity) {
+        val content = column()
+        text(content, car.details.label, 18f)
+        text(content, "Starter intervals are examples. Adjust them for your vehicle.")
+        val picker = AlertDialog.Builder(this).setTitle("Add schedule")
+            .setView(scroll(content)).setNegativeButton("Cancel", null).create()
+        button(content, "Custom schedule") {
+            picker.dismiss()
+            scheduleForm(repo, car)
+        }
+        for (template in repo.scheduleTemplates(car.id)) {
+            val suffix = if (template.added) " (already added)" else ""
+            button(content, template.plan.name + suffix) {
+                picker.dismiss()
+                scheduleForm(repo, car, template)
+            }.isEnabled = !template.added
+            text(content, intervalLabel(template.plan), 14f)
+        }
+        formDialog = picker
+        picker.setOnDismissListener { if (formDialog === picker) formDialog = null }
+        picker.show()
+    }
+
+    private fun scheduleForm(
+        repo: MaintenanceRepository, car: Car,
+        template: ScheduleTemplate? = null, detail: ScheduleDetail? = null
+    ) = with(activity) {
+        val old = detail?.plan ?: template?.plan ?: MaintenancePlan("")
+        val openedDate = today()
+        val currentKm = car.km
+        val editing = detail != null
+        val content = column()
+        text(content, car.details.label, 18f)
+        val name = field(content, "Task name", old.name)
+        text(content, "Enter a mileage interval, a time interval, or both. Leave an unused interval blank.", 14f)
+        val intervalKm = field(content, "Mileage interval (km)", old.intervalKm?.toString(), true)
+        val intervalTime = field(content, "Time interval", old.intervalValue?.toString(), true)
+        val units = listOf("day", "month", "year")
+        text(content, "Time unit")
+        val unit = Spinner(this).apply {
+            adapter = ArrayAdapter(this@with, android.R.layout.simple_spinner_dropdown_item, units)
+            setSelection(units.indexOf(old.intervalUnit ?: "month").coerceAtLeast(0))
+        }
+        content.addView(unit, -1, -2)
+        text(content, "Initial tracking basis", 18f)
+        val automatic = CheckBox(this).apply {
+            text = "Use current date & mileage"
+            isChecked = !editing
+            visibility = if (editing) View.GONE else View.VISIBLE
+        }
+        content.addView(automatic)
+        if (!editing) text(content, "$openedDate · ${mileage(currentKm)}", 14f)
+        val manual = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(manual)
+        val initialDate = dateField(manual, "Initial date", if (editing) old.initialDate else openedDate)
+        val initialKm = field(manual, "Initial mileage (km)", (if (editing) old.initialKm else currentKm)?.toString(), true)
+        manual.visibility = if (editing) View.VISIBLE else View.GONE
+        automatic.setOnCheckedChangeListener { _, checked ->
+            manual.visibility = if (checked) View.GONE else View.VISIBLE
+        }
+        if (detail?.completedDate != null) text(content, "Recorded completion takes priority over the initial basis.", 14f)
+        text(content, "Warning thresholds", 18f)
+        val warningKm = field(content, "Warn before (km)", old.warningKm.toString(), true)
+        val warningDays = field(content, "Warn before (days)", old.warningDays.toString(), true)
+        text(content, "Review the calculated due values before saving.", 14f)
+
+        fun readPlan(): MaintenancePlan {
+            val km = intervalKm.number("mileage interval")
+            val time = intervalTime.intNumber("time interval")
+            val plan = old.copy(
+                name = name.text.toString().trim(),
+                intervalKm = km,
+                intervalValue = time,
+                intervalUnit = if (time == null) null else units[unit.selectedItemPosition],
+                warningKm = if (km == null) 0 else warningKm.number("mileage warning") ?: 0,
+                warningDays = if (time == null) 0 else warningDays.intNumber("time warning") ?: 0
+            ).withTrackingBasis(
+                editing, automatic.isChecked, openedDate, currentKm,
+                if (automatic.isChecked) null else initialDate.raw(),
+                if (automatic.isChecked) null else initialKm.number("initial mileage")
+            )
+            plan.validate(today())
+            return plan
+        }
+
+        val dialog = AlertDialog.Builder(this).setTitle(if (editing) "Edit schedule" else "Add schedule")
+            .setView(scroll(content)).setNegativeButton("Cancel", null).setPositiveButton("Review", null).create()
+        formDialog = dialog
+        dialog.setOnDismissListener { if (formDialog === dialog) formDialog = null }
+        dialog.setOnShowListener {
+            val review = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            review.setOnClickListener {
+                attempt {
+                    val plan = readPlan()
+                    val projected = previewSchedule(plan, today(), currentKm, detail)
+                    val status = MaintenanceEntry("", plan.name, plan.enabled, projected).status.label
+                    val cycleWarning = if (detail != null && detail.plan.cycleChanged(plan))
+                        "\n\nChanging the interval or initial basis clears any current adjustment and snooze." else ""
+                    review.isEnabled = false
+                    reviewDialog = AlertDialog.Builder(this)
+                        .setTitle("Save ${plan.name}?")
+                        .setMessage("${car.details.label}\n${intervalLabel(plan)}\n$status\n${dueLabel(projected)}$cycleWarning")
+                        .setNegativeButton("Back", null)
+                        .setPositiveButton("Save") { _, _ ->
+                            attempt {
+                                repo.saveSchedule(car.id, plan, id = detail?.entry?.id, templateId = template?.id)
+                                dialog.dismiss()
+                                if (!editing) filter = DashboardFilter.ALL
+                                refresh()
+                            }
+                        }.create().also {
+                            it.setOnDismissListener {
+                                review.isEnabled = true
+                                if (reviewDialog === it) reviewDialog = null
+                            }
+                            it.show()
+                        }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun EditText.raw() = text.toString().trim().ifEmpty { null }
+    private fun EditText.number(label: String) = raw()?.let { it.toLongOrNull() ?: error("Enter a valid number for $label.") }
+    private fun EditText.intNumber(label: String) = raw()?.let { it.toIntOrNull() ?: error("Enter a valid number for $label.") }
+
+    private fun mileage(km: Long?) = km?.let { "$it km" } ?: "Mileage unknown"
+
+    private fun intervalLabel(plan: MaintenancePlan) = listOfNotNull(
+        plan.intervalKm?.let { "$it km" },
+        plan.intervalValue?.let { "$it ${plan.intervalUnit}${if (it == 1) "" else "s"}" }
+    ).joinToString(" or ").let { "Every $it" }
+
+    private fun dueLabel(due: MaintenanceDue) = buildString {
+        append("Due: ${due.dueDate ?: "—"} · ${due.dueKm?.let { "$it km" } ?: "—"}")
+        if (due.missingDate) append("\nDate basis unknown")
+        if (due.missingKm) append("\nMileage basis or current mileage unknown")
+    }
+}

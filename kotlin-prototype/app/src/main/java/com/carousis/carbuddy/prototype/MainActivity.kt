@@ -27,11 +27,13 @@ import java.util.Calendar
 import java.util.Locale
 
 class MainActivity : Activity() {
-    private enum class Page(val label: String) { HOME("Home"), GARAGE("Garage"), SETTINGS("Settings") }
+    private enum class Page(val label: String) { HOME("Home"), GARAGE("Garage"), MAINTENANCE("Maintenance"), SETTINGS("Settings") }
     private var page = Page.HOME
     private var store: Store? = null
     private lateinit var body: LinearLayout
     private var showingHistory = false
+    private var resumedOnce = false
+    private val maintenanceScreen: MaintenanceScreen by lazy { MaintenanceScreen(this, ::render) { page = Page.GARAGE; render() } }
     private val photos by lazy { PhotoStore(applicationContext) }
     private var photoResult: ((Uri) -> Unit)? = null
     private var vehicleDialog: AlertDialog? = null
@@ -63,6 +65,12 @@ class MainActivity : Activity() {
         })
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (resumedOnce && page == Page.MAINTENANCE) render()
+        resumedOnce = true
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("page", page.name)
         super.onSaveInstanceState(outState)
@@ -70,12 +78,12 @@ class MainActivity : Activity() {
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
-    private fun column() = LinearLayout(this).apply {
+    internal fun column() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(16), dp(16), dp(16), dp(16))
     }
 
-    private fun scroll(content: View) = ScrollView(this).apply { addView(content) }
+    internal fun scroll(content: View) = ScrollView(this).apply { addView(content) }
 
     private fun render() {
         showingHistory = false
@@ -89,8 +97,15 @@ class MainActivity : Activity() {
                 nav.addView(Button(this@MainActivity).apply {
                     text = destination.label
                     isAllCaps = false
+                    textSize = 12f
+                    minWidth = 0
+                    minimumWidth = 0
+                    setPadding(dp(2), 0, dp(2), 0)
                     isEnabled = page != destination
-                    setOnClickListener { page = destination; render() }
+                    setOnClickListener {
+                        if (page == Page.MAINTENANCE) maintenanceScreen.back()
+                        page = destination; render()
+                    }
                 }, LinearLayout.LayoutParams(0, -2, 1f))
             }
             addView(nav)
@@ -103,6 +118,7 @@ class MainActivity : Activity() {
             when (page) {
                 Page.HOME -> home(db)
                 Page.GARAGE -> garage(db)
+                Page.MAINTENANCE -> maintenanceScreen.render(body, db)
                 Page.SETTINGS -> settings(db)
             }
         } catch (e: Exception) {
@@ -123,6 +139,7 @@ class MainActivity : Activity() {
             db.readings(active.id).firstOrNull()?.let { text(body, "Recorded ${it.date}") }
             button(body, "Add odometer reading") { readingForm(db, active, null) }
             button(body, "Odometer history") { history(db, active) }
+            button(body, "Maintenance") { page = Page.MAINTENANCE; render() }
             button(body, "Switch car") { page = Page.GARAGE; render() }
         }
         text(body, "Database ready · stored on this device", 14f)
@@ -191,7 +208,7 @@ class MainActivity : Activity() {
                 attempt { db.setTheme(choices[choice]); recreate() }
             }.setNegativeButton("Cancel", null).show()
         }
-        text(body, "Offline by design · Kotlin migration K2", 14f)
+        text(body, "Offline by design · Kotlin migration K3", 14f)
         button(body, "Device diagnostics") { DeviceDiagnostics.show(this, "Android first draw callback") }
     }
 
@@ -325,7 +342,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun dateField(parent: LinearLayout, label: String, value: String?): EditText {
+    internal fun dateField(parent: LinearLayout, label: String, value: String?): EditText {
         val edit = field(parent, "$label (YYYY-MM-DD)", value)
         button(parent, "Pick $label") {
             val calendar = Calendar.getInstance()
@@ -343,7 +360,7 @@ class MainActivity : Activity() {
         return edit
     }
 
-    private fun field(parent: LinearLayout, label: String, value: String?, number: Boolean = false): EditText {
+    internal fun field(parent: LinearLayout, label: String, value: String?, number: Boolean = false): EditText {
         text(parent, label)
         return EditText(this).apply {
             setSingleLine(true)
@@ -371,27 +388,28 @@ class MainActivity : Activity() {
         return dialog
     }
 
-    private fun confirm(title: String, message: String, action: () -> Unit) {
+    internal fun confirm(title: String, message: String, action: () -> Unit) {
         AlertDialog.Builder(this).setTitle(title).setMessage(message).setNegativeButton("Cancel", null)
             .setPositiveButton("Confirm") { _, _ -> attempt(action) }.show()
     }
 
-    private fun attempt(action: () -> Unit) {
+    internal fun attempt(action: () -> Unit) {
         try { action() }
         catch (e: Exception) { AlertDialog.Builder(this).setMessage(e.message ?: "Operation failed")
             .setPositiveButton("OK", null).show() }
     }
 
-    private fun text(parent: LinearLayout, value: String, size: Float = 16f) {
+    internal fun text(parent: LinearLayout, value: String, size: Float = 16f) {
         parent.addView(TextView(this).apply { text = value; textSize = size })
     }
 
-    private fun button(parent: LinearLayout, label: String, action: () -> Unit): Button = Button(this).apply {
+    internal fun button(parent: LinearLayout, label: String, action: () -> Unit): Button = Button(this).apply {
         text = label; isAllCaps = false; setOnClickListener { attempt(action) }; parent.addView(this)
     }
 
     private fun goBack(): Boolean {
         if (showingHistory) { render(); return true }
+        if (page == Page.MAINTENANCE && maintenanceScreen.back()) { render(); return true }
         if (page != Page.HOME) { page = Page.HOME; render(); return true }
         return false
     }
@@ -405,6 +423,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         vehicleDialog?.dismiss()
+        if (page == Page.MAINTENANCE) maintenanceScreen.dismissDialogs()
         photoResult = null
         store?.close()
         super.onDestroy()
