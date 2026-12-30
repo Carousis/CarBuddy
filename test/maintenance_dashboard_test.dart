@@ -20,12 +20,14 @@ void main() {
       String name,
       MaintenanceStatus status, {
       bool enabled = true,
-    }) => MaintenanceDashboardEntry(
-      id,
-      name,
-      enabled,
-      MaintenanceDue(status: status, missingDate: false, missingKm: false),
-    );
+    }) {
+      return MaintenanceDashboardEntry(
+        id,
+        name,
+        enabled,
+        MaintenanceDue(status: status, missingDate: false, missingKm: false),
+      );
+    }
     final dashboard = MaintenanceDashboard(1000, [
       entry('6', 'Disabled', MaintenanceStatus.overdue, enabled: false),
       entry('5', 'Unknown', MaintenanceStatus.notScheduled),
@@ -123,11 +125,19 @@ void main() {
       final a = cars.singleWhere((car) => car.brand == 'Suzuki').id;
       await repo.saveSchedule(
         a,
-        const MaintenancePlan(name: 'Oil change', intervalKm: 500, initialKm: 0),
+        const MaintenancePlan(
+          name: 'Oil change',
+          intervalKm: 500,
+          initialKm: 0,
+        ),
       );
       await repo.saveSchedule(
         a,
-        const MaintenancePlan(name: 'Air filter', intervalKm: 5000, initialKm: 0),
+        const MaintenancePlan(
+          name: 'Air filter',
+          intervalKm: 5000,
+          initialKm: 0,
+        ),
       );
     });
     await tester.pumpWidget(
