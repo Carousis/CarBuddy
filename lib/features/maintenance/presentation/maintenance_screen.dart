@@ -40,36 +40,40 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen>
 
   @override
   Widget build(BuildContext context) {
-    return ref.watch(garageProvider).when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) =>
-          GarageLoadError(retry: () => ref.invalidate(garageProvider)),
-      data: (garage) {
-        final car = garage.active;
-        if (car == null) {
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('No active car.'),
-                TextButton(
-                  onPressed: () => context.go('/garage'),
-                  child: const Text('Open Garage'),
-                ),
-              ],
-            ),
-          );
-        }
-        final provider = maintenanceDashboardProvider(car.id);
-        return ref.watch(provider).when(
+    return ref
+        .watch(garageProvider)
+        .when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => GarageLoadError(
-          retry: () => ref.invalidate(provider),
-        ),
-          data: (dashboard) => _dashboard(context, car, dashboard),
+          error: (_, _) =>
+              GarageLoadError(retry: () => ref.invalidate(garageProvider)),
+          data: (garage) {
+            final car = garage.active;
+            if (car == null) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('No active car.'),
+                    TextButton(
+                      onPressed: () => context.go('/garage'),
+                      child: const Text('Open Garage'),
+                    ),
+                  ],
+                ),
+              );
+            }
+            final provider = maintenanceDashboardProvider(car.id);
+            return ref
+                .watch(provider)
+                .when(
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (_, _) =>
+                      GarageLoadError(retry: () => ref.invalidate(provider)),
+                  data: (dashboard) => _dashboard(context, car, dashboard),
+                );
+          },
         );
-      },
-    );
   }
 
   Widget _dashboard(

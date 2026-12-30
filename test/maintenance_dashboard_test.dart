@@ -28,6 +28,7 @@ void main() {
         MaintenanceDue(status: status, missingDate: false, missingKm: false),
       );
     }
+
     final dashboard = MaintenanceDashboard(1000, [
       entry('6', 'Disabled', MaintenanceStatus.overdue, enabled: false),
       entry('5', 'Unknown', MaintenanceStatus.notScheduled),
