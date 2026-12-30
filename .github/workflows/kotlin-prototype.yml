@@ -40,7 +40,19 @@ jobs:
           python3 scripts/generate_native_schema.py
           git diff --exit-code -- kotlin-prototype/app/src/main/assets/schema-v4.sql
       - name: Kotlin tests and Android lint
-        run: gradle -p kotlin-prototype --no-daemon :app:testDebugUnitTest :app:lintRelease
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/kotlin-tests.log"
+          for attempt in 1 2 3; do
+            if gradle -p kotlin-prototype --no-daemon :app:testDebugUnitTest :app:lintRelease 2>&1 | tee "$log"; then
+              break
+            fi
+            if [[ "$attempt" == 3 ]] || ! grep -Fq 'Received status code 429' "$log"; then
+              exit 1
+            fi
+            echo "Dependency server rate limited the build; retrying in $((attempt * 30)) seconds."
+            sleep "$((attempt * 30))"
+          done
       - name: Build signed Kotlin migration release
         env:
           CARBUDDY_KEYSTORE_BASE64: ${{ secrets.CARBUDDY_KEYSTORE_BASE64 }}

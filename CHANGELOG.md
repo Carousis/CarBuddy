@@ -7,6 +7,7 @@ All notable project changes are documented here. This is an unreleased technical
 - K1 accepted by owner on phone. Add native Home/Garage/Settings navigation, persisted theme, photo selection/local storage and date picker. Keep archived history and diagnostics accessible.
 - Port maintenance due calculations, template/schedule repository, dashboard models and validation tests; visible maintenance UI remains K3.
 - Unchanged v4 schema, test application ID and signing. No new runtime dependency; Robolectric is test-only. CI build, APK byte count and device acceptance pending; no CI polling.
+- Initial K2 CI failed on Maven Central HTTP 429 during Robolectric dependency resolution; add bounded retries for 429 only, keeping the test/lint gates mandatory.
 
 ## 0.0.1.06 — Kotlin migration checkpoint 1 (test)
 

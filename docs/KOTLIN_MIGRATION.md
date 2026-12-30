@@ -60,3 +60,6 @@ CI on `migration/kotlin-native` runs only Android SDK + Gradle, checks SQL snaps
 
 - [Native workflow on migration branch](https://github.com/Carousis/CarBuddy/actions/workflows/kotlin-prototype.yml?query=branch%3Amigration%2Fkotlin-native)
 - Expected artifact: `car_buddy_kotlin_test_0.0.1.07_universal_release`. CI verifies the isolated package, certificate and byte budget; actual build result, APK bytes and delta are not yet measured. Owner requested no CI polling.
+
+- [Initial K2 run 52855799949](https://github.com/Carousis/CarBuddy/actions/runs/52855799949) failed in the unit-test runtime dependency resolution: Maven Central returned HTTP 429 for `org.robolectric:nativeruntime-dist-compat:1.0.18`. Schema validation, debug/release Kotlin compilation and test Kotlin compilation completed; unit-test execution, final lint result, signing and APK verification did not complete.
+- CI retries the test/lint command up to two times (30/60 seconds) only when the log contains HTTP 429. Other failures and exhausted retries still fail the build. No app source, dependency version, schema, application ID or signing changes; APK remains .07. New CI result pending; no polling.
