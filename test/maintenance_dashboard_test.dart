@@ -174,6 +174,7 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save schedule'));
     await tester.pumpAndSettle();
     expect(find.text('Custom check'), findsOneWidget);
@@ -186,6 +187,7 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Edit schedule'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), 'Edited check');
@@ -196,6 +198,7 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save schedule'));
     await tester.pumpAndSettle();
     expect(find.text('Edited check'), findsOneWidget);
@@ -205,11 +208,19 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Disable schedule'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Disable schedule').hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Disable'));
     await tester.pumpAndSettle();
-    expect(find.text('Enable schedule'), findsOneWidget);
+    expect(find.text('Disabled'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Enable schedule'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Enable schedule').hitTestable(), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Garage'));
