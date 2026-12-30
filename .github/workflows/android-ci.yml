@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-ci-${{ github.ref }}
+  group: android-ci-cache-v1-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -29,14 +29,31 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Restore Flutter SDK archive
+        id: flutter-cache
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/flutter.tar.xz
+          key: flutter-${{ runner.os }}-${{ runner.arch }}-3.50.4-42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468
       - name: Install pinned Flutter SDK
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 --output "$RUNNER_TEMP/flutter.tar.xz" https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.4-stable.tar.xz
+          if [[ ! -f "$RUNNER_TEMP/flutter.tar.xz" ]]; then
+            curl --fail --location --retry 3 --output "$RUNNER_TEMP/flutter.tar.xz" https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.4-stable.tar.xz
+          fi
           echo "42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468  $RUNNER_TEMP/flutter.tar.xz" | sha256sum --check
           tar -xf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Save Flutter SDK archive
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database') && steps.flutter-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/flutter.tar.xz
+          key: ${{ steps.flutter-cache.outputs.cache-primary-key }}
       - name: Verify pinned toolchain
         run: flutter --suppress-analytics --no-version-check --version
       - name: Install Android components
@@ -49,14 +66,42 @@ jobs:
             manager="$(find "$sdk_root/cmdline-tools" -path '*/bin/sdkmanager' -type f -print -quit)"
           fi
           test -x "$manager"
+          ndk="$sdk_root/ndk/28.2.13676358"
+          if [[ -f "$ndk/source.properties" ]]; then
+            echo "Pinned NDK already present."
+          else
+            echo "Pinned NDK not present; sdkmanager will install it."
+          fi
+          start=$SECONDS
           "$manager" --sdk_root="$sdk_root" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+          echo "Android component setup: $((SECONDS - start)) seconds"
+          du -sh "$ndk"
       - name: Install host SQLite for tests
         run: |
           if ! dpkg -s libsqlite3-dev >/dev/null 2>&1; then
             sudo apt-get update && sudo apt-get install -y libsqlite3-dev
           fi
+      - name: Restore Pub dependencies
+        id: pub-cache
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.pub-cache/hosted
+            ~/.pub-cache/hosted-hashes
+          key: pub-${{ runner.os }}-${{ runner.arch }}-flutter-3.50.4-${{ hashFiles('pubspec.lock') }}
       - name: Resolve dependencies
         run: flutter --suppress-analytics --no-version-check pub get --enforce-lockfile
+      - name: Save Pub dependencies
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database') && steps.pub-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.pub-cache/hosted
+            ~/.pub-cache/hosted-hashes
+          key: ${{ steps.pub-cache.outputs.cache-primary-key }}
       - name: Formatting
         run: dart format --output=none --set-exit-if-changed lib test
       - name: Static analysis
@@ -76,6 +121,16 @@ jobs:
           full_version="$(printf '%s.%02d' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}")"
           echo "CARBUDDY_VERSION=$full_version" >> "$GITHUB_ENV"
           echo "APK_NAME=car_buddy_${full_version}_arm64_release" >> "$GITHUB_ENV"
+      - name: Restore Gradle dependencies
+        id: gradle-cache
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-${{ runner.os }}-${{ runner.arch }}-java21-flutter3.50.4-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
       - name: Build signed ARM64 release APK
         # Never expose signing secrets to pull-request code or arbitrary branches.
         if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
@@ -135,6 +190,30 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 6
+      - name: Save Gradle dependencies
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database') && steps.gradle-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
+      - name: Report cache results
+        if: always()
+        env:
+          FLUTTER_CACHE_HIT: ${{ steps.flutter-cache.outputs.cache-hit }}
+          PUB_CACHE_HIT: ${{ steps.pub-cache.outputs.cache-hit }}
+          GRADLE_CACHE_HIT: ${{ steps.gradle-cache.outputs.cache-hit }}
+        run: |
+          {
+            echo '### CI dependency caches'
+            echo "| Cache | Exact hit |"
+            echo "|---|---|"
+            echo "| Flutter archive | ${FLUTTER_CACHE_HIT:-no/disabled} |"
+            echo "| Pub dependencies | ${PUB_CACHE_HIT:-no/disabled} |"
+            echo "| Gradle dependencies | ${GRADLE_CACHE_HIT:-no/disabled} |"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload APK size report
         if: always()
         uses: actions/upload-artifact@v4
