@@ -10,6 +10,8 @@ final maintenanceRepositoryProvider = Provider<MaintenanceRepository>(
 
 final maintenanceDashboardProvider =
     StreamProvider.autoDispose.family<MaintenanceDashboard, String>(
-      (ref, vehicleId) =>
-          ref.watch(maintenanceRepositoryProvider).watchDashboard(vehicleId),
+      (ref, vehicleId) {
+        final repo = ref.watch(maintenanceRepositoryProvider);
+        return repo.watchDashboard(vehicleId);
+      },
     );

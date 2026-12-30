@@ -41,7 +41,8 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen>
   @override
   Widget build(BuildContext context) => ref.watch(garageProvider).when(
     loading: () => const Center(child: CircularProgressIndicator()),
-    error: (_, _) => GarageLoadError(retry: () => ref.invalidate(garageProvider)),
+    error: (_, _) =>
+        GarageLoadError(retry: () => ref.invalidate(garageProvider)),
     data: (garage) {
       final car = garage.active;
       if (car == null) {

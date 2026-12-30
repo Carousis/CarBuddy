@@ -47,7 +47,7 @@ void main() {
     expect(dashboard.count(DashboardStatus.disabled), 1);
   });
 
-  test('dashboard watches mileage and schedules for the requested car', () async {
+  test('dashboard watches mileage and isolates cars', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final now = DateTime(2026, 12, 30);
@@ -127,11 +127,7 @@ void main() {
       );
       await repo.saveSchedule(
         a,
-        const MaintenancePlan(
-          name: 'Air filter',
-          intervalKm: 5000,
-          initialKm: 0,
-        ),
+        const MaintenancePlan(name: 'Air filter', intervalKm: 5000, initialKm: 0),
       );
     });
     await tester.pumpWidget(
