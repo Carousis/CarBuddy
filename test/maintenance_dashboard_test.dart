@@ -169,7 +169,11 @@ void main() {
       find.text('Not scheduled — no recorded completion yet.'),
       findsOneWidget,
     );
-    await tester.ensureVisible(find.text('Save schedule'));
+    await tester.scrollUntilVisible(
+      find.text('Save schedule'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Save schedule'));
     await tester.pumpAndSettle();
     expect(find.text('Custom check'), findsOneWidget);
