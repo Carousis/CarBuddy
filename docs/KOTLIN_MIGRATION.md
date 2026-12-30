@@ -91,3 +91,5 @@ CI on `migration/kotlin-native` runs only Android SDK + Gradle, checks SQL snaps
 ### K3 CI status
 
 Expected artifact: `car_buddy_kotlin_test_0.0.1.08_universal_release`. [Native workflow](https://github.com/Carousis/CarBuddy/actions/workflows/kotlin-prototype.yml?query=branch%3Amigration%2Fkotlin-native). Same package, certificate and byte cap. APK size and tests not yet verified; owner requested no polling.
+
+- [Initial K3 run 52860811223](https://github.com/Carousis/CarBuddy/actions/runs/52860811223): schema validation and application debug/release Kotlin compilation completed; unit-test compilation failed on a missing RobolectricTestRunner import in MaintenanceScreenTest. Add the import without disabling tests or changing application code. Unit tests, final lint and signed .08 APK still pending the next run; no polling.
