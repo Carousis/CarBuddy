@@ -8,6 +8,7 @@ import '../../garage/presentation/garage_widgets.dart';
 import '../application/maintenance_providers.dart';
 import '../domain/maintenance_dashboard.dart';
 import 'add_schedule_screen.dart';
+import 'schedule_detail_screen.dart';
 
 class MaintenanceScreen extends ConsumerStatefulWidget {
   const MaintenanceScreen({super.key});
@@ -36,6 +37,7 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.invalidate(maintenanceDashboardProvider);
+      ref.invalidate(scheduleDetailProvider);
     }
   }
 
@@ -147,7 +149,19 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen>
         else if (entries.isEmpty)
           const Text('No schedules match this filter.')
         else
-          for (final entry in entries) _ScheduleCard(entry),
+          for (final entry in entries)
+            _ScheduleCard(
+              entry,
+              onTap: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ScheduleDetailScreen(
+                    car: car,
+                    scheduleId: entry.id,
+                  ),
+                ),
+              ),
+            ),
       ],
     );
   }
@@ -168,8 +182,9 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen>
 }
 
 class _ScheduleCard extends StatelessWidget {
-  const _ScheduleCard(this.entry);
+  const _ScheduleCard(this.entry, {required this.onTap});
   final MaintenanceDashboardEntry entry;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -182,7 +197,9 @@ class _ScheduleCard extends StatelessWidget {
       _ => colors.onSurfaceVariant,
     };
     return Card(
-      child: Padding(
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -198,6 +215,7 @@ class _ScheduleCard extends StatelessWidget {
             if (due.missingKm) const Text('Mileage basis incomplete'),
           ],
         ),
+      ),
       ),
     );
   }

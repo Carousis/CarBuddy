@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../garage/domain/garage_models.dart';
 import '../../garage/presentation/garage_widgets.dart';
 import '../application/maintenance_providers.dart';
+import '../domain/maintenance_dashboard.dart';
 import '../domain/maintenance_plan.dart';
 
 class AddScheduleScreen extends ConsumerWidget {
@@ -65,7 +66,7 @@ class AddScheduleScreen extends ConsumerWidget {
                       subtitle: Text(
                         template.added
                             ? 'Already added'
-                            : _intervalLabel(template.plan),
+                            : scheduleIntervalLabel(template.plan),
                       ),
                       enabled: !template.added,
                       trailing: template.added
@@ -83,7 +84,7 @@ class AddScheduleScreen extends ConsumerWidget {
   }
 }
 
-String _intervalLabel(MaintenancePlan plan) => [
+String scheduleIntervalLabel(MaintenancePlan plan) => [
   if (plan.intervalKm != null) '${plan.intervalKm} km',
   if (plan.intervalValue != null)
     '${plan.intervalValue} ${plan.intervalUnit}${plan.intervalValue == 1 ? '' : 's'}',
@@ -95,11 +96,13 @@ class ScheduleForm extends ConsumerStatefulWidget {
     required this.car,
     this.currentKm,
     this.template,
+    this.detail,
   });
 
   final GarageVehicle car;
   final int? currentKm;
   final ScheduleTemplate? template;
+  final ScheduleDetail? detail;
 
   @override
   ConsumerState<ScheduleForm> createState() => _ScheduleFormState();
@@ -109,13 +112,13 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
   late final TextEditingController _name, _km, _time, _warningKm, _warningDays;
   late bool _byKm, _byTime;
   late String _unit;
-  bool _saving = false;
+  bool _saving = false, _dirty = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    final plan = widget.template?.plan;
+    final plan = widget.detail?.plan ?? widget.template?.plan;
     _name = TextEditingController(text: plan?.name);
     _km = TextEditingController(text: plan?.intervalKm?.toString());
     _time = TextEditingController(text: plan?.intervalValue?.toString());
@@ -145,6 +148,9 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
   MaintenancePlan _plan() {
     final plan = MaintenancePlan(
       name: _name.text.trim(),
+      initialDate: widget.detail?.plan.initialDate,
+      initialKm: widget.detail?.plan.initialKm,
+      enabled: widget.detail?.plan.enabled ?? true,
       intervalKm: _byKm ? _number(_km, 'mileage interval') : null,
       intervalValue: _byTime ? _number(_time, 'time interval') : null,
       intervalUnit: _byTime ? _unit : null,
@@ -161,6 +167,8 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
         _plan(),
         today: DateTime.now(),
         currentKm: widget.currentKm,
+        completedDate: widget.detail?.completedDate,
+        completedKm: widget.detail?.completedKm,
       );
     } on ArgumentError {
       return null;
@@ -176,6 +184,23 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
       setState(() => _error = error.message.toString());
       return;
     }
+    final previous = widget.detail;
+    if (previous != null &&
+        (previous.plan.intervalKm != plan.intervalKm ||
+            previous.plan.intervalValue != plan.intervalValue ||
+            previous.plan.intervalUnit != plan.intervalUnit) &&
+        (previous.entry.due.originalKm != previous.entry.due.dueKm ||
+            previous.entry.due.originalDate != previous.entry.due.dueDate)) {
+      if (!await confirmAction(
+        context,
+        'Change regular interval?',
+        'This resets the current one-time adjustment.',
+        'Change interval',
+      )) {
+        return;
+      }
+      if (!mounted) return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -183,7 +208,12 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
     try {
       await ref
           .read(maintenanceRepositoryProvider)
-          .saveSchedule(widget.car.id, plan, templateId: widget.template?.id);
+          .saveSchedule(
+            widget.car.id,
+            plan,
+            id: widget.detail?.entry.id,
+            templateId: widget.template?.id,
+          );
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
       if (mounted) {
@@ -211,7 +241,10 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
         border: const OutlineInputBorder(),
       ),
       keyboardType: numeric ? TextInputType.number : TextInputType.text,
-      onChanged: (_) => setState(() => _error = null),
+      onChanged: (_) => setState(() {
+        _dirty = true;
+        _error = null;
+      }),
     ),
   );
 
@@ -219,9 +252,23 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
   Widget build(BuildContext context) {
     final preview = _preview();
     return PopScope(
-      canPop: !_saving,
+      canPop: !_saving && !_dirty,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop || _saving) return;
+        if (await confirmAction(
+              context,
+              'Discard changes?',
+              'Unsaved changes will be lost.',
+              'Discard',
+            ) &&
+            context.mounted) {
+          Navigator.pop(context);
+        }
+      },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Configure schedule')),
+        appBar: AppBar(
+          title: Text(widget.detail == null ? 'Configure schedule' : 'Edit schedule'),
+        ),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(16),
@@ -249,6 +296,7 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
                           : (_) => setState(() {
                               _byKm = mode != 'Time';
                               _byTime = mode != 'Mileage';
+                              _dirty = true;
                               _error = null;
                             }),
                     ),
@@ -270,7 +318,10 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
                   ],
                   onChanged: _saving
                       ? null
-                      : (value) => setState(() => _unit = value!),
+                      : (value) => setState(() {
+                          _unit = value!;
+                          _dirty = true;
+                        }),
                 ),
               ],
               ExpansionTile(
@@ -288,18 +339,22 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Preview'),
+                      Text(widget.detail == null ? 'Preview' : 'Regular interval preview'),
                       if (preview == null)
                         const Text('Enter valid schedule details.')
                       else ...[
-                        Text(_intervalLabel(_plan())),
+                        Text(scheduleIntervalLabel(_plan())),
                         if (preview.dueDate != null)
                           Text('Due date: ${preview.dueDate}'),
                         if (preview.dueKm != null)
                           Text('Due at: ${preview.dueKm} km'),
-                        if (preview.status == MaintenanceStatus.notScheduled)
-                          const Text(
-                            'Not scheduled — no recorded completion yet.',
+                        if (!_plan().enabled)
+                          const Text('Disabled')
+                        else if (preview.status == MaintenanceStatus.notScheduled)
+                          Text(
+                            widget.detail == null
+                                ? 'Not scheduled — no recorded completion yet.'
+                                : 'Not scheduled — maintenance basis incomplete.',
                           ),
                       ],
                     ],

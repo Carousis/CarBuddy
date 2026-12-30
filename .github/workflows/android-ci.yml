@@ -14,7 +14,71 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # One-time formatter for Phase 2.3.3; ordinary builds are read-only.
+  prepare-generated:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/phase-2.1-database' && contains(github.event.head_commit.message, '[format-04]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v6
+      - name: Restore Flutter SDK archive
+        id: flutter-cache
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/flutter.tar.xz
+          key: flutter-${{ runner.os }}-${{ runner.arch }}-3.50.4-42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468
+      - name: Install pinned Flutter SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f "$RUNNER_TEMP/flutter.tar.xz" ]]; then
+            curl --fail --location --retry 3 --output "$RUNNER_TEMP/flutter.tar.xz" https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.4-stable.tar.xz
+          fi
+          echo "42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468  $RUNNER_TEMP/flutter.tar.xz" | sha256sum --check
+          tar -xf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Restore Pub dependencies
+        id: pub-cache
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.pub-cache/hosted
+            ~/.pub-cache/hosted-hashes
+          key: pub-${{ runner.os }}-${{ runner.arch }}-flutter-3.50.4-${{ hashFiles('pubspec.lock') }}
+      - name: Resolve dependencies
+        run: flutter --suppress-analytics --no-version-check pub get --enforce-lockfile
+      - name: Format Phase 2.3.3 source
+        run: dart format lib test
+      - name: Commit formatted files
+        id: commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- lib/features/maintenance/domain/maintenance_dashboard.dart lib/features/maintenance/data/maintenance_repository.dart lib/features/maintenance/application/maintenance_providers.dart lib/features/maintenance/presentation/add_schedule_screen.dart lib/features/maintenance/presentation/maintenance_screen.dart lib/features/maintenance/presentation/schedule_detail_screen.dart test/maintenance_repository_test.dart test/maintenance_dashboard_test.dart
+          git diff --exit-code
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Format Phase 2.3.3 with pinned Dart SDK'
+            git push origin HEAD:refs/heads/phase-2.1-database
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   verify-and-build:
+    needs: prepare-generated
+    if: ${{ !cancelled() && (needs.prepare-generated.result == 'success' || needs.prepare-generated.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -25,6 +89,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          ref: ${{ needs.prepare-generated.outputs.sha || github.sha }}
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

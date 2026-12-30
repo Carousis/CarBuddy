@@ -113,3 +113,5 @@ See [Phase 2.3 scope and acceptance criteria](PHASE_2_3_SCOPE.md). Run dashboard
 
 
 Phase 2.3.2: verify v3→v4 upgrade with retained schedules and linked history, prior v1/v2 upgrades, valid FK, duplicate template across enabled/disabled schedules per car, NULL custom schedules, copy independence, unknown baseline despite current odometer, form save/preview/cancel, invalid input and car isolation. Manual .02→.03 signed upgrade without uninstall; verify restart/persistence. Existing gates and 25 MB limit unchanged.
+
+Phase 2.3.3: verify detail uses current engine status and actual basis, edit preserves ID/template/baseline/history and enabled state, disable/re-enable updates dashboard, rejects cross-car and archived writes, cancel retains values. Manual .03→.04 signed upgrade; verify edits persist after restart. One-time adjustment UI deferred; prior engine tests remain.

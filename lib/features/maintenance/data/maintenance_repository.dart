@@ -115,24 +115,46 @@ class MaintenanceRepository {
           previous.initialDate != plan.initialDate ||
           previous.initialKm != plan.initialKm ||
           previous.enabled != plan.enabled) {
-        await (db.delete(
-          db.maintenanceAdjustments,
-        )..where((a) => a.scheduleId.equals(previous.id))).go();
-        await (db.delete(
-          db.maintenanceSnoozes,
-        )..where((s) => s.scheduleId.equals(previous.id))).go();
+        await _clearCycle(previous.id);
       }
     }
     return row.id.value;
   });
 
-  Future<MaintenanceDue> due(String vehicleId, String scheduleId) =>
+  Future<MaintenanceDue> due(String vehicleId, String scheduleId) async =>
+      (await scheduleDetail(vehicleId, scheduleId)).entry.due;
+
+  Future<ScheduleDetail> scheduleDetail(String vehicleId, String scheduleId) =>
       db.transaction(() async {
         final car = await _vehicle(vehicleId);
         final schedule = await _schedule(vehicleId, scheduleId);
-        final currentKm = await _currentKm(vehicleId);
-        return _due(car, schedule, currentKm, _now());
+        return _detail(car, schedule, await _currentKm(vehicleId), _now());
       });
+
+  Future<void> setScheduleEnabled(
+    String vehicleId,
+    String scheduleId,
+    bool enabled,
+  ) => db.transaction(() async {
+    final car = await _vehicle(vehicleId);
+    if (car.archivedAt != null) throw StateError('This car is archived.');
+    final schedule = await _schedule(vehicleId, scheduleId);
+    if (schedule.enabled == enabled) return;
+    await (db.update(db.maintenanceSchedules)
+          ..where((row) => row.id.equals(scheduleId)))
+        .write(MaintenanceSchedulesCompanion(
+          enabled: Value(enabled),
+          updatedAt: Value(_now().toUtc()),
+        ));
+    await _clearCycle(scheduleId);
+  });
+
+  Future<void> _clearCycle(String scheduleId) async {
+    await (db.delete(db.maintenanceAdjustments)
+      ..where((row) => row.scheduleId.equals(scheduleId))).go();
+    await (db.delete(db.maintenanceSnoozes)
+      ..where((row) => row.scheduleId.equals(scheduleId))).go();
+  }
 
   Stream<MaintenanceDashboard> watchDashboard(String vehicleId) => db
       .customSelect(
@@ -155,14 +177,7 @@ class MaintenanceRepository {
         final today = _now();
         final entries = <MaintenanceDashboardEntry>[];
         for (final schedule in await schedules(vehicleId)) {
-          entries.add(
-            MaintenanceDashboardEntry(
-              schedule.id,
-              schedule.name,
-              schedule.enabled && car.archivedAt == null,
-              await _due(car, schedule, currentKm, today),
-            ),
-          );
+          entries.add((await _detail(car, schedule, currentKm, today)).entry);
         }
         return MaintenanceDashboard(currentKm, entries);
       });
@@ -181,7 +196,7 @@ class MaintenanceRepository {
     return current?.readingKm;
   }
 
-  Future<MaintenanceDue> _due(
+  Future<ScheduleDetail> _detail(
     Vehicle car,
     MaintenanceSchedule schedule,
     int? currentKm,
@@ -233,20 +248,32 @@ class MaintenanceRepository {
       db.maintenanceAdjustments,
     )..where((row) => row.scheduleId.equals(schedule.id))).getSingleOrNull();
     // A stale override must not affect a newly completed or edited cycle.
-    if (adjustment == null ||
-        adjustment.baselineEventId != latest?.id ||
-        adjustment.originalDueDate != original.originalDate ||
-        adjustment.originalDueKm != original.originalKm) {
-      return original;
-    }
-    return calculateMaintenanceDue(
-      plan,
-      today: today,
+    final due = adjustment != null &&
+            adjustment.baselineEventId == latest?.id &&
+            adjustment.originalDueDate == original.originalDate &&
+            adjustment.originalDueKm == original.originalKm
+        ? calculateMaintenanceDue(
+            plan,
+            today: today,
+            currentKm: currentKm,
+            completedDate: latest?.completedDate,
+            completedKm: completedKm,
+            adjustedDate: adjustment.adjustedDueDate,
+            adjustedKm: adjustment.adjustedDueKm,
+          )
+        : original;
+    return ScheduleDetail(
+      plan: plan,
+      entry: MaintenanceDashboardEntry(
+        schedule.id,
+        schedule.name,
+        schedule.enabled && car.archivedAt == null,
+        due,
+      ),
       currentKm: currentKm,
+      archived: car.archivedAt != null,
       completedDate: latest?.completedDate,
       completedKm: completedKm,
-      adjustedDate: adjustment.adjustedDueDate,
-      adjustedKm: adjustment.adjustedDueKm,
     );
   }
 

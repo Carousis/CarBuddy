@@ -177,6 +177,41 @@ void main() {
     await tester.tap(find.text('Save schedule'));
     await tester.pumpAndSettle();
     expect(find.text('Custom check'), findsOneWidget);
+    await tester.tap(find.text('Custom check'));
+    await tester.pumpAndSettle();
+    expect(find.text('Schedule detail'), findsOneWidget);
+    expect(find.text('Interval: 500 km'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Edit schedule'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Edit schedule'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Edited check');
+    await tester.enterText(find.byType(TextField).at(1), '750');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Save schedule'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Save schedule'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edited check'), findsOneWidget);
+    expect(find.text('Interval: 750 km'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Disable schedule'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Disable schedule'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Disable'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enable schedule'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Garage'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Suzuki Aerio'));

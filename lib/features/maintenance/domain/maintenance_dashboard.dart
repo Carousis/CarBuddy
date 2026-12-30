@@ -71,3 +71,23 @@ class MaintenanceDashboard {
     return result;
   }
 }
+
+class ScheduleDetail {
+  const ScheduleDetail({
+    required this.plan,
+    required this.entry,
+    required this.currentKm,
+    required this.archived,
+    this.completedDate,
+    this.completedKm,
+  });
+
+  final MaintenancePlan plan;
+  final MaintenanceDashboardEntry entry;
+  final int? currentKm, completedKm;
+  final String? completedDate;
+  final bool archived;
+
+  String? get baselineDate => completedDate ?? plan.initialDate;
+  int? get baselineKm => completedDate == null ? plan.initialKm : completedKm;
+}

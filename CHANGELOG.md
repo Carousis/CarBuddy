@@ -2,6 +2,11 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.1.04 - Phase 2.3.3 (test)
+- Add schedule detail, edit name/interval/warnings using existing form, enable/disable with retained history and template identity.
+- Preserve existing initial basis and actual completion history. One-time adjustment UI deferred by owner.
+- Add repository and widget tests; CI and APK size pending. No new database schema, dependency, asset, permission or signing change.
+
 ## 0.0.1.03 - Phase 2.3.2 (test)
 - Add schedule picker and shared template/custom configuration form, interval and advanced warning thresholds, engine preview without Last Maintenance input.
 - Add nullable template FK and per-car unique index (v4 additive migration); preserve legacy schedules and history. No new runtime dependency, asset or permission.

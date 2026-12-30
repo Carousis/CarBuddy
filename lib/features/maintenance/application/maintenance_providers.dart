@@ -21,3 +21,10 @@ final scheduleTemplatesProvider = FutureProvider.autoDispose.family((
 ) {
   return ref.watch(maintenanceRepositoryProvider).scheduleTemplates(vehicleId);
 });
+
+final scheduleDetailProvider = FutureProvider.autoDispose.family((
+  Ref ref,
+  (String, String) key,
+) {
+  return ref.watch(maintenanceRepositoryProvider).scheduleDetail(key.$1, key.$2);
+});
