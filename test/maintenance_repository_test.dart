@@ -5,7 +5,7 @@ import 'package:carbuddy/features/garage/data/garage_repository.dart';
 import 'package:carbuddy/features/garage/domain/garage_models.dart';
 import 'package:carbuddy/features/maintenance/data/maintenance_repository.dart';
 import 'package:carbuddy/features/maintenance/domain/maintenance_plan.dart';
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
