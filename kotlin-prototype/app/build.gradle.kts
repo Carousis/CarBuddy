@@ -15,7 +15,12 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            all { it.maxHeapSize = "2g" }
+            all {
+                it.maxHeapSize = "2g"
+                // Robolectric also resolves its Android SDK jars at test runtime.
+                it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
+                it.systemProperty("robolectric.dependency.repo.id", "google-maven-central")
+            }
         }
     }
     compileOptions {
