@@ -267,7 +267,9 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.detail == null ? 'Configure schedule' : 'Edit schedule'),
+          title: Text(
+            widget.detail == null ? 'Configure schedule' : 'Edit schedule',
+          ),
         ),
         body: SafeArea(
           child: ListView(
@@ -339,7 +341,11 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(widget.detail == null ? 'Preview' : 'Regular interval preview'),
+                      Text(
+                        widget.detail == null
+                            ? 'Preview'
+                            : 'Regular interval preview',
+                      ),
                       if (preview == null)
                         const Text('Enter valid schedule details.')
                       else ...[
@@ -350,7 +356,8 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
                           Text('Due at: ${preview.dueKm} km'),
                         if (!_plan().enabled)
                           const Text('Disabled')
-                        else if (preview.status == MaintenanceStatus.notScheduled)
+                        else if (preview.status ==
+                            MaintenanceStatus.notScheduled)
                           Text(
                             widget.detail == null
                                 ? 'Not scheduled — no recorded completion yet.'

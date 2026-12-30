@@ -26,5 +26,7 @@ final scheduleDetailProvider = FutureProvider.autoDispose.family((
   Ref ref,
   (String, String) key,
 ) {
-  return ref.watch(maintenanceRepositoryProvider).scheduleDetail(key.$1, key.$2);
+  return ref
+      .watch(maintenanceRepositoryProvider)
+      .scheduleDetail(key.$1, key.$2);
 });

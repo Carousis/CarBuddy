@@ -18,7 +18,8 @@ class ScheduleDetailScreen extends ConsumerStatefulWidget {
   final String scheduleId;
 
   @override
-  ConsumerState<ScheduleDetailScreen> createState() => _ScheduleDetailScreenState();
+  ConsumerState<ScheduleDetailScreen> createState() =>
+      _ScheduleDetailScreenState();
 }
 
 class _ScheduleDetailScreenState extends ConsumerState<ScheduleDetailScreen> {
@@ -60,19 +61,19 @@ class _ScheduleDetailScreenState extends ConsumerState<ScheduleDetailScreen> {
       _error = null;
     });
     try {
-      await ref.read(maintenanceRepositoryProvider).setScheduleEnabled(
-        widget.car.id,
-        widget.scheduleId,
-        enable,
-      );
+      await ref
+          .read(maintenanceRepositoryProvider)
+          .setScheduleEnabled(widget.car.id, widget.scheduleId, enable);
       if (mounted) {
         await ref.refresh(scheduleDetailProvider(_key).future);
       }
     } catch (error) {
       if (mounted) {
-        setState(() => _error = error is StateError
-            ? error.message
-            : 'Could not update schedule. Try again.');
+        setState(
+          () => _error = error is StateError
+              ? error.message
+              : 'Could not update schedule. Try again.',
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -87,11 +88,14 @@ class _ScheduleDetailScreenState extends ConsumerState<ScheduleDetailScreen> {
       child: Scaffold(
         appBar: AppBar(title: const Text('Schedule detail')),
         body: SafeArea(
-          child: ref.watch(provider).when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => GarageLoadError(retry: () => ref.invalidate(provider)),
-            data: _content,
-          ),
+          child: ref
+              .watch(provider)
+              .when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (_, _) =>
+                    GarageLoadError(retry: () => ref.invalidate(provider)),
+                data: _content,
+              ),
         ),
       ),
     );
@@ -116,7 +120,11 @@ class _ScheduleDetailScreenState extends ConsumerState<ScheduleDetailScreen> {
         const SizedBox(height: 16),
         Text('Next service', style: theme.textTheme.titleMedium),
         if (plan.intervalKm != null)
-          Text(due.dueKm == null ? 'Due mileage: Unknown' : 'Due at: ${due.dueKm} km'),
+          Text(
+            due.dueKm == null
+                ? 'Due mileage: Unknown'
+                : 'Due at: ${due.dueKm} km',
+          ),
         if (plan.intervalValue != null)
           Text('Due date: ${due.dueDate ?? 'Unknown'}'),
         if (due.originalKm != due.dueKm)
@@ -128,8 +136,16 @@ class _ScheduleDetailScreenState extends ConsumerState<ScheduleDetailScreen> {
         const SizedBox(height: 16),
         Text('Maintenance basis', style: theme.textTheme.titleMedium),
         Text('Date: ${detail.baselineDate ?? 'Unknown'}'),
-        Text(detail.baselineKm == null ? 'Mileage: Unknown' : 'Mileage: ${detail.baselineKm} km'),
-        Text(detail.currentKm == null ? 'Current mileage: Unknown' : 'Current mileage: ${detail.currentKm} km'),
+        Text(
+          detail.baselineKm == null
+              ? 'Mileage: Unknown'
+              : 'Mileage: ${detail.baselineKm} km',
+        ),
+        Text(
+          detail.currentKm == null
+              ? 'Current mileage: Unknown'
+              : 'Current mileage: ${detail.currentKm} km',
+        ),
         const SizedBox(height: 16),
         if (detail.archived)
           const Text('Archived car — read only.')

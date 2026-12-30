@@ -125,54 +125,68 @@ void main() {
       );
     });
 
-    test('edit and toggle retain template, baseline and completion history', () async {
-      final template = (await repo.scheduleTemplates(a)).first;
-      final id = await repo.saveSchedule(a, plan, templateId: template.id);
-      await db.into(db.maintenanceEvents).insert(
-        MaintenanceEventsCompanion.insert(
-          id: 'completion',
-          scheduleId: id,
-          completedDate: '2026-12-20',
-          createdAt: now,
-          updatedAt: now,
-        ),
-      );
-      final detail = await repo.scheduleDetail(a, id);
-      expect(detail.baselineDate, '2026-12-20');
-      expect(detail.baselineKm, isNull);
-      expect(detail.entry.due.dueDate, '2027-06-20');
-      expect(detail.entry.due.dueKm, isNull);
-      await expectLater(repo.setScheduleEnabled(b, id, false), throwsStateError);
-      await repo.setScheduleEnabled(a, id, false);
-      expect((await repo.scheduleDetail(a, id)).entry.status.label, 'Disabled');
-      await repo.saveSchedule(
-        a,
-        MaintenancePlan(
-          name: 'Edited oil',
-          intervalValue: 3,
-          intervalUnit: 'month',
-          initialKm: detail.plan.initialKm,
-          initialDate: detail.plan.initialDate,
-          enabled: false,
-        ),
-        id: id,
-      );
-      final stored = (await repo.schedules(a)).single;
-      expect(stored.id, id);
-      expect(stored.templateId, template.id);
-      expect(stored.initialKm, 180000);
-      expect(stored.initialDate, '2026-10-01');
-      expect(stored.enabled, isFalse);
-      expect((await repo.scheduleTemplates(a)).first.added, isTrue);
-      expect(await db.select(db.maintenanceEvents).get(), hasLength(1));
-      await repo.setScheduleEnabled(a, id, true);
-      final enabled = await repo.scheduleDetail(a, id);
-      expect(enabled.plan.name, 'Edited oil');
-      expect(enabled.entry.due.dueDate, '2027-03-20');
-      expect(enabled.entry.enabled, isTrue);
-      await garage.archiveVehicle(a);
-      await expectLater(repo.setScheduleEnabled(a, id, false), throwsStateError);
-    });
+    test(
+      'edit and toggle retain template, baseline and completion history',
+      () async {
+        final template = (await repo.scheduleTemplates(a)).first;
+        final id = await repo.saveSchedule(a, plan, templateId: template.id);
+        await db
+            .into(db.maintenanceEvents)
+            .insert(
+              MaintenanceEventsCompanion.insert(
+                id: 'completion',
+                scheduleId: id,
+                completedDate: '2026-12-20',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        final detail = await repo.scheduleDetail(a, id);
+        expect(detail.baselineDate, '2026-12-20');
+        expect(detail.baselineKm, isNull);
+        expect(detail.entry.due.dueDate, '2027-06-20');
+        expect(detail.entry.due.dueKm, isNull);
+        await expectLater(
+          repo.setScheduleEnabled(b, id, false),
+          throwsStateError,
+        );
+        await repo.setScheduleEnabled(a, id, false);
+        expect(
+          (await repo.scheduleDetail(a, id)).entry.status.label,
+          'Disabled',
+        );
+        await repo.saveSchedule(
+          a,
+          MaintenancePlan(
+            name: 'Edited oil',
+            intervalValue: 3,
+            intervalUnit: 'month',
+            initialKm: detail.plan.initialKm,
+            initialDate: detail.plan.initialDate,
+            enabled: false,
+          ),
+          id: id,
+        );
+        final stored = (await repo.schedules(a)).single;
+        expect(stored.id, id);
+        expect(stored.templateId, template.id);
+        expect(stored.initialKm, 180000);
+        expect(stored.initialDate, '2026-10-01');
+        expect(stored.enabled, isFalse);
+        expect((await repo.scheduleTemplates(a)).first.added, isTrue);
+        expect(await db.select(db.maintenanceEvents).get(), hasLength(1));
+        await repo.setScheduleEnabled(a, id, true);
+        final enabled = await repo.scheduleDetail(a, id);
+        expect(enabled.plan.name, 'Edited oil');
+        expect(enabled.entry.due.dueDate, '2027-03-20');
+        expect(enabled.entry.enabled, isTrue);
+        await garage.archiveVehicle(a);
+        await expectLater(
+          repo.setScheduleEnabled(a, id, false),
+          throwsStateError,
+        );
+      },
+    );
 
     test(
       'explicit car ownership, current mileage and archived protection',

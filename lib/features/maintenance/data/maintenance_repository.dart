@@ -140,20 +140,24 @@ class MaintenanceRepository {
     if (car.archivedAt != null) throw StateError('This car is archived.');
     final schedule = await _schedule(vehicleId, scheduleId);
     if (schedule.enabled == enabled) return;
-    await (db.update(db.maintenanceSchedules)
-          ..where((row) => row.id.equals(scheduleId)))
-        .write(MaintenanceSchedulesCompanion(
-          enabled: Value(enabled),
-          updatedAt: Value(_now().toUtc()),
-        ));
+    await (db.update(
+      db.maintenanceSchedules,
+    )..where((row) => row.id.equals(scheduleId))).write(
+      MaintenanceSchedulesCompanion(
+        enabled: Value(enabled),
+        updatedAt: Value(_now().toUtc()),
+      ),
+    );
     await _clearCycle(scheduleId);
   });
 
   Future<void> _clearCycle(String scheduleId) async {
-    await (db.delete(db.maintenanceAdjustments)
-      ..where((row) => row.scheduleId.equals(scheduleId))).go();
-    await (db.delete(db.maintenanceSnoozes)
-      ..where((row) => row.scheduleId.equals(scheduleId))).go();
+    await (db.delete(
+      db.maintenanceAdjustments,
+    )..where((row) => row.scheduleId.equals(scheduleId))).go();
+    await (db.delete(
+      db.maintenanceSnoozes,
+    )..where((row) => row.scheduleId.equals(scheduleId))).go();
   }
 
   Stream<MaintenanceDashboard> watchDashboard(String vehicleId) => db
@@ -248,7 +252,8 @@ class MaintenanceRepository {
       db.maintenanceAdjustments,
     )..where((row) => row.scheduleId.equals(schedule.id))).getSingleOrNull();
     // A stale override must not affect a newly completed or edited cycle.
-    final due = adjustment != null &&
+    final due =
+        adjustment != null &&
             adjustment.baselineEventId == latest?.id &&
             adjustment.originalDueDate == original.originalDate &&
             adjustment.originalDueKm == original.originalKm

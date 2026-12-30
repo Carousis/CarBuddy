@@ -155,10 +155,8 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen>
               onTap: () => Navigator.push<void>(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => ScheduleDetailScreen(
-                    car: car,
-                    scheduleId: entry.id,
-                  ),
+                  builder: (_) =>
+                      ScheduleDetailScreen(car: car, scheduleId: entry.id),
                 ),
               ),
             ),
@@ -200,22 +198,22 @@ class _ScheduleCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(entry.name, style: Theme.of(context).textTheme.titleMedium),
-            Text(
-              entry.status.label,
-              style: TextStyle(color: color, fontWeight: FontWeight.bold),
-            ),
-            if (due.dueDate != null) Text('Due date: ${due.dueDate}'),
-            if (due.dueKm != null) Text('Due at: ${due.dueKm} km'),
-            if (due.missingDate) const Text('Date baseline unavailable'),
-            if (due.missingKm) const Text('Mileage basis incomplete'),
-          ],
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(entry.name, style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                entry.status.label,
+                style: TextStyle(color: color, fontWeight: FontWeight.bold),
+              ),
+              if (due.dueDate != null) Text('Due date: ${due.dueDate}'),
+              if (due.dueKm != null) Text('Due at: ${due.dueKm} km'),
+              if (due.missingDate) const Text('Date baseline unavailable'),
+              if (due.missingKm) const Text('Mileage basis incomplete'),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
