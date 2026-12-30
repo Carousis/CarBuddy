@@ -10,8 +10,8 @@ Flutter .05 is the reference for feature parity. Do not advance to Phase 2.4 unt
 
 | Step | Scope | Status |
 |---|---|---|
-| K1 | Native v4 DB and Garage/odometer core; clean initial state, persistent active selection, diagnostics | Implemented; CI passed, phone acceptance pending |
-| K2 | Finish Garage parity (photo storage, theme, UI navigation/polish); port full maintenance engine/repository and its tests | Pending |
+| K1 | Native v4 DB and Garage/odometer core; clean initial state, persistent active selection, diagnostics | Accepted by owner on phone; CI passed |
+| K2 | Finish Garage parity (photo storage, theme, UI navigation/polish); port full maintenance engine/repository and its tests | Implemented; CI/device verification pending |
 | K3 | Port maintenance dashboard/filter, starter/custom schedule creation, editing and initial basis .05 | Pending |
 | K4 | Synthetic same-package signed upgrade test, actual Flutter DB path/photo/WAL verification, backup/recovery and rollback; production ID switch only after owner acceptance | Pending |
 | K5 | Resume original roadmap at Phase 2.4 | Blocked by earlier gates |
@@ -25,7 +25,26 @@ Flutter .05 is the reference for feature parity. Do not advance to Phase 2.4 unt
 
 ## K1 phone acceptance
 
-Install only `car_buddy_kotlin_test_0.0.1.06_universal_release.apk` alongside existing CarBuddy and diagnostics. Use test data. Confirm the garage is empty on first launch. Add Suzuki Aerio and Toyota Avanza with separate readings; switch active cars; restart and verify persistence. Add a backdated valid reading, reject contradictory mileage, duplicate and invalid dates; edit and delete an unlinked manual reading; reject deleting the only remaining reading. Archive one car, verify the other is active, archived history is retained. Open diagnostics, optionally capture PSS/startup. No need to test head unit at this checkpoint. Actual phone acceptance pending.
+Install only `car_buddy_kotlin_test_0.0.1.06_universal_release.apk` alongside existing CarBuddy and diagnostics. Use test data. Confirm the garage is empty on first launch. Add Suzuki Aerio and Toyota Avanza with separate readings; switch active cars; restart and verify persistence. Add a backdated valid reading, reject contradictory mileage, duplicate and invalid dates; edit and delete an unlinked manual reading; reject deleting the only remaining reading. Archive one car, verify the other is active, archived history is retained. Open diagnostics, optionally capture PSS/startup. No need to test head unit at this checkpoint. Owner reported the APK works safely on the phone and authorized K2; individual checklist results were not reported.
+
+## K2 implementation — 0.0.1.07-kotlin
+
+- Garage/Home/Settings native navigation, active-car summary, archive/history access, date picker and persistent system/light/dark theme. Diagnostics remain accessible in Settings.
+- Optional photo picker uses Android's document picker without storage permissions. Copies to private `filesDir/vehicle_photos/<uuid>.png`, checks a 20 MiB input limit, samples the longest edge to at most 1200 pixels, applies supported EXIF orientation and re-encodes without source metadata. Thumbnails are sampled to 216 pixels. Cancel discards staged photos; replace/remove cleans the previous managed file after database commit only when unreferenced. Originals are never modified. Dialog drafts are not restored across activity recreation; an interrupted process can leave an unreferenced copy. Production photo-path and backup verification are deferred to K4.
+- Pure maintenance engine now covers date/km/combined intervals, calendar clamps, missing baselines, completion precedence, status priority and one-cycle adjustments. Native SQLite repository adds templates, per-car schedules, schedule edits/enable/disable, current mileage, completion history reads, stale adjustment checks and atomic cycle cleanup. Dashboard filtering/sorting and details are available as data models; K3 implements the visible Maintenance tab and schedule forms. No completion/service writes, adjustment UI, notifications or Phase 2.4 work yet.
+- Explicit snapshot reads replace Flutter reactive streams; K3 must refresh on navigation, resume and successful writes.
+- No schema, application ID, signing identity, production files, runtime package dependency, or permission changes. System SQLite and existing v4 data remain in place. Robolectric 4.16.1 is a **unit-test-only** dependency for real SQLite repository tests (API 28); it is not included in the release APK.
+- Tests added: pure calendar/due/dashboard rules and repository tests for templates/scheduling, car isolation, persistence, stale adjustments, validation and settings/photo references. Local schema generation/validation and Git whitespace checks passed; Android compilation, lint, unit tests and APK size must be verified by CI. No CI polling requested.
+
+## K2 phone acceptance
+
+Install the expected `car_buddy_kotlin_test_0.0.1.07_universal_release.apk` **over K1 without uninstalling**, after the CI build succeeds. Use test data only.
+
+1. Confirm previously entered cars, active selection and odometer history survive the update; original production CarBuddy still opens separately.
+2. Switch Home/Garage/Settings; add/edit/select/archive a test car and navigate back from history. Verify date picker and manual date entry.
+3. Choose an ordinary photo, save, restart and check both Home and Garage. Replace a photo, cancel an edit and verify the original remains; remove and save. Confirm the gallery source is unchanged. Try invalid/oversized files if available.
+4. Select Light, Dark and System; restart and verify theme persists without changing active car or records.
+5. Open Settings → Device diagnostics; optionally record PSS and startup with the displayed units. The maintenance UI is not part of K2. No head-unit test required now.
 
 ## Build verification
 
@@ -35,4 +54,9 @@ CI on `migration/kotlin-native` runs only Android SDK + Gradle, checks SQL snaps
 
 - [Run 52853208138](https://github.com/Carousis/CarBuddy/actions/runs/52853208138) passed at source commit `dea6c927ec6a11fb232381938364ed17036a50b5`. The initial run failed GestureBackNavigation lint; native API 33+ callback and API 24–32 fallback corrected it. SQL verification, Kotlin unit tests, Android lint, signed release and ID/certificate/size checks all passed.
 - Signed APK: 669,692 bytes (0.67 MB), outer artifact ZIP: 662,869 bytes. No `.so` files, no new runtime dependencies, no bundled vehicle fixture; +9,911 bytes versus Kotlin diagnostic baseline (659,781 bytes). [Download test APK ZIP](https://github.com/Carousis/CarBuddy/actions/runs/52853208138/artifacts/18282357938); [verification report](https://github.com/Carousis/CarBuddy/actions/runs/52853208138/artifacts/18281928731). Actual package `com.carousis.carbuddy.kotlintest`, versionCode 6, versionName `0.0.1.06-kotlin`.
-- Phone acceptance and runtime SQLite round trip remain pending; no head-unit test required at this checkpoint. Production upgrade remains blocked.
+- Owner reported phone acceptance; detailed runtime SQLite checks were not independently observed; no head-unit test required at this checkpoint. Production upgrade remains blocked.
+
+### K2 CI status
+
+- [Native workflow on migration branch](https://github.com/Carousis/CarBuddy/actions/workflows/kotlin-prototype.yml?query=branch%3Amigration%2Fkotlin-native)
+- Expected artifact: `car_buddy_kotlin_test_0.0.1.07_universal_release`. CI verifies the isolated package, certificate and byte budget; actual build result, APK bytes and delta are not yet measured. Owner requested no CI polling.

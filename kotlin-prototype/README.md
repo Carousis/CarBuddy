@@ -5,7 +5,7 @@ The prototype was accepted as the technology direction after the owner tested it
 - Native Kotlin Android Views, API 24 minimum, compile/target 36.
 - System SQLite, schema v4 generated from the original Drift snapshot and template seeds (no Flutter SDK needed).
 - Test package `com.carousis.carbuddy.kotlintest`, stable certificate, ABI-independent APK. No production DB import or overwrite.
-- Checkpoint 1: Garage and odometer plus device diagnostics. See [migration plan](../docs/KOTLIN_MIGRATION.md) for scope, acceptance and next checkpoints.
+- Checkpoint 2: Garage photo/theme/navigation and maintenance rules/repository; K1 accepted on phone. Maintenance screens follow in K3. Robolectric runs repository tests only; no release runtime dependency. See [migration plan](../docs/KOTLIN_MIGRATION.md) for scope, acceptance and next checkpoints.
 
 Local build with Java 21, Gradle 9.5.0 and Android SDK:
 

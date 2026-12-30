@@ -34,3 +34,8 @@ Applies from Phase 0 onward. CarBuddy is an offline-first personal utility: avoi
 
 ## Phase 1 measurement (2026-12-30)
 ARM64 APK 20,090,487 bytes (+891,052 / 4.64% vs Phase 0); level-6 artifact ZIP 9,622,330 bytes (+384,209 / 4.16%). 25 MB byte gate passed. Engine and SQLite unchanged; Dart AOT 6,357,976 bytes; Flutter app assets 123,731 bytes, package assets 5,262 bytes. No bundled images; user photo selected from device and resized/re-encoded before private storage. Existing package versions unchanged; gallery picker introduced with platform transitives. [CI run](https://github.com/Carousis/CarBuddy/actions/runs/52635757818); [full size report](https://github.com/Carousis/CarBuddy/actions/runs/52635757818/artifacts/18193062210). Installed size was not measured. Retain bundled SQLite and download ZIP level 6.
+
+
+## Native Kotlin migration
+
+K1 signed ABI-independent APK: 669,692 bytes; level-6 ZIP: 662,869 bytes. K2 retains the same 25 MB cap, no native libraries or runtime dependencies. User photos are private local files, not packaged assets; input capped at 20 MiB and decoded at sampled dimensions before PNG storage. Robolectric is test-only. K2 actual release APK size and delta pending CI; see [migration report](KOTLIN_MIGRATION.md).

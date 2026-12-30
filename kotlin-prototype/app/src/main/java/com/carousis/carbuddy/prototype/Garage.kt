@@ -9,7 +9,7 @@ internal data class VehicleDetails(
     val nickname: String? = null, val plate: String? = null,
     val transmission: String? = null, val engineCapacity: Long? = null,
     val fuelType: String? = null, val purchaseDate: String? = null,
-    val purchasePrice: Long? = null
+    val purchasePrice: Long? = null, val photoPath: String? = null
 ) {
     val label: String get() = nickname ?: "$brand $model"
 
@@ -19,6 +19,7 @@ internal data class VehicleDetails(
         require(engineCapacity == null || engineCapacity > 0) { "Engine capacity must be positive." }
         require(purchasePrice == null || purchasePrice >= 0) { "Purchase price cannot be negative." }
         purchaseDate?.let { validateHistoryDate(it, today) }
+        require(photoPath == null || validPhotoPath(photoPath)) { "Invalid photo path." }
     }
 }
 
@@ -47,3 +48,5 @@ internal fun validateChronology(existing: List<Reading>, candidate: Reading, tod
         "Reading conflicts with mileage history. Correct the date or mileage."
     }
 }
+
+internal fun validPhotoPath(path: String) = Regex("^vehicle_photos/[a-f0-9-]+\\.png$").matches(path)

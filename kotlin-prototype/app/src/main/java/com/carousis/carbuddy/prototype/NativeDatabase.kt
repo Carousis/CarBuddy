@@ -20,3 +20,12 @@ internal class NativeDatabase(private val context: Context) :
         error("Unsupported database upgrade: $oldVersion to $newVersion")
     }
 }
+
+internal fun <T> SQLiteDatabase.inTransaction(action: () -> T): T {
+    beginTransaction()
+    try {
+        val result = action()
+        setTransactionSuccessful()
+        return result
+    } finally { endTransaction() }
+}

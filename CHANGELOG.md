@@ -2,10 +2,16 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.1.07 — Kotlin migration checkpoint 2 (test)
+
+- K1 accepted by owner on phone. Add native Home/Garage/Settings navigation, persisted theme, photo selection/local storage and date picker. Keep archived history and diagnostics accessible.
+- Port maintenance due calculations, template/schedule repository, dashboard models and validation tests; visible maintenance UI remains K3.
+- Unchanged v4 schema, test application ID and signing. No new runtime dependency; Robolectric is test-only. CI build, APK byte count and device acceptance pending; no CI polling.
+
 ## 0.0.1.06 — Kotlin migration checkpoint 1 (test)
 
 - Owner selected native Kotlin + Android Views after head-unit diagnostic results. Native build and CI use Android system SQLite and no Flutter toolchain. Test package `com.carousis.carbuddy.kotlintest` remains separate from production and both diagnostics APKs.
-- Initialize a clean database from the existing Drift v4 schema and template seeds, no synthetic cars embedded. Implement garage add/edit/select/archive and manual mileage add/edit/delete/history, chronology checks and existing diagnostics. Photos/theme and maintenance feature parity are subsequent checkpoints; production migration and phone acceptance pending. CI passed ([run 52853208138](https://github.com/Carousis/CarBuddy/actions/runs/52853208138)); signed APK 669,692 bytes.
+- Initialize a clean database from the existing Drift v4 schema and template seeds, no synthetic cars embedded. Implement garage add/edit/select/archive and manual mileage add/edit/delete/history, chronology checks and existing diagnostics. Photos/theme and maintenance feature parity are subsequent checkpoints; production migration pending; owner subsequently accepted the phone build. CI passed ([run 52853208138](https://github.com/Carousis/CarBuddy/actions/runs/52853208138)); signed APK 669,692 bytes.
 
 ## Device diagnostics experiment (branch only)
 

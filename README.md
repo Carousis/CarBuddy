@@ -4,7 +4,7 @@ Tools for monitoring my cars — an offline-first personal vehicle management as
 
 ## Native Kotlin migration
 
-Owner selected Kotlin following successful head-unit installation and reported 15 MB PSS. First migration checkpoint: native Garage and odometer using the unchanged SQLite v4 schema. [Migration plan and phone acceptance tests](docs/KOTLIN_MIGRATION.md). The Kotlin test application has a separate ID; production Flutter is retained as a reference. The legacy Flutter status and build instructions below describe the previous implementation.
+Owner selected Kotlin following successful head-unit installation and reported 15 MB PSS. K1 native Garage and odometer accepted on phone. K2 adds photos, theme, navigation and the maintenance engine/repository using the unchanged SQLite v4 schema; CI/device verification pending. K3 will expose the maintenance screens. [Migration plan and phone acceptance tests](docs/KOTLIN_MIGRATION.md). The Kotlin test application has a separate ID; production Flutter is retained as a reference. The legacy Flutter status and build instructions below describe the previous implementation.
 
 ## Status
 
