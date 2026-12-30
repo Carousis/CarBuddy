@@ -107,7 +107,9 @@ void main() {
     expect(stream.current.entries.single.status, DashboardStatus.disabled);
   });
 
-  testWidgets('add schedule manual basis and blank mileage fallback', (tester) async {
+  testWidgets('add schedule manual basis and blank mileage fallback', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(800, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -223,7 +225,10 @@ void main() {
     expect(find.text('Configure schedule'), findsOneWidget);
     expect(find.text('Last maintenance date'), findsNothing);
     expect(find.byType(CheckboxListTile), findsOneWidget);
-    expect(tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value, isTrue);
+    expect(
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      isTrue,
+    );
     await tester.enterText(find.byType(TextField).at(0), 'Custom check');
     await tester.enterText(find.byType(TextField).at(1), '500');
     await tester.pumpAndSettle();
@@ -267,7 +272,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     final baseline = find.byWidgetPredicate(
-      (widget) => widget is TextField &&
+      (widget) =>
+          widget is TextField &&
           widget.decoration?.labelText == 'Last maintenance mileage (km)',
     );
     await tester.scrollUntilVisible(

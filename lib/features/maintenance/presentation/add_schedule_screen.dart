@@ -396,7 +396,11 @@ class _ScheduleFormState extends ConsumerState<ScheduleForm> {
                   trailing: const Icon(Icons.calendar_today_outlined),
                   onTap: _saving ? null : _pickBaselineDate,
                 ),
-                _field(_baselineKm, 'Last maintenance mileage (km)', numeric: true),
+                _field(
+                  _baselineKm,
+                  'Last maintenance mileage (km)',
+                  numeric: true,
+                ),
                 if (widget.detail?.completedDate != null)
                   const Text(
                     'These fields set the initial basis. Recorded completion takes priority.',
