@@ -20,6 +20,7 @@ No account, backend, cloud sync, ads, analytics, AI API, paid map SDK or communi
 - [Test plan](docs/TEST_PLAN.md) — acceptance and regression tests.
 - [Agent instructions](AGENTS.md) — mandatory working rules.
 - [APK and asset optimization](docs/APK_OPTIMIZATION.md) — size budget, measurement and asset guidelines.
+- [Android signing](docs/SIGNING.md) - owner-only signing secret setup and update checks.
 
 - [Phase 1 verification](docs/PHASE_1_REPORT.md) - implementation and verification status.
 - [Phase 2.1 database verification](docs/PHASE_2_1_REPORT.md) - schema and test status.

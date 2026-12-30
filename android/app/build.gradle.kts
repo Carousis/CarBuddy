@@ -4,6 +4,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val releaseKeystore = System.getenv("CARBUDDY_KEYSTORE_PATH")
+val releasePassword = System.getenv("CARBUDDY_KEYSTORE_PASSWORD")
+
 android {
     namespace = "com.carousis.carbuddy"
     compileSdk = flutter.compileSdkVersion
@@ -28,11 +31,19 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            releaseKeystore?.let { storeFile = file(it) }
+            storePassword = releasePassword
+            keyAlias = "carbuddy"
+            keyPassword = releasePassword
+            storeType = "PKCS12"
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

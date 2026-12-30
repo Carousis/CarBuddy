@@ -2,6 +2,10 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## Unreleased - Android signing setup
+
+- Prepare permanent PKCS12 signing via GitHub Actions secrets, trusted-branch builds, monotonically increasing CI build numbers and public APK certificate checks. Owner secret setup and upgrade verification pending.
+
 ## Unreleased - 2026-12-30 (Phase 2.1)
 
 ### Added

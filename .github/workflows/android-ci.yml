@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, phase-2.1-database]
   pull_request:
   workflow_dispatch:
 
@@ -64,9 +64,37 @@ jobs:
       - name: Automated tests
         timeout-minutes: 5
         run: flutter --suppress-analytics --no-version-check test --no-pub
-      - name: Build disposable ARM64 release APK
-        run: flutter --suppress-analytics --no-version-check build apk --release --target-platform android-arm64 --split-per-abi --analyze-size --no-pub
+      - name: Build signed ARM64 release APK
+        # Never expose signing secrets to pull-request code or arbitrary branches.
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
+        shell: bash
+        env:
+          CARBUDDY_KEYSTORE_BASE64: ${{ secrets.CARBUDDY_KEYSTORE_BASE64 }}
+          CARBUDDY_KEYSTORE_PASSWORD: ${{ secrets.CARBUDDY_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CARBUDDY_KEYSTORE_BASE64" || -z "$CARBUDDY_KEYSTORE_PASSWORD" ]]; then
+            echo "::error::CarBuddy signing secrets are missing. Configure them before building a signed APK."
+            exit 1
+          fi
+          umask 077
+          export CARBUDDY_KEYSTORE_PATH="$RUNNER_TEMP/carbuddy-signing.p12"
+          trap 'rm -f "$CARBUDDY_KEYSTORE_PATH"' EXIT
+          printf '%s' "$CARBUDDY_KEYSTORE_BASE64" | base64 --decode > "$CARBUDDY_KEYSTORE_PATH"
+          unset CARBUDDY_KEYSTORE_BASE64
+          flutter --suppress-analytics --no-version-check build apk --release --target-platform android-arm64 --split-per-abi --analyze-size --no-pub --build-number "$GITHUB_RUN_NUMBER"
+      - name: Verify APK signing identity and version
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          mkdir -p build/apk-report
+          "$sdk_root/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | tee build/apk-report/apk-signature.txt
+          "$sdk_root/build-tools/36.0.0/aapt" dump badging "$apk" | grep '^package:' | tee build/apk-report/apk-version.txt
       - name: Inspect APK and enforce size budget
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
         shell: bash
         run: |
           set -euo pipefail
@@ -77,9 +105,10 @@ jobs:
           cat build/apk-report/apk-size.md >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
       - name: Upload APK
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
         uses: actions/upload-artifact@v4
         with:
-          name: CarBuddy-android-arm64-release-test
+          name: CarBuddy-android-arm64-signed-test
           path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           if-no-files-found: error
           retention-days: 14
