@@ -1,6 +1,6 @@
 # Development roadmap
 
-Status: Phase 0 and Phase 1 accepted by owner on 2026-12-30; Phase 2.1 database and signing CI passed. Phase 2.2 accepted by owner; Phase 2.3.1 authorized and implemented, verification pending. Owner authorizes each phase individually. Each phase ends with a tested APK, actual test report, changelog and review. No dates/effort commitments yet. Deliver incrementally and never expose unfinished controls.
+Status: Phase 0 and Phase 1 accepted by owner on 2026-12-30; Phase 2.1 database and signing CI passed. Phase 2.2 accepted by owner; Phase 2.3.1 accepted by owner (.02); Phase 2.3.2 authorized and implemented, verification pending. Owner authorizes each phase individually. Each phase ends with a tested APK, actual test report, changelog and review. No dates/effort commitments yet. Deliver incrementally and never expose unfinished controls.
 
 | Phase | Outcome | Dependencies |
 |---|---|---|

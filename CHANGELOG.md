@@ -2,6 +2,11 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.1.03 - Phase 2.3.2 (test)
+- Add schedule picker and shared template/custom configuration form, interval and advanced warning thresholds, engine preview without Last Maintenance input.
+- Add nullable template FK and per-car unique index (v4 additive migration); preserve legacy schedules and history. No new runtime dependency, asset or permission.
+- Add migration, repository and widget regression tests. CI will generate the Drift source and schema snapshot with the pinned SDK, then run all existing gates. Results and APK size pending; owner device verification required.
+
 ## 0.0.1.02 - Phase 2.3.1 (test)
 
 - Add read-only Maintenance tab, active car/mileage, status summary, filters, deterministic sorting and explicit missing bases.

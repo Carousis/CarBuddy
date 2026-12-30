@@ -86,13 +86,13 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'carbuddy'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) => migrator.createAll(),
     onUpgrade: (migrator, from, to) async {
-      if (from < 1 || from >= to || to != 3) {
+      if (from < 1 || from >= to || to != 4) {
         throw StateError('Unsupported database migration: $from to $to');
       }
       await transaction(() async {
@@ -102,31 +102,35 @@ class AppDatabase extends _$AppDatabase {
           await migrator.createIndex(odometerVehicleDate);
           await migrator.addColumn(appSettings, appSettings.activeVehicleId);
         }
-        // v3 only adds tables and indexes; existing rows remain untouched.
-        await migrator.createTable(maintenanceTemplates);
-        await migrator.createTable(maintenanceSchedules);
-        await migrator.createTable(serviceRecords);
-        await migrator.createTable(maintenanceEvents);
-        await migrator.createTable(maintenanceAdjustments);
-        await migrator.createTable(maintenanceSnoozes);
-        await migrator.createTable(spareParts);
-        await migrator.createTable(partCompatibilities);
-        await migrator.createTable(serviceItems);
-        await migrator.createTable(serviceAttachments);
-        await migrator.createTable(repairIssues);
-        for (final index in [
-          maintenanceVehicle,
-          serviceVehicleDate,
-          maintenanceEventScheduleDate,
-          maintenanceEventService,
-          partCompatibilityVehicle,
-          serviceItemRecord,
-          serviceAttachmentRecord,
-          repairVehicleDate,
-          repairService,
-        ]) {
-          await migrator.createIndex(index);
+        if (from < 3) {
+          await migrator.createTable(maintenanceTemplates);
+          await migrator.createTable(maintenanceSchedules);
+          await migrator.createTable(serviceRecords);
+          await migrator.createTable(maintenanceEvents);
+          await migrator.createTable(maintenanceAdjustments);
+          await migrator.createTable(maintenanceSnoozes);
+          await migrator.createTable(spareParts);
+          await migrator.createTable(partCompatibilities);
+          await migrator.createTable(serviceItems);
+          await migrator.createTable(serviceAttachments);
+          await migrator.createTable(repairIssues);
+          for (final index in [
+            maintenanceVehicle,
+            serviceVehicleDate,
+            maintenanceEventScheduleDate,
+            maintenanceEventService,
+            partCompatibilityVehicle,
+            serviceItemRecord,
+            serviceAttachmentRecord,
+            repairVehicleDate,
+            repairService,
+          ]) {
+            await migrator.createIndex(index);
+          }
+        } else {
+          await migrator.addColumn(maintenanceSchedules, maintenanceSchedules.templateId);
         }
+        await migrator.createIndex(maintenanceVehicleTemplate);
       });
     },
     beforeOpen: (details) async {

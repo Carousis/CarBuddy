@@ -17,6 +17,25 @@ class MaintenanceRepository {
     db.maintenanceTemplates,
   )..orderBy([(row) => OrderingTerm.asc(row.name)])).get();
 
+  Future<List<ScheduleTemplate>> scheduleTemplates(String vehicleId) async {
+    final used = (await schedules(vehicleId)).map((row) => row.templateId).toSet();
+    return [
+      for (final template in await templates())
+        ScheduleTemplate(
+          template.id,
+          MaintenancePlan(
+            name: template.name,
+            intervalKm: template.intervalKm,
+            intervalValue: template.intervalValue,
+            intervalUnit: template.intervalUnit,
+            warningKm: template.warningKm,
+            warningDays: template.warningDays,
+          ),
+          added: used.contains(template.id),
+        ),
+    ];
+  }
+
   Future<String> saveTemplate(MaintenancePlan plan, {String? id}) async {
     plan.validate(_now());
     final template = MaintenanceTemplatesCompanion.insert(
@@ -49,13 +68,23 @@ class MaintenanceRepository {
     String vehicleId,
     MaintenancePlan plan, {
     String? id,
+    String? templateId,
   }) => db.transaction(() async {
     final now = _now();
     plan.validate(now);
     final car = await _vehicle(vehicleId);
     if (car.archivedAt != null) throw StateError('This car is archived.');
     final previous = id == null ? null : await _schedule(vehicleId, id);
+    if (previous == null && templateId != null) {
+      final template = await (db.select(db.maintenanceTemplates)
+        ..where((row) => row.id.equals(templateId))).getSingleOrNull();
+      if (template == null) throw StateError('Template not found.');
+      if ((await schedules(vehicleId)).any((row) => row.templateId == templateId)) {
+        throw StateError('This template has already been added to this car.');
+      }
+    }
     final row = MaintenanceSchedulesCompanion.insert(
+      templateId: Value(previous == null ? templateId : previous.templateId),
       id: id ?? _uuid.v4(),
       vehicleId: vehicleId,
       name: plan.name.trim(),

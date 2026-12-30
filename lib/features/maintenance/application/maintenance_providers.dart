@@ -14,3 +14,7 @@ final maintenanceDashboardProvider = StreamProvider.autoDispose.family((
   final repo = ref.watch(maintenanceRepositoryProvider);
   return repo.watchDashboard(vehicleId);
 });
+
+final scheduleTemplatesProvider = FutureProvider.autoDispose.family((Ref ref, String vehicleId) {
+  return ref.watch(maintenanceRepositoryProvider).scheduleTemplates(vehicleId);
+});

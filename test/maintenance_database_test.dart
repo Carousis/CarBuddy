@@ -78,7 +78,7 @@ void main() {
           (await db.customSelect('PRAGMA user_version').getSingle()).read<int>(
             'user_version',
           ),
-          3,
+          4,
         );
       } finally {
         await db.close();
@@ -95,7 +95,44 @@ void main() {
     },
   );
 
-  group('v3 schema', () {
+  test('v3 migration retains schedule and linked completion', () async {
+    final dir = await Directory.systemTemp.createTemp('carbuddy_v3_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/garage.sqlite');
+    final original = AppDatabase(NativeDatabase(file));
+    try {
+      await original.customStatement('''
+        INSERT INTO vehicles (id, brand, model, year, created_at, updated_at)
+        VALUES ('car-a', 'Suzuki', 'Aerio', 2004, 100, 100)
+      ''');
+      await original.customStatement('''
+        INSERT INTO maintenance_schedules (id, vehicle_id, name, interval_km, initial_km, created_at, updated_at)
+        VALUES ('oil', 'car-a', 'Oil', 5000, 10000, 100, 100)
+      ''');
+      await original.customStatement('''
+        INSERT INTO maintenance_events (id, schedule_id, completed_date, created_at, updated_at)
+        VALUES ('event-a', 'oil', '2026-12-29', 100, 100)
+      ''');
+      // Restore the exact v3 table shape by removing the only v4 additions.
+      await original.customStatement('DROP INDEX maintenance_vehicle_template');
+      await original.customStatement('ALTER TABLE maintenance_schedules DROP COLUMN template_id');
+      await original.customStatement('PRAGMA user_version = 3');
+    } finally {
+      await original.close();
+    }
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+    final schedule = await db.select(db.maintenanceSchedules).getSingle();
+    expect(schedule.id, 'oil');
+    expect(schedule.initialKm, 10000);
+    expect(schedule.templateId, isNull);
+    expect((await db.select(db.maintenanceEvents).getSingle()).scheduleId, 'oil');
+    expect(await db.select(db.maintenanceTemplates).get(), hasLength(10));
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+    expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), 4);
+  });
+
+  group('v4 schema', () {
     late AppDatabase db;
 
     setUp(() async {

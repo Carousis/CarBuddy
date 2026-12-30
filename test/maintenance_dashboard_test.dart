@@ -156,6 +156,20 @@ void main() {
       find.text('No maintenance schedules for this car yet.'),
       findsOneWidget,
     );
+    await tester.tap(find.text('Add schedule'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Custom schedule'));
+    await tester.pumpAndSettle();
+    expect(find.text('Configure schedule'), findsOneWidget);
+    expect(find.text('Last maintenance'), findsNothing);
+    await tester.enterText(find.byType(TextField).at(0), 'Custom check');
+    await tester.enterText(find.byType(TextField).at(1), '500');
+    await tester.pumpAndSettle();
+    expect(find.text('Not scheduled — no recorded completion yet.'), findsOneWidget);
+    await tester.ensureVisible(find.text('Save schedule'));
+    await tester.tap(find.text('Save schedule'));
+    await tester.pumpAndSettle();
+    expect(find.text('Custom check'), findsOneWidget);
     await tester.tap(find.text('Garage'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Suzuki Aerio'));

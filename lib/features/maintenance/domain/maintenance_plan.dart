@@ -45,6 +45,14 @@ class MaintenancePlan {
   }
 }
 
+class ScheduleTemplate {
+  const ScheduleTemplate(this.id, this.plan, {required this.added});
+
+  final String id;
+  final MaintenancePlan plan;
+  final bool added;
+}
+
 class MaintenanceDue {
   const MaintenanceDue({
     required this.status,

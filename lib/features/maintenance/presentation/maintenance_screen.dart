@@ -7,6 +7,7 @@ import '../../garage/domain/garage_models.dart';
 import '../../garage/presentation/garage_widgets.dart';
 import '../application/maintenance_providers.dart';
 import '../domain/maintenance_dashboard.dart';
+import 'add_schedule_screen.dart';
 
 class MaintenanceScreen extends ConsumerStatefulWidget {
   const MaintenanceScreen({super.key});
@@ -97,6 +98,20 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen>
                   : '${dashboard.currentKm} km',
             ),
           ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: () async {
+            final saved = await Navigator.push<bool>(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AddScheduleScreen(car: car, currentKm: dashboard.currentKm),
+              ),
+            );
+            if (mounted && saved == true) setState(() => _filter = DashboardFilter.all);
+          },
+          icon: const Icon(Icons.add),
+          label: const Text('Add schedule'),
         ),
         const SizedBox(height: 12),
         Row(

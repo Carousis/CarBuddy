@@ -74,6 +74,32 @@ void main() {
     });
     tearDown(() => db.close());
 
+    test('template identity is per car and copies values independently', () async {
+      final template = (await repo.scheduleTemplates(a)).first;
+      const copied = MaintenancePlan(name: 'My task', intervalKm: 4000);
+      final id = await repo.saveSchedule(a, copied, templateId: template.id);
+      final due = await repo.due(a, id);
+      expect(due.status, MaintenanceStatus.notScheduled);
+      expect(due.dueKm, isNull);
+      expect((await repo.schedules(a)).single.templateId, template.id);
+      expect((await repo.scheduleTemplates(a)).first.added, isTrue);
+      expect((await repo.scheduleTemplates(b)).first.added, isFalse);
+      await expectLater(repo.saveSchedule(a, copied, templateId: template.id), throwsStateError);
+      await repo.saveSchedule(a, const MaintenancePlan(name: 'Disabled', intervalKm: 4000, enabled: false), id: id);
+      await expectLater(repo.saveSchedule(a, copied, templateId: template.id), throwsStateError);
+      await repo.saveSchedule(b, copied, templateId: template.id);
+      await repo.saveSchedule(a, copied);
+      await repo.saveSchedule(a, copied);
+      expect((await repo.schedules(a)).where((row) => row.templateId == null), hasLength(2));
+      await repo.saveTemplate(const MaintenancePlan(name: 'Changed template', intervalKm: 9000), id: template.id);
+      expect((await repo.schedules(b)).single.intervalKm, 4000);
+      await expectLater(repo.saveSchedule(a, copied, templateId: 'missing'), throwsStateError);
+      await expectLater(
+        db.customStatement("INSERT INTO maintenance_schedules (id, vehicle_id, template_id, name, interval_km, created_at, updated_at) VALUES ('duplicate', '$a', '${template.id}', 'Duplicate', 4000, 100, 100)"),
+        throwsException,
+      );
+    });
+
     test(
       'explicit car ownership, current mileage and archived protection',
       () async {

@@ -26,6 +26,7 @@ class MaintenanceTemplates extends Table {
 }
 
 @TableIndex(name: 'maintenance_vehicle', columns: {#vehicleId})
+@TableIndex(name: 'maintenance_vehicle_template', columns: {#vehicleId, #templateId}, unique: true)
 class MaintenanceSchedules extends Table {
   TextColumn get id => text()();
   TextColumn get vehicleId => text().references(Vehicles, #id)();
@@ -40,6 +41,7 @@ class MaintenanceSchedules extends Table {
   BoolColumn get enabled => boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
+  TextColumn get templateId => text().nullable().references(MaintenanceTemplates, #id)();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
