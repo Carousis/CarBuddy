@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="CarBuddy Kotlin Test" android:allowBackup="false"
+    <application android:label="CarBuddy Kotlin Test" android:allowBackup="false" android:enableOnBackInvokedCallback="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name="com.carousis.carbuddy.prototype.MainActivity" android:exported="true">
             <intent-filter>

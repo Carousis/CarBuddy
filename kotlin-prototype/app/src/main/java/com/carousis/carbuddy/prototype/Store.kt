@@ -40,7 +40,7 @@ internal class Store(context: Context) : AutoCloseable {
 
     private fun setActive(id: String?) {
         db.execSQL("INSERT OR IGNORE INTO app_settings (id, updated_at) VALUES (?, ?)",
-            arrayOf(settingsId, now()))
+            arrayOf<Any>(settingsId, now()))
         val values = ContentValues().apply { put("active_vehicle_id", id); put("updated_at", now()) }
         check(db.update("app_settings", values, "id=?", arrayOf(settingsId)) == 1)
     }

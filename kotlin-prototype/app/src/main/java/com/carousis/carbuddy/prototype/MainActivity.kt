@@ -1,8 +1,11 @@
 package com.carousis.carbuddy.prototype
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.os.Build
 import android.os.Bundle
+import android.window.OnBackInvokedDispatcher
 import android.text.InputType
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
@@ -21,6 +24,11 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         render()
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
+                if (showingHistory) render() else finish()
+            }
+        }
         val root = body
         val observer = root.viewTreeObserver
         observer.addOnDrawListener(object : ViewTreeObserver.OnDrawListener {
@@ -195,8 +203,11 @@ class MainActivity : Activity() {
         parent.addView(Button(this).apply { text = label; isAllCaps = false; setOnClickListener { attempt(action) } })
     }
 
+    // API 33+ uses OnBackInvokedDispatcher above; keep the legacy path for API 24–32.
+    @SuppressLint("GestureBackNavigation")
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onBackPressed() {
-        if (showingHistory) render() else super.onBackPressed()
+        if (Build.VERSION.SDK_INT < 33 && showingHistory) render() else super.onBackPressed()
     }
 
     override fun onDestroy() { store?.close(); super.onDestroy() }
