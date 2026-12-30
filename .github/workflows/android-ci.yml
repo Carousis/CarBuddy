@@ -16,7 +16,7 @@ concurrency:
 jobs:
   # One-time toolchain bootstrap for the v4 migration; ordinary builds are read-only.
   prepare-generated:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/phase-2.1-database' && github.event.head_commit.message == 'Phase 2.3.2: add schedules (generate v4)'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/phase-2.1-database' && contains(github.event.head_commit.message, '[generate-v4]')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
