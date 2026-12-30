@@ -18,7 +18,9 @@ class MaintenanceRepository {
   )..orderBy([(row) => OrderingTerm.asc(row.name)])).get();
 
   Future<List<ScheduleTemplate>> scheduleTemplates(String vehicleId) async {
-    final used = (await schedules(vehicleId)).map((row) => row.templateId).toSet();
+    final used = (await schedules(vehicleId))
+        .map((row) => row.templateId)
+        .toSet();
     return [
       for (final template in await templates())
         ScheduleTemplate(
@@ -76,10 +78,12 @@ class MaintenanceRepository {
     if (car.archivedAt != null) throw StateError('This car is archived.');
     final previous = id == null ? null : await _schedule(vehicleId, id);
     if (previous == null && templateId != null) {
-      final template = await (db.select(db.maintenanceTemplates)
-        ..where((row) => row.id.equals(templateId))).getSingleOrNull();
+      final template = await (db.select(
+        db.maintenanceTemplates,
+      )..where((row) => row.id.equals(templateId))).getSingleOrNull();
       if (template == null) throw StateError('Template not found.');
-      if ((await schedules(vehicleId)).any((row) => row.templateId == templateId)) {
+      if ((await schedules(vehicleId))
+          .any((row) => row.templateId == templateId)) {
         throw StateError('This template has already been added to this car.');
       }
     }

@@ -165,7 +165,10 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'Custom check');
     await tester.enterText(find.byType(TextField).at(1), '500');
     await tester.pumpAndSettle();
-    expect(find.text('Not scheduled — no recorded completion yet.'), findsOneWidget);
+    expect(
+      find.text('Not scheduled — no recorded completion yet.'),
+      findsOneWidget,
+    );
     await tester.ensureVisible(find.text('Save schedule'));
     await tester.tap(find.text('Save schedule'));
     await tester.pumpAndSettle();

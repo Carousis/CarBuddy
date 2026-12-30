@@ -115,7 +115,9 @@ void main() {
       ''');
       // Restore the exact v3 table shape by removing the only v4 additions.
       await original.customStatement('DROP INDEX maintenance_vehicle_template');
-      await original.customStatement('ALTER TABLE maintenance_schedules DROP COLUMN template_id');
+      await original.customStatement(
+        'ALTER TABLE maintenance_schedules DROP COLUMN template_id',
+      );
       await original.customStatement('PRAGMA user_version = 3');
     } finally {
       await original.close();
@@ -126,10 +128,18 @@ void main() {
     expect(schedule.id, 'oil');
     expect(schedule.initialKm, 10000);
     expect(schedule.templateId, isNull);
-    expect((await db.select(db.maintenanceEvents).getSingle()).scheduleId, 'oil');
+    expect(
+      (await db.select(db.maintenanceEvents).getSingle()).scheduleId,
+      'oil',
+    );
     expect(await db.select(db.maintenanceTemplates).get(), hasLength(10));
     expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
-    expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), 4);
+    expect(
+      (await db.customSelect('PRAGMA user_version').getSingle()).read<int>(
+        'user_version',
+      ),
+      4,
+    );
   });
 
   group('v4 schema', () {

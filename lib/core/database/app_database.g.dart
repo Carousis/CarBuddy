@@ -2398,6 +2398,20 @@ class $MaintenanceSchedulesTable extends MaintenanceSchedules
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _templateIdMeta = const VerificationMeta(
+    'templateId',
+  );
+  @override
+  late final GeneratedColumn<String> templateId = GeneratedColumn<String>(
+    'template_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES maintenance_templates (id)',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2413,6 +2427,7 @@ class $MaintenanceSchedulesTable extends MaintenanceSchedules
     enabled,
     createdAt,
     updatedAt,
+    templateId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2523,6 +2538,12 @@ class $MaintenanceSchedulesTable extends MaintenanceSchedules
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('template_id')) {
+      context.handle(
+        _templateIdMeta,
+        templateId.isAcceptableOrUnknown(data['template_id']!, _templateIdMeta),
+      );
+    }
     return context;
   }
 
@@ -2584,6 +2605,10 @@ class $MaintenanceSchedulesTable extends MaintenanceSchedules
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      templateId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}template_id'],
+      ),
     );
   }
 
@@ -2608,6 +2633,7 @@ class MaintenanceSchedule extends DataClass
   final bool enabled;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final String? templateId;
   const MaintenanceSchedule({
     required this.id,
     required this.vehicleId,
@@ -2622,6 +2648,7 @@ class MaintenanceSchedule extends DataClass
     required this.enabled,
     required this.createdAt,
     required this.updatedAt,
+    this.templateId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2649,6 +2676,9 @@ class MaintenanceSchedule extends DataClass
     map['enabled'] = Variable<bool>(enabled);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || templateId != null) {
+      map['template_id'] = Variable<String>(templateId);
+    }
     return map;
   }
 
@@ -2677,6 +2707,9 @@ class MaintenanceSchedule extends DataClass
       enabled: Value(enabled),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      templateId: templateId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(templateId),
     );
   }
 
@@ -2699,6 +2732,7 @@ class MaintenanceSchedule extends DataClass
       enabled: serializer.fromJson<bool>(json['enabled']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      templateId: serializer.fromJson<String?>(json['templateId']),
     );
   }
   @override
@@ -2718,6 +2752,7 @@ class MaintenanceSchedule extends DataClass
       'enabled': serializer.toJson<bool>(enabled),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'templateId': serializer.toJson<String?>(templateId),
     };
   }
 
@@ -2735,6 +2770,7 @@ class MaintenanceSchedule extends DataClass
     bool? enabled,
     DateTime? createdAt,
     DateTime? updatedAt,
+    Value<String?> templateId = const Value.absent(),
   }) => MaintenanceSchedule(
     id: id ?? this.id,
     vehicleId: vehicleId ?? this.vehicleId,
@@ -2751,6 +2787,7 @@ class MaintenanceSchedule extends DataClass
     enabled: enabled ?? this.enabled,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    templateId: templateId.present ? templateId.value : this.templateId,
   );
   MaintenanceSchedule copyWithCompanion(MaintenanceSchedulesCompanion data) {
     return MaintenanceSchedule(
@@ -2777,6 +2814,9 @@ class MaintenanceSchedule extends DataClass
       enabled: data.enabled.present ? data.enabled.value : this.enabled,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      templateId: data.templateId.present
+          ? data.templateId.value
+          : this.templateId,
     );
   }
 
@@ -2795,7 +2835,8 @@ class MaintenanceSchedule extends DataClass
           ..write('warningDays: $warningDays, ')
           ..write('enabled: $enabled, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('templateId: $templateId')
           ..write(')'))
         .toString();
   }
@@ -2815,6 +2856,7 @@ class MaintenanceSchedule extends DataClass
     enabled,
     createdAt,
     updatedAt,
+    templateId,
   );
   @override
   bool operator ==(Object other) =>
@@ -2832,7 +2874,8 @@ class MaintenanceSchedule extends DataClass
           other.warningDays == this.warningDays &&
           other.enabled == this.enabled &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.templateId == this.templateId);
 }
 
 class MaintenanceSchedulesCompanion
@@ -2850,6 +2893,7 @@ class MaintenanceSchedulesCompanion
   final Value<bool> enabled;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<String?> templateId;
   final Value<int> rowid;
   const MaintenanceSchedulesCompanion({
     this.id = const Value.absent(),
@@ -2865,6 +2909,7 @@ class MaintenanceSchedulesCompanion
     this.enabled = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.templateId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MaintenanceSchedulesCompanion.insert({
@@ -2881,6 +2926,7 @@ class MaintenanceSchedulesCompanion
     this.enabled = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
+    this.templateId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        vehicleId = Value(vehicleId),
@@ -2901,6 +2947,7 @@ class MaintenanceSchedulesCompanion
     Expression<bool>? enabled,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<String>? templateId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2917,6 +2964,7 @@ class MaintenanceSchedulesCompanion
       if (enabled != null) 'enabled': enabled,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (templateId != null) 'template_id': templateId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2935,6 +2983,7 @@ class MaintenanceSchedulesCompanion
     Value<bool>? enabled,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<String?>? templateId,
     Value<int>? rowid,
   }) {
     return MaintenanceSchedulesCompanion(
@@ -2951,6 +3000,7 @@ class MaintenanceSchedulesCompanion
       enabled: enabled ?? this.enabled,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      templateId: templateId ?? this.templateId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2997,6 +3047,9 @@ class MaintenanceSchedulesCompanion
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (templateId.present) {
+      map['template_id'] = Variable<String>(templateId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3019,6 +3072,7 @@ class MaintenanceSchedulesCompanion
           ..write('enabled: $enabled, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('templateId: $templateId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -7749,6 +7803,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'maintenance_vehicle',
     'CREATE INDEX maintenance_vehicle ON maintenance_schedules (vehicle_id)',
   );
+  late final Index maintenanceVehicleTemplate = Index(
+    'maintenance_vehicle_template',
+    'CREATE UNIQUE INDEX maintenance_vehicle_template ON maintenance_schedules (vehicle_id, template_id)',
+  );
   late final Index serviceVehicleDate = Index(
     'service_vehicle_date',
     'CREATE INDEX service_vehicle_date ON service_records (vehicle_id, service_date)',
@@ -7802,6 +7860,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     repairIssues,
     odometerVehicleDate,
     maintenanceVehicle,
+    maintenanceVehicleTemplate,
     serviceVehicleDate,
     maintenanceEventScheduleDate,
     maintenanceEventService,
@@ -9789,6 +9848,46 @@ typedef $$MaintenanceTemplatesTableUpdateCompanionBuilder =
       Value<int> rowid,
     });
 
+final class $$MaintenanceTemplatesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $MaintenanceTemplatesTable,
+          MaintenanceTemplate
+        > {
+  $$MaintenanceTemplatesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<
+    $MaintenanceSchedulesTable,
+    List<MaintenanceSchedule>
+  >
+  _maintenanceSchedulesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.maintenanceSchedules,
+        aliasName:
+            'maintenance_templates__id__maintenance_schedules__template_id',
+      );
+
+  $$MaintenanceSchedulesTableProcessedTableManager
+  get maintenanceSchedulesRefs {
+    final manager = $$MaintenanceSchedulesTableTableManager(
+      $_db,
+      $_db.maintenanceSchedules,
+    ).filter((f) => f.templateId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _maintenanceSchedulesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
 class $$MaintenanceTemplatesTableFilterComposer
     extends Composer<_$AppDatabase, $MaintenanceTemplatesTable> {
   $$MaintenanceTemplatesTableFilterComposer({
@@ -9832,6 +9931,31 @@ class $$MaintenanceTemplatesTableFilterComposer
     column: $table.warningDays,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> maintenanceSchedulesRefs(
+    Expression<bool> Function($$MaintenanceSchedulesTableFilterComposer f) f,
+  ) {
+    final $$MaintenanceSchedulesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.maintenanceSchedules,
+      getReferencedColumn: (t) => t.templateId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MaintenanceSchedulesTableFilterComposer(
+            $db: $db,
+            $table: $db.maintenanceSchedules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$MaintenanceTemplatesTableOrderingComposer
@@ -9916,6 +10040,32 @@ class $$MaintenanceTemplatesTableAnnotationComposer
     column: $table.warningDays,
     builder: (column) => column,
   );
+
+  Expression<T> maintenanceSchedulesRefs<T extends Object>(
+    Expression<T> Function($$MaintenanceSchedulesTableAnnotationComposer a) f,
+  ) {
+    final $$MaintenanceSchedulesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.maintenanceSchedules,
+          getReferencedColumn: (t) => t.templateId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MaintenanceSchedulesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.maintenanceSchedules,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$MaintenanceTemplatesTableTableManager
@@ -9929,16 +10079,9 @@ class $$MaintenanceTemplatesTableTableManager
           $$MaintenanceTemplatesTableAnnotationComposer,
           $$MaintenanceTemplatesTableCreateCompanionBuilder,
           $$MaintenanceTemplatesTableUpdateCompanionBuilder,
-          (
-            MaintenanceTemplate,
-            BaseReferences<
-              _$AppDatabase,
-              $MaintenanceTemplatesTable,
-              MaintenanceTemplate
-            >,
-          ),
+          (MaintenanceTemplate, $$MaintenanceTemplatesTableReferences),
           MaintenanceTemplate,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool maintenanceSchedulesRefs})
         > {
   $$MaintenanceTemplatesTableTableManager(
     _$AppDatabase db,
@@ -10005,15 +10148,43 @@ class $$MaintenanceTemplatesTableTableManager
                   e.readTable<$MaintenanceTemplatesTable, MaintenanceTemplate>(
                     table,
                   ),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $MaintenanceTemplatesTable,
-                    MaintenanceTemplate
-                  >(db, table, e),
+                  $$MaintenanceTemplatesTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({maintenanceSchedulesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (maintenanceSchedulesRefs) db.maintenanceSchedules,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (maintenanceSchedulesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      MaintenanceTemplate,
+                      $MaintenanceTemplatesTable,
+                      MaintenanceSchedule,
+                      $MaintenanceSchedulesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$MaintenanceTemplatesTableReferences
+                          ._maintenanceSchedulesRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$MaintenanceTemplatesTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).maintenanceSchedulesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'template_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -10028,16 +10199,9 @@ typedef $$MaintenanceTemplatesTableProcessedTableManager =
       $$MaintenanceTemplatesTableAnnotationComposer,
       $$MaintenanceTemplatesTableCreateCompanionBuilder,
       $$MaintenanceTemplatesTableUpdateCompanionBuilder,
-      (
-        MaintenanceTemplate,
-        BaseReferences<
-          _$AppDatabase,
-          $MaintenanceTemplatesTable,
-          MaintenanceTemplate
-        >,
-      ),
+      (MaintenanceTemplate, $$MaintenanceTemplatesTableReferences),
       MaintenanceTemplate,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool maintenanceSchedulesRefs})
     >;
 typedef $$MaintenanceSchedulesTableCreateCompanionBuilder =
     MaintenanceSchedulesCompanion Function({
@@ -10054,6 +10218,7 @@ typedef $$MaintenanceSchedulesTableCreateCompanionBuilder =
       Value<bool> enabled,
       required DateTime createdAt,
       required DateTime updatedAt,
+      Value<String?> templateId,
       Value<int> rowid,
     });
 typedef $$MaintenanceSchedulesTableUpdateCompanionBuilder =
@@ -10071,6 +10236,7 @@ typedef $$MaintenanceSchedulesTableUpdateCompanionBuilder =
       Value<bool> enabled,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<String?> templateId,
       Value<int> rowid,
     });
 
@@ -10098,6 +10264,25 @@ final class $$MaintenanceSchedulesTableReferences
       $_db.vehicles,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_vehicleIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $MaintenanceTemplatesTable _templateIdTable(_$AppDatabase db) =>
+      db.maintenanceTemplates.createAlias(
+        'maintenance_schedules__template_id__maintenance_templates__id',
+      );
+
+  $$MaintenanceTemplatesTableProcessedTableManager? get templateId {
+    final $_column = $_itemColumn<String>('template_id');
+    if ($_column == null) return null;
+    final manager = $$MaintenanceTemplatesTableTableManager(
+      $_db,
+      $_db.maintenanceTemplates,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_templateIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -10257,6 +10442,29 @@ class $$MaintenanceSchedulesTableFilterComposer
           }) => $$VehiclesTableFilterComposer(
             $db: $db,
             $table: $db.vehicles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MaintenanceTemplatesTableFilterComposer get templateId {
+    final $$MaintenanceTemplatesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.templateId,
+      referencedTable: $db.maintenanceTemplates,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MaintenanceTemplatesTableFilterComposer(
+            $db: $db,
+            $table: $db.maintenanceTemplates,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -10434,6 +10642,30 @@ class $$MaintenanceSchedulesTableOrderingComposer
     );
     return composer;
   }
+
+  $$MaintenanceTemplatesTableOrderingComposer get templateId {
+    final $$MaintenanceTemplatesTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.templateId,
+          referencedTable: $db.maintenanceTemplates,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MaintenanceTemplatesTableOrderingComposer(
+                $db: $db,
+                $table: $db.maintenanceTemplates,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
 }
 
 class $$MaintenanceSchedulesTableAnnotationComposer
@@ -10511,6 +10743,30 @@ class $$MaintenanceSchedulesTableAnnotationComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return composer;
+  }
+
+  $$MaintenanceTemplatesTableAnnotationComposer get templateId {
+    final $$MaintenanceTemplatesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.templateId,
+          referencedTable: $db.maintenanceTemplates,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MaintenanceTemplatesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.maintenanceTemplates,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return composer;
   }
 
@@ -10608,6 +10864,7 @@ class $$MaintenanceSchedulesTableTableManager
           MaintenanceSchedule,
           PrefetchHooks Function({
             bool vehicleId,
+            bool templateId,
             bool maintenanceEventsRefs,
             bool maintenanceAdjustmentsRefs,
             bool maintenanceSnoozesRefs,
@@ -10647,6 +10904,7 @@ class $$MaintenanceSchedulesTableTableManager
                 Value<bool> enabled = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<String?> templateId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MaintenanceSchedulesCompanion(
                 id: id,
@@ -10662,6 +10920,7 @@ class $$MaintenanceSchedulesTableTableManager
                 enabled: enabled,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                templateId: templateId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10679,6 +10938,7 @@ class $$MaintenanceSchedulesTableTableManager
                 Value<bool> enabled = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
+                Value<String?> templateId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MaintenanceSchedulesCompanion.insert(
                 id: id,
@@ -10694,6 +10954,7 @@ class $$MaintenanceSchedulesTableTableManager
                 enabled: enabled,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                templateId: templateId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -10709,6 +10970,7 @@ class $$MaintenanceSchedulesTableTableManager
           prefetchHooksCallback:
               ({
                 vehicleId = false,
+                templateId = false,
                 maintenanceEventsRefs = false,
                 maintenanceAdjustmentsRefs = false,
                 maintenanceSnoozesRefs = false,
@@ -10746,6 +11008,19 @@ class $$MaintenanceSchedulesTableTableManager
                             referencedColumn:
                                 $$MaintenanceSchedulesTableReferences
                                     ._vehicleIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (templateId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.templateId,
+                            referencedTable:
+                                $$MaintenanceSchedulesTableReferences
+                                    ._templateIdTable(db),
+                            referencedColumn:
+                                $$MaintenanceSchedulesTableReferences
+                                    ._templateIdTable(db)
                                     .id,
                           ) as T;
                         }
@@ -10836,6 +11111,7 @@ typedef $$MaintenanceSchedulesTableProcessedTableManager =
       MaintenanceSchedule,
       PrefetchHooks Function({
         bool vehicleId,
+        bool templateId,
         bool maintenanceEventsRefs,
         bool maintenanceAdjustmentsRefs,
         bool maintenanceSnoozesRefs,

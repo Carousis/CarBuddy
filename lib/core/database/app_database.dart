@@ -128,7 +128,10 @@ class AppDatabase extends _$AppDatabase {
             await migrator.createIndex(index);
           }
         } else {
-          await migrator.addColumn(maintenanceSchedules, maintenanceSchedules.templateId);
+          await migrator.addColumn(
+            maintenanceSchedules,
+            maintenanceSchedules.templateId,
+          );
         }
         await migrator.createIndex(maintenanceVehicleTemplate);
       });

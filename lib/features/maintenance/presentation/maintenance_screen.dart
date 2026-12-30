@@ -105,10 +105,12 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen>
             final saved = await Navigator.push<bool>(
               context,
               MaterialPageRoute(
-                builder: (_) => AddScheduleScreen(car: car, currentKm: dashboard.currentKm),
+                builder: (_) =>
+                    AddScheduleScreen(car: car, currentKm: dashboard.currentKm),
               ),
             );
-            if (mounted && saved == true) setState(() => _filter = DashboardFilter.all);
+            if (mounted && saved == true)
+              setState(() => _filter = DashboardFilter.all);
           },
           icon: const Icon(Icons.add),
           label: const Text('Add schedule'),
