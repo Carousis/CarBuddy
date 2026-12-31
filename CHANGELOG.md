@@ -2,6 +2,11 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.4.02 — Kotlin Phase 4.1 off-road Inclinometer (test)
+- Owner-approved replacement for the artificial horizon: native Canvas front-view roll and right-facing side-view pitch, fixed gauge ticks and level reference; animated only while changing, independent signed angles and immediate numeric readings. Portrait stacked, wide landscape side-by-side, narrow/large-font fallback stacked.
+- Existing sensor selection, calibration, reset, lifecycle and stale/unavailable states retained. No new assets, dependencies, permissions, schema, signing or package changes.
+- Host regression: `python -m unittest discover -s test/kotlin_migration -v` — 10/10 PASS; `python scripts/generate_native_schema.py` and byte comparison — PASS, unchanged v4 baseline (14 tables, 11 indexes, 10 templates). Kotlin/Robolectric, lint, signed APK/size, physical orientation, animation FPS/PSS and phone/head-unit tests NOT RUN (no Gradle, Kotlin compiler, SDK or ADB). CI not polled. Future version slots shift: backup .03, restore .04, PDF .05, regression .06; no Phase 4.2 work.
+
 ## 0.0.4.01 — Kotlin Phase 4.1 animated Inclinometer (test)
 - Owner approved animated horizon visual; .00 individual phone/CI acceptance not reported. Native Canvas ball with sky/ground, pitch ladder, roll ticks, fixed marker, numeric values, calibration retained. Positive top/right-raised angle conventions preserved.
 - Event-driven smooth motion, nominal 34 ms steps; stop when settled or paused/detached/invalid/stale. Immediate first reading/calibration/reset, neutral dial without sensor reading. Adaptive screen size; no assets/dependencies/permissions/schema or signing changes.

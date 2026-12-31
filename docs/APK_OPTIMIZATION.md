@@ -50,3 +50,5 @@ Native .06: platform NotificationManager and SharedPreferences, no new assets, n
 Native combined .08: one inexact AlarmManager alarm, short serialized reconciliation, existing SQLite snooze table and preference-only delivery metadata. No assets/native libraries/dependencies or schema change, no foreground service or polling. Existing 25 MB cap and ZIP compression 6 remain; actual size/delta pending CI.
 
 Native .09: reuse the daily alarm/receiver; native Notification groups and explicit Activity routes, no assets or runtime dependencies. Normal boot permission only; actual signed APK bytes/delta pending CI.
+
+Native 0.0.4.02: two native Canvas gauges replace the horizon; no bundled artwork, new dependencies or native libraries. 25 MB signed APK cap and level-6 artifact compression unchanged; actual APK bytes/delta not measured locally, CI not polled.

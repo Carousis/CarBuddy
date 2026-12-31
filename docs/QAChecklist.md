@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.4.01-kotlin (Phase 4.1 animated Inclinometer revision). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.4.02-kotlin (Phase 4.1 off-road dual vehicle gauges). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -38,6 +38,12 @@ Canonical QA test plan and runnable checklist for **native Kotlin / Android View
 - **PASS (host only):** 10 SQLite regression tests; v4 generated schema unchanged (14 tables, 11 indexes, 10 templates). No schema, permission, signing or dependency change.
 - **NOT RUN:** new pure Kotlin easing/wrap and Robolectric animated gauge tests, lint, signed APK/size, actual tilt direction/rendered FPS/head-unit performance. No local Android SDK, Gradle, Kotlin compiler or ADB; no CI polling. No full cases marked pass.
 - Expected artifact car_buddy_kotlin_test_0.0.4.01_universal_release.apk; install in place over .00 or .06. Still Phase 4.1; backup now .02.
+
+## QA run — 2027-01-01, .02 off-road Inclinometer
+- Baseline `f86c636ca89b373e748ef440640fdda4e6b3f0f1`. Owner approved dual gauges after rejecting .01 visual design; no independent .01 CI/device results.
+- **PASS (host only):** Host regression: `python -m unittest discover -s test/kotlin_migration -v` — 10/10 PASS; `python scripts/generate_native_schema.py` and byte comparison — PASS, unchanged v4 baseline (14 tables, 11 indexes, 10 templates).
+- **NOT RUN:** Kotlin/Robolectric tests (gauge easing, sign, two-axis lifecycle and portrait/landscape layout), lint, signed APK/size, actual tilt direction/FPS/PSS and device checks. SDK/Gradle/Kotlin compiler/ADB unavailable; no CI polling. No full cases marked pass.
+- Expected APK: car_buddy_kotlin_test_0.0.4.02_universal_release.apk. Install in place, verify CLN-001–007 plus applicable prior regression. Backup remains gated, now .03.
 
 ## How to run and report
 
@@ -227,8 +233,8 @@ Do not retroactively mark all cases PASS on the basis of general approval. This 
 - [ ] **CLN-004 (A/D/S)** No listener on Home; while resumed only, Back or background unregisters and cancels stale callback, resume starts fresh readings. Reopening resets calibration. No service or background polling.
 - [ ] **CLN-005 (A/D/S)** Quick Tools available with or without active car; verify light/dark, large fonts and landscape on phone/head unit where supported. In-place .06→.00 preserves existing data, settings and prior regression; APK size/signing and no new permissions/dependencies checked.
 
-- [ ] **CLN-006 (A/D/S)** With valid samples, pitch translates horizon downward for positive top-raised, roll slopes horizon downward to right for positive right-raised; check negative/combined tilt, fixed reference and numeric values. Smooth movement settles exactly, angular wrap does not sweep through false zero; visual pitch capped at ±90° but numeric unchanged. Calibrate/reset snap immediately; verify actual direction while stationary, portrait/landscape/large fonts.
-- [ ] **CLN-007 (A/D/S)** No sample, invalid/stale reading or background/Back: neutral dial “No reading”, no fake horizon, pending frame cancelled. Motion updates nominal 34 ms apart (~29 FPS), stop at target; no continuous animation or listener on Home. Measure actual rendering FPS/PSS on target phone/head unit; confirm no regression .00/.06→.01.
+- [ ] **CLN-006 (A/D/S)** Valid sample: front-view Roll and right-facing side-view Pitch, fixed gauge markings and level line. Positive roll raises screen-right edge, positive pitch raises nose; negative reverses; combined tilt rotates both independently. Check known angles, numeric values independent of visual easing, stationary level/calibrate/reset snap, pitch wrap does not sweep through false zero. No safety threshold.
+- [ ] **CLN-007 (A/D/S)** Portrait stacked, wide landscape side-by-side, small width/large font stacked; both values readable, calibrate/reset/Back reachable by scrolling. No sample, invalid/stale, pause/Back: both gauges show “No reading”, no fake car/value, cancel animation. Each moving gauge steps nominally every 34 ms and stops when settled; no background listener. Measure rendered FPS/PSS on phone/head unit and confirm in-place .01→.02 preserves data and prior features.
 
 ## 11. Future features — NOT RUN / NOT IMPLEMENTED (planning only)
 

@@ -77,38 +77,38 @@ class InclinometerScreenTest {
         try {
             assertTrue(shadow.hasListener(activity, gravity))
             assertFalse(shadow.hasListener(activity, accelerometer))
-            val horizon = views(activity.window.decorView).filterIsInstance<HorizonView>().single()
-            assertNull(horizon.displayed)
-            assertFalse(horizon.framePending)
+            val gauges = views(activity.window.decorView).filterIsInstance<VehicleGaugeView>().toList()
+            assertEquals(listOf(GaugeAxis.ROLL, GaugeAxis.PITCH), gauges.map { it.axis })
+            assertTrue(gauges.all { it.displayed == null })
+            assertTrue(gauges.none { it.framePending })
             assertFalse(button(activity.window.decorView, "Zero calibration").isEnabled)
             val event = SensorEventBuilder.newBuilder().setSensor(gravity)
                 .setValues(floatArrayOf(0f, 0f, 9.81f)).build()
             activity.onSensorChanged(event)
-            assertEquals(Tilt(0.0, 0.0), horizon.displayed)
+            assertTrue(gauges.all { it.displayed == 0.0 })
             val tilted = SensorEventBuilder.newBuilder().setSensor(gravity)
                 .setValues(floatArrayOf(2f, 3f, 9f)).build()
             activity.onSensorChanged(tilted)
-            assertTrue(horizon.framePending)
+            assertTrue(gauges.all { it.framePending })
             shadowOf(Looper.getMainLooper()).idleFor(34, TimeUnit.MILLISECONDS)
-            assertNotEquals(Tilt(0.0, 0.0), horizon.displayed)
+            assertTrue(gauges.all { it.displayed!! > 0.0 })
             assertTrue(button(activity.window.decorView, "Zero calibration").isEnabled)
             button(activity.window.decorView, "Zero calibration").performClick()
             assertTrue(button(activity.window.decorView, "Reset calibration").isEnabled)
-            assertFalse(horizon.framePending)
-            assertEquals(0.0, horizon.displayed!!.pitch, 0.001)
-            assertEquals(0.0, horizon.displayed!!.roll, 0.001)
+            assertTrue(gauges.none { it.framePending })
+            gauges.forEach { assertEquals(0.0, it.displayed!!, 0.001) }
             assertEquals(2, views(activity.window.decorView).filterIsInstance<TextView>().count { it.text == "+0.0°" })
             shadowOf(Looper.getMainLooper()).idleFor(3, TimeUnit.SECONDS)
             assertFalse(button(activity.window.decorView, "Zero calibration").isEnabled)
             assertEquals(2, views(activity.window.decorView).filterIsInstance<TextView>().count { it.text == "—" })
-            assertNull(horizon.displayed)
-            assertFalse(horizon.framePending)
+            assertTrue(gauges.all { it.displayed == null })
+            assertTrue(gauges.none { it.framePending })
             activity.onSensorChanged(event)
             activity.onSensorChanged(tilted)
-            assertTrue(horizon.framePending)
+            assertTrue(gauges.all { it.framePending })
             controller.pause()
-            assertNull(horizon.displayed)
-            assertFalse(horizon.framePending)
+            assertTrue(gauges.all { it.displayed == null })
+            assertTrue(gauges.none { it.framePending })
             assertFalse(shadow.hasListener(activity))
             controller.resume()
             assertTrue(shadow.hasListener(activity, gravity))
@@ -128,6 +128,29 @@ class InclinometerScreenTest {
             assertFalse(button(activity.window.decorView, "Zero calibration").isEnabled)
             assertTrue(views(activity.window.decorView).filterIsInstance<TextView>()
                 .any { it.text.toString().startsWith("Sensor could not be accessed") })
+        } finally { controller.pause().stop().destroy() }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h480dp-land")
+    fun landscapeGaugesAreSideBySide() {
+        checkLayout(android.widget.LinearLayout.HORIZONTAL)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-port")
+    fun portraitGaugesAreStacked() {
+        checkLayout(android.widget.LinearLayout.VERTICAL)
+    }
+
+    private fun checkLayout(expected: Int) {
+        val controller = Robolectric.buildActivity(InclinometerActivity::class.java).setup()
+        try {
+            val gauges = views(controller.get().window.decorView).filterIsInstance<VehicleGaugeView>().toList()
+            assertEquals(2, gauges.size)
+            val group = gauges.first().parent.parent as android.widget.LinearLayout
+            assertEquals(expected, group.orientation)
+            assertSame(group, gauges.last().parent.parent)
         } finally { controller.pause().stop().destroy() }
     }
 

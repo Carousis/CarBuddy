@@ -44,14 +44,21 @@ class InclinometerTest {
         assertEquals(2.0, GravityVector(0.0, 0.0, 0.0).smooth(GravityVector(10.0, 0.0, 0.0)).x, 0.001)
     }
 
-    @Test fun horizonEasesBothAxesThenSettlesExactly() {
-        val target = Tilt(25.0, -16.0)
-        val first = easeHorizon(Tilt(0.0, 0.0), target)
-        assertTrue(first.pitch > 0.0 && first.pitch < target.pitch)
-        assertTrue(first.roll < 0.0 && first.roll > target.roll)
-        var current = first
-        repeat(100) { current = easeHorizon(current, target) }
-        assertEquals(target, current)
-        assertEquals(Tilt(-179.0, 0.0), easeHorizon(Tilt(179.0, 0.0), Tilt(-179.0, 0.0)))
+    @Test fun gaugeEasesAndSettlesExactly() {
+        for (target in listOf(25.0, -16.0)) {
+            val first = easeAngle(0.0, target)
+            assertTrue(kotlin.math.abs(first) < kotlin.math.abs(target))
+            assertTrue(first * target > 0.0)
+            var current = first
+            repeat(100) { current = easeAngle(current, target) }
+            assertEquals(target, current, 0.0)
+        }
+        assertEquals(-179.0, easeAngle(179.0, -179.0), 0.0)
+    }
+
+    @Test fun raisedRightEdgeOrNoseRotatesCounterclockwise() {
+        assertEquals(-30f, vehicleRotation(30.0), 0f)
+        assertEquals(30f, vehicleRotation(-30.0), 0f)
+        assertEquals(0f, vehicleRotation(0.0), 0f)
     }
 }

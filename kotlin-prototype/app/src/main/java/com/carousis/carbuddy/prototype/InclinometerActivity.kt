@@ -36,7 +36,8 @@ class InclinometerActivity : Activity(), SensorEventListener {
     private var calibrated = false
     private var filtered: GravityVector? = null
     private var latest: GravityVector? = null
-    private lateinit var horizon: HorizonView
+    private lateinit var rollGauge: VehicleGaugeView
+    private lateinit var pitchGauge: VehicleGaugeView
     private lateinit var pitch: TextView
     private lateinit var roll: TextView
     private lateinit var status: TextView
@@ -66,23 +67,28 @@ class InclinometerActivity : Activity(), SensorEventListener {
         })
         ui.label(body, "Inclinometer", 28f, medium = true)
         val card = ui.card(body)
-        horizon = HorizonView(this)
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        card.addView(horizon, LinearLayout.LayoutParams(-1, ui.dp(if (landscape) 220 else 300)))
-        val compact = resources.configuration.screenWidthDp < 320 || resources.configuration.fontScale > 1.3f
-        val readings = LinearLayout(this).apply {
-            orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        val sideBySide = landscape && resources.configuration.screenWidthDp >= 480 &&
+            resources.configuration.fontScale <= 1.3f
+        val gauges = LinearLayout(this).apply {
+            orientation = if (sideBySide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         }
-        card.addView(readings, LinearLayout.LayoutParams(-1, -2))
-        fun reading(label: String): TextView {
+        card.addView(gauges, LinearLayout.LayoutParams(-1, -2))
+        fun reading(label: String, gauge: VehicleGaugeView): TextView {
             val group = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            readings.addView(group, if (compact) LinearLayout.LayoutParams(-1, -2)
-                else LinearLayout.LayoutParams(0, -2, 1f))
+            gauges.addView(group, if (sideBySide) LinearLayout.LayoutParams(0, -2, 1f).apply {
+                if (gauge.axis == GaugeAxis.PITCH) marginStart = ui.dp(8)
+            } else LinearLayout.LayoutParams(-1, -2).apply {
+                if (gauge.axis == GaugeAxis.PITCH) topMargin = ui.dp(12)
+            })
             ui.label(group, label, 16f, ui.muted).gravity = Gravity.CENTER
+            group.addView(gauge, LinearLayout.LayoutParams(-1, ui.dp(if (sideBySide) 180 else 200)))
             return ui.label(group, "—", 30f, medium = true).apply { gravity = Gravity.CENTER }
         }
-        pitch = reading("Pitch")
-        roll = reading("Roll")
+        rollGauge = VehicleGaugeView(this, GaugeAxis.ROLL)
+        pitchGauge = VehicleGaugeView(this, GaugeAxis.PITCH)
+        roll = reading("Roll", rollGauge)
+        pitch = reading("Pitch", pitchGauge)
         status = ui.label(body, "Waiting for sensor data…", 15f, ui.muted)
         calibration = ui.action(body, "Zero calibration", primary = true) {
             val value = latest ?: return@action
@@ -137,7 +143,8 @@ class InclinometerActivity : Activity(), SensorEventListener {
             reference = TiltReference.horizontal()
             calibrated = false
             filtered = null
-            horizon.clear()
+            rollGauge.clear()
+            pitchGauge.clear()
         }
         val sample = GravityVector(event.values[0].toDouble(), event.values[1].toDouble(), event.values[2].toDouble())
             .inScreen(rotation)
@@ -160,7 +167,8 @@ class InclinometerActivity : Activity(), SensorEventListener {
             return
         }
         latest = value
-        horizon.show(angles, snap)
+        rollGauge.show(angles.roll, snap)
+        pitchGauge.show(angles.pitch, snap)
         pitch.text = format(angles.pitch)
         roll.text = format(angles.roll)
         status.text = if (calibrated) "Calibrated • device-relative" else "Uncalibrated • device-relative"
@@ -169,7 +177,8 @@ class InclinometerActivity : Activity(), SensorEventListener {
     }
 
     private fun clearReading(message: String) {
-        horizon.clear()
+        rollGauge.clear()
+        pitchGauge.clear()
         latest = null
         filtered = null
         pitch.text = "—"

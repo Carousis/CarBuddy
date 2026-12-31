@@ -52,3 +52,5 @@ Native .02 implements Fuel CRUD/period statistics and Manual Expense CRUD/custom
 Native .05 implements unified source-based report and filtered expense statistics, per-line previously paid part references, and Home integration. Whole priced part line may link; split if partly paid. User confirms the prior purchase explicitly, no automated matching or duplicate expense. Purchase cost of vehicle excluded (operating costs only), tax now deferred to Phase 7.
 
 Native 4.1 .01 approved animated Inclinometer: circular artificial horizon driven by existing measured pitch/roll, smoothed visual only, numeric values retained, no fake display when sensor data unavailable. No rollover/safety threshold.
+
+Native 4.1 .02: owner-approved off-road gauges supersede the artificial horizon; front profile roll and side profile pitch follow the existing calibrated signed angles, fixed gauge markings, visual easing only. Sensor availability and lifecycle unchanged.

@@ -63,10 +63,10 @@ internal class TiltReference private constructor(
     }
 }
 
-/** Ease toward the latest reading, then settle exactly instead of scheduling forever. */
-internal fun easeHorizon(current: Tilt, target: Tilt): Tilt {
-    fun step(from: Double, to: Double): Double =
-        if (kotlin.math.abs(to - from) <= 0.1) to else from + (to - from) * 0.35
-    return if (kotlin.math.abs(target.pitch - current.pitch) > 180.0) target
-        else Tilt(step(current.pitch, target.pitch), step(current.roll, target.roll))
-}
+/** Ease toward the latest reading and settle exactly; do not sweep through a pitch wrap. */
+internal fun easeAngle(current: Double, target: Double): Double =
+    if (kotlin.math.abs(target - current) <= 0.1 || kotlin.math.abs(target - current) > 180.0) target
+    else current + (target - current) * 0.35
+
+/** Canvas positive rotation is clockwise; raised screen-right / nose must rotate counterclockwise. */
+internal fun vehicleRotation(angle: Double): Float = -angle.toFloat()

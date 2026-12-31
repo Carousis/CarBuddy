@@ -6,10 +6,11 @@ Owner reported 0.0.3.06 installed and safe on phone on 2027-01-01 and authorized
 |---|---|---|
 | 4.1 | 0.0.4.00 | Quick Tools and Inclinometer (authorized and implemented; acceptance pending) |
 | 4.1 revision | 0.0.4.01 | Animated artificial horizon (authorized; acceptance pending) |
-| 4.2 | 0.0.4.02 | Local backup (planned) |
-| 4.3 | 0.0.4.03 | Validated atomic restore (planned) |
-| 4.4 | 0.0.4.04 | Local PDF service book (planned) |
-| 4.5 | 0.0.4.05 | Final regression (planned) |
+| 4.1 revision | 0.0.4.02 | Off-road dual vehicle gauges (authorized; acceptance pending) |
+| 4.2 | 0.0.4.03 | Local backup (planned) |
+| 4.3 | 0.0.4.04 | Validated atomic restore (planned) |
+| 4.4 | 0.0.4.05 | Local PDF service book (planned) |
+| 4.5 | 0.0.4.06 | Final regression (planned) |
 
 ## 4.1 behavior
 - Home Quick Tools card with Inclinometer, independent of vehicle selection. Native gravity sensor preferred; fallback to accelerometer with low-pass filtering. If neither is available, visible muted action disabled, message “Required sensor not available on this device.” No subscription on Home.
@@ -28,3 +29,9 @@ Owner reported 0.0.3.06 installed and safe on phone on 2027-01-01 and authorized
 - Smooth toward latest valid sample at nominal 34 ms motion steps (target ~29 FPS, not measured). Cancel when settled, stale/invalid, paused/detached; no self-running animation outside the foreground screen. First sample and calibration/reset snap to measured reference, angular wrap avoids false movement. Neutral dial “No reading” when data unavailable. No change to SensorManager acquisition or calibration rules. Adaptive dial size; side-by-side numeric readouts except on compact/large-font screens.
 - Verified 27 local files against .00 baseline `8953ab5be2a149e6863e503e31f1d66c79d226bf`. Ten host SQLite tests pass; generated v4 schema identical. Added smoothing/settle/wrap and simulated UI animation/stale/pause/calibration tests; Kotlin/Robolectric, lint, APK, physical visual direction/FPS/performance NOT RUN (no SDK/Gradle/Kotlin compiler/ADB). No polling CI.
 - Expected artifact car_buddy_kotlin_test_0.0.4.01_universal_release.apk. Test in-place over .00 or .06, no uninstall. See CLN-001–007 and prior regression. Phase 4.2 remains gated.
+
+## 4.1 off-road revision (.02)
+- Owner rejected the .01 visual design and approved dual vehicle gauges. Baseline `f86c636ca89b373e748ef440640fdda4e6b3f0f1`. Front-view roll and right-facing side-view pitch, separate dark instrument panels, fixed ticks and level line; numeric angle remains the immediate measurement. Positive roll raises screen-right edge; positive pitch raises the nose (both counterclockwise in Canvas), negatives reverse. No safety threshold or actual vehicle orientation guarantee.
+- Independent visual easing, nominal 34 ms per moving axis; first/zero/reset snap; angular wrap snaps, idle/stale/pause/detach cancels callbacks. No car displayed without valid sample. Portrait stacked; landscape >=480dp normal font side-by-side, otherwise stacked and scrollable. Existing sensor availability, math, calibration rules, signing and DB unchanged; no assets or new dependencies.
+- Host regression: `python -m unittest discover -s test/kotlin_migration -v` — 10/10 PASS; `python scripts/generate_native_schema.py` and byte comparison — PASS, unchanged v4 baseline (14 tables, 11 indexes, 10 templates). Kotlin/Robolectric, lint, signed APK/size, physical orientation, animation FPS/PSS and phone/head-unit tests NOT RUN (no Gradle, Kotlin compiler, SDK or ADB). CI not polled.
+- Expected artifact car_buddy_kotlin_test_0.0.4.02_universal_release.apk. Install in-place over .01/.00/.06; use test data only. Run CLN-001–007 including updated CLN-006 for independent axes and CLN-007 layout/lifecycle, then prior applicable regression. Backup now .03, restore .04, PDF .05, regression .06. Do not start 4.2 without owner acceptance/approval.
