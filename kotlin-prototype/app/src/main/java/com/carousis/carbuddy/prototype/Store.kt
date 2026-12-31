@@ -11,6 +11,7 @@ internal class Store(context: Context) : AutoCloseable {
     private val helper = NativeDatabase(context.applicationContext)
     private val db = helper.writableDatabase
     val maintenance = MaintenanceRepository(db)
+    val services = ServiceRepository(db)
     private val settingsId = "00000000-0000-4000-8000-000000000001"
 
     fun cars(): List<Car> = db.rawQuery("""

@@ -44,6 +44,7 @@ class MainActivity : Activity() {
             orientation == Configuration.ORIENTATION_LANDSCAPE && screenWidthDp >= 720 && fontScale <= 1.3f
         }
     private var resumedOnce = false
+    internal val serviceScreen by lazy { ServiceScreen(this, ::render) }
     private val maintenanceScreen: MaintenanceScreen by lazy { MaintenanceScreen(this, ::render) { page = Page.GARAGE; render() } }
     private val photos by lazy { PhotoStore(applicationContext) }
     private var photoResult: ((Uri) -> Unit)? = null
@@ -281,6 +282,10 @@ class MainActivity : Activity() {
             ui.label(maintenance, "Maintenance summary unavailable.", color = ui.muted)
         }
         ui.action(maintenance, "Maintenance") { page = Page.MAINTENANCE; render() }
+
+        val service = ui.card(actions)
+        ui.label(service, "Service", 20f, medium = true)
+        serviceScreen.actions(service, db.services, active)
 
         val switch = ui.card(actions)
         ui.action(switch, "Switch car") { page = Page.GARAGE; render() }
@@ -523,10 +528,10 @@ class MainActivity : Activity() {
     private fun EditText.requiredNumber() = value()?.toLongOrNull() ?: error("Enter a valid number.")
     private fun EditText.optionalNumber() = value()?.let { it.toLongOrNull() ?: error("Enter a valid number.") }
 
-    private fun saveForm(title: String, form: LinearLayout, extraDirty: () -> Boolean = { false },
-                         onDismiss: () -> Unit = {}, action: () -> Unit): AlertDialog {
+    internal fun saveForm(title: String, form: LinearLayout, extraDirty: () -> Boolean = { false },
+                         onDismiss: () -> Unit = {}, positive: String = "Save", action: () -> Unit): AlertDialog {
         val initial = formValues(form)
-        val dialog = FormDialog(this, title, form, "Save") { formValues(form) != initial || extraDirty() }
+        val dialog = FormDialog(this, title, form, positive) { formValues(form) != initial || extraDirty() }
         activeForm = dialog
         dialog.setOnDismissListener {
             if (activeForm === dialog) activeForm = null

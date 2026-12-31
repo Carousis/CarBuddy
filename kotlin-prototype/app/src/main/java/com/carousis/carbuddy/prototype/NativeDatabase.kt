@@ -5,19 +5,25 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 internal class NativeDatabase(private val context: Context) :
-    SQLiteOpenHelper(context, "carbuddy.sqlite", null, 4) {
+    SQLiteOpenHelper(context, "carbuddy.sqlite", null, 5) {
     override fun onConfigure(db: SQLiteDatabase) {
         db.setForeignKeyConstraintsEnabled(true)
     }
 
     override fun onCreate(db: SQLiteDatabase) {
-        context.assets.open("schema-v4.sql").bufferedReader().useLines { lines ->
+        runSql(db, "schema-v4.sql")
+        runSql(db, "migration-v4-v5.sql")
+    }
+
+    private fun runSql(db: SQLiteDatabase, asset: String) {
+        context.assets.open(asset).bufferedReader().useLines { lines ->
             lines.filter { it.isNotBlank() }.forEach { db.execSQL(it) }
         }
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        error("Unsupported database upgrade: $oldVersion to $newVersion")
+        check(oldVersion == 4 && newVersion == 5) { "Unsupported database upgrade: $oldVersion to $newVersion" }
+        runSql(db, "migration-v4-v5.sql")
     }
 }
 

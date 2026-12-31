@@ -69,6 +69,7 @@ internal class MaintenanceScreen(
         val vehicle = ui.card(parent)
         ui.label(vehicle, car.details.label, 22f, medium = true)
         ui.label(vehicle, "Current odometer: ${mileage(car.km)}", 16f, ui.muted)
+        serviceScreen.actions(vehicle, store.services, car)
         val selected = detailId
         if (selected != null) {
             button(parent, "Back to schedules") { back(); refresh() }

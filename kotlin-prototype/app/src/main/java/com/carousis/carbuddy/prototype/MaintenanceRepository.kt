@@ -128,9 +128,9 @@ internal class MaintenanceRepository(
             val detach = ContentValues().apply { putNull("odometer_reading_id") }
             check(db.update("maintenance_events", detach, "id=?", arrayOf(id)) == 1)
             check(db.update("service_records", detach, "id=?", arrayOf(serviceId)) == 1)
-            removeUnusedServiceReading(carId, previous.readingId)
+            db.removeUnusedServiceReading(carId, previous.readingId)
         }
-        val readingId = if (unchangedReading) previous!!.readingId else serviceReading(carId, date, actualKm, timestamp)
+        val readingId = if (unchangedReading) previous!!.readingId else db.serviceReading(carId, date, actualKm, timestamp, currentDate())
         val service = ContentValues().apply {
             put("service_date", date); put("odometer_reading_id", readingId)
             put("notes", notes?.trim()?.ifEmpty { null }); put("updated_at", timestamp)
@@ -160,32 +160,8 @@ internal class MaintenanceRepository(
             ?: error("This completion cannot be removed.")
         // Foreign key cascade removes only the one linked maintenance event.
         check(db.delete("service_records", "id=? AND vehicle_id=?", arrayOf(previous.serviceId!!, carId)) == 1)
-        removeUnusedServiceReading(carId, previous.readingId)
+        db.removeUnusedServiceReading(carId, previous.readingId)
         if (history.firstOrNull()?.basis != completionHistory(carId, scheduleId).firstOrNull()?.basis) clearCycle(scheduleId)
-    }
-
-    private fun serviceReading(carId: String, date: String, km: Long, timestamp: Long): String {
-        val readings = db.vehicleReadings(carId)
-        readings.firstOrNull { it.date == date && it.km == km }?.let { return it.id }
-        val reading = Reading(UUID.randomUUID().toString(), date, km,
-            (readings.maxOfOrNull { it.sequence } ?: 0) + 1, "service")
-        validateChronology(readings, reading, currentDate())
-        db.insertOrThrow("odometer_readings", null, ContentValues().apply {
-            put("id", reading.id); put("vehicle_id", carId); put("reading_date", date)
-            put("reading_km", km); put("sequence", reading.sequence); put("source", reading.source)
-            put("created_at", timestamp); put("updated_at", timestamp)
-        })
-        return reading.id
-    }
-
-    private fun removeUnusedServiceReading(carId: String, readingId: String?) {
-        if (readingId == null) return
-        db.delete("odometer_readings", """
-            id=? AND vehicle_id=? AND source='service'
-            AND NOT EXISTS (SELECT 1 FROM service_records WHERE odometer_reading_id=odometer_readings.id)
-            AND NOT EXISTS (SELECT 1 FROM maintenance_events WHERE odometer_reading_id=odometer_readings.id)
-            AND (SELECT count(*) FROM odometer_readings WHERE vehicle_id=?) > 1
-        """.trimIndent(), arrayOf(readingId, carId, carId))
     }
 
     fun due(carId: String, scheduleId: String) = scheduleDetail(carId, scheduleId).entry.due

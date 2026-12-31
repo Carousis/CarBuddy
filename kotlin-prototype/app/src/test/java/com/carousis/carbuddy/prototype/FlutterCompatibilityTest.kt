@@ -92,6 +92,7 @@ class FlutterCompatibilityTest {
             assertTrue(detail.entry.due.missingKm)
         }
         SQLiteDatabase.openDatabase(target.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            assertEquals(5, db.version)
             db.rawQuery("PRAGMA integrity_check", null).use { assertTrue(it.moveToFirst()); assertEquals("ok", it.getString(0)) }
             db.rawQuery("PRAGMA foreign_key_check", null).use { assertEquals(0, it.count) }
             db.rawQuery("SELECT count(*) FROM maintenance_events", null).use { assertTrue(it.moveToFirst()); assertEquals(1, it.getInt(0)) }

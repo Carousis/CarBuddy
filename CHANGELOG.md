@@ -2,6 +2,12 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.2.02 — Service Record foundation (Phase 2.5.1)
+
+- Owner accepted .01 and authorized .02. Record/edit standalone services with date, mandatory actual odometer, optional workshop and notes, and one flexible item list (Part/Labor/Combined, quantity and optional IDR unit price). Show known subtotal and incomplete total when a price is missing or no items exist; explicit zero remains valid.
+- Home and Maintenance entry points, basic record picker, atomic saves and corrections with shared/manual odometer preservation. Linked Quick Complete remains unchanged; maintenance selection/recommendations and full history/polish are deferred to .03/.04.
+- Native schema v5 migrates v4 service items to nullable unit price; signing, app ID and runtime dependencies unchanged. Host SQLite migration and snapshot tests passed (4); Android unit tests/lint/build and phone acceptance pending. No CI polling.
+
 ## 0.0.2.01 — Quick Complete requires odometer
 
 - Owner installed .00 and requested that a blank odometer block Quick Complete. Mandatory actual mileage for completion/correction, inline error and repository validation. Last reading remains only a reference; existing unknown history retained. No schema, runtime dependency, signing or package changes.

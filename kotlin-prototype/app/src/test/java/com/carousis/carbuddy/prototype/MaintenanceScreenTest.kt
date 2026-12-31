@@ -377,6 +377,47 @@ class MaintenanceScreenTest {
         }
     }
 
+    @Test fun recordServiceFromHomeRequiresMileageAndKeepsUnknownCost() {
+        val context: Context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("carbuddy.sqlite")
+        try {
+            val carId = Store(context).use { store ->
+                store.addCar(VehicleDetails("A", "One", 2004), 185000, today())
+                store.activeId()!!
+            }
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                val root = controller.get().window.decorView
+                click(root, "Record Service")
+                val form = latestDialog()
+                val formRoot = form.window!!.decorView
+                val header = views(formRoot).filterIsInstance<EditText>().toList()
+                assertEquals("", header[1].text.toString())
+                click(formRoot, "Save Service")
+                assertTrue(form.isShowing)
+                assertEquals("Enter the actual odometer reading.", header[1].error.toString())
+                header[1].setText("185100")
+                click(formRoot, "Add item")
+                val fields = views(formRoot).filterIsInstance<EditText>().toList()
+                fields[4].setText("Combined service")
+                assertEquals("1", fields[5].text.toString())
+                assertEquals("", fields[6].text.toString())
+                click(formRoot, "Save Service")
+                Store(context).use {
+                    val record = it.services.records(carId).single()
+                    assertEquals(185100L, record.km!!)
+                    assertNull(record.items.single().unitPrice)
+                }
+                click(root, "Maintenance")
+                assertTrue(hasText(root, "Record Service"))
+            } finally {
+                controller.pause().stop().destroy()
+            }
+        } finally {
+            context.deleteDatabase("carbuddy.sqlite")
+        }
+    }
+
     private fun latestDialog(): AlertDialog = ShadowAlertDialog.getLatestAlertDialog()
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 

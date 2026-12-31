@@ -14,7 +14,7 @@ This is a logical schema, not executable SQL. Introduce tables/migrations only w
 | maintenance_events | schedule_id, service_record_id?, completed_date, odometer_reading_id?, notes |
 | maintenance_adjustments | schedule_id, cycle reference (baseline event or initial cycle), original due date/km, adjusted due date/km?, reason?, created_at; separate snooze-until state |
 | service_records | vehicle_id, service_date, odometer_reading_id?, workshop_id?, workshop name snapshot?, complaint?, notes? |
-| service_items | service_record_id, name snapshot, category, quantity, unit_price, brand?, part_number?, supplier?, spare_part_id?, prior_expense_id?, notes |
+| service_items | service_record_id, name snapshot, category, quantity, unit_price?, brand?, part_number?, supplier?, spare_part_id?, prior_expense_id?, notes |
 | service_attachments | service_record_id, managed relative path, type, metadata |
 | repair_issues | vehicle_id, title, description, identified_date, priority, status, estimated_cost?, target_date?, resolved_date?, service_record_id? |
 | spare_parts | name, OEM/part_number?, brand?, alternatives?, last_price?, supplier?, notes? |
@@ -69,3 +69,6 @@ Database CHECKs enforce positive intervals/quantity, nonnegative money and milea
 Micro update 0.0.1.05: schedule creation populates existing `initial_date` and `initial_km` from the accepted default or manual values. These are tracking assumptions, not actual service/odometer records. Edit can change the initial basis; latest actual completion still overrides it. No migration or backfill of existing schedules.
 
 Phase 2.4 native Quick Complete uses the existing v4 tables: one service record and one linked event per selected task; actual odometer is shared between both, with exact same-date/km reuse or a validated new service-source reading. Since .01 Quick Complete and correction require actual mileage; existing unknown mileage stays NULL and the schema remains nullable for historical records. No service items are synthesized. Edit and removal are limited to simple single-task service records without invoice items, attachments, linked repairs or workshop/complaint fields. Edit detaches/relinks both references atomically and removes unused service readings only when safe; manual and shared readings are preserved. The latest completion determines the cycle, and changes to its identity/date/km clear existing overrides/snooze. No migration or backfill.
+
+
+Phase 2.5.1 native v5: migrate only service_items (retain IDs, columns, constraints, relationships and parent index); nullable unit_price distinguishes unknown from zero. Fresh installs apply the same migration to the v4 baseline. Quantity is integer thousandths; line price is rounded half-up to whole IDR, totals derived with overflow protection. No items or any unknown price means unknown full total; known subtotal remains visible. Standalone records have mandatory actual mileage; edits preserve manual/shared readings and remove only unreferenced service-source readings, atomically. Existing Quick Complete and richer linked records are not editable through the new standalone form.
