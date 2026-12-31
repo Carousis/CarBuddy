@@ -59,3 +59,5 @@ Owner reported 0.0.3.06 installed and safe on phone on 2027-01-01; general accep
 Owner approved animated Inclinometer revision (0.0.4.01) on 2027-01-01, before Phase 4.2; .00 acceptance/CI not reported. See Phase 4 scope; no backup implementation or phase advancement yet.
 
 Owner approved replacement of the artificial horizon with an off-road dual-vehicle gauge (0.0.4.02) on 2027-01-01. Still Phase 4.1; .01 visual design rejected, individual device/CI results not reported. See [Phase 4 scope](docs/PHASE_4_SCOPE.md) for verification and revised future versions. No Phase 4.2 work.
+
+Native .04 combines Phase 4.2/4.3: Settings → Backup & Restore, versioned unencrypted .carbuddy ZIP through Android document picker, current schema v8, records/photos/reminder settings. Restore validates before explicit replacement and uses a rollback journal. See [Phase 4 scope](docs/PHASE_4_SCOPE.md) and QA; acceptance pending.

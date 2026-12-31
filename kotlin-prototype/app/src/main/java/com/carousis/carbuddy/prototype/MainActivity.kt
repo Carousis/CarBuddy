@@ -53,6 +53,9 @@ class MainActivity : Activity() {
     private val photos by lazy { PhotoStore(applicationContext) }
     private var photoResult: ((Uri) -> Unit)? = null
     private var activeForm: AlertDialog? = null
+    private var backupBusy = false
+    private var backupDialog: AlertDialog? = null
+    private var pendingRestore: BackupPreview? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Use the persisted preference before inflating views. A failed DB open still gets a retry screen.
@@ -94,6 +97,7 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (backupBusy) return
         val route = ReminderRoute.from(intent) ?: return
         openReminder(route)
     }
@@ -144,6 +148,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         ReminderScheduler.request(this)
+        if (backupBusy) return
         if (resumedOnce && activeForm == null && !serviceScreen.isEditing && !fuelScreen.isEditing && !expenseScreen.isEditing && historyCarId == null) {
             if (page == Page.SETTINGS && !serviceScreen.isOpen) refreshReminderSettings()
             else if (serviceScreen.isOpen || fuelScreen.isOpen || expenseScreen.isOpen || reportScreen.isOpen || page == Page.EXPENSES || page == Page.HOME ||
@@ -174,6 +179,7 @@ class MainActivity : Activity() {
     // pending document-picker callback alive. Other changes retain normal recreation.
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        if (backupBusy) return
         val previousHistory = historyCarId
         render()
         restoreHistory(previousHistory)
@@ -203,6 +209,7 @@ class MainActivity : Activity() {
     }
 
     private fun render() {
+        if (backupBusy) return
         if (serviceScreen.isEditing || fuelScreen.isEditing || expenseScreen.isEditing) return
         historyCarId = null
         body = column()
@@ -514,10 +521,90 @@ class MainActivity : Activity() {
             }.setNegativeButton("Cancel", null).show()
         }
         reminderSettings.render(body)
+        val backup = ui.card(body)
+        ui.label(backup, "Backup & Restore", 20f, medium = true)
+        ui.label(backup, "Save all vehicles, records, photos and app settings. Choose a local folder. Backup files are not encrypted; keep them private.", 14f, ui.muted)
+        ui.action(backup, "Create backup", primary = true) { openBackupPicker(false) }
+        ui.action(backup, "Restore backup") { openBackupPicker(true) }
         val system = ui.card(body)
         ui.label(system, "System", 20f, medium = true)
         ui.label(system, "Offline by design", 14f, ui.muted)
         ui.action(system, "Device diagnostics") { attempt { DeviceDiagnostics.show(this, "Android first draw callback") } }
+    }
+
+    private fun openBackupPicker(restore: Boolean) = attempt {
+        if (backupBusy) return@attempt
+        val intent = Intent(if (restore) Intent.ACTION_OPEN_DOCUMENT else Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = if (restore) "*/*" else "application/octet-stream"
+            if (!restore) putExtra(Intent.EXTRA_TITLE, "CarBuddy-${today()}.carbuddy")
+        }
+        startActivityForResult(intent, if (restore) RESTORE_REQUEST else BACKUP_REQUEST)
+    }
+
+    // A modal worker prevents writes while taking a closed SQLite snapshot or replacing it.
+    private fun <T> backupJob(title: String, closeStore: Boolean, work: () -> T, onCloseFailure: () -> Unit = {}, done: (T) -> Unit) {
+        backupBusy = true
+        backupDialog = AlertDialog.Builder(this).setTitle(title)
+            .setMessage("Please wait. Keep CarBuddy open.").setCancelable(false).show()
+        try {
+            if (closeStore) {
+                store?.close()
+                store = null
+            }
+        } catch (e: Exception) {
+            backupDialog?.dismiss()
+            backupDialog = null
+            backupBusy = false
+            onCloseFailure()
+            Toast.makeText(this, e.message ?: "Could not close database.", Toast.LENGTH_LONG).show()
+            return
+        }
+        Thread {
+            val result = runCatching(work)
+            runOnUiThread {
+                if (isDestroyed || isFinishing) {
+                    (result.getOrNull() as? BackupPreview)?.close()
+                    return@runOnUiThread
+                }
+                backupDialog?.dismiss()
+                backupDialog = null
+                backupBusy = false
+                result.fold(onSuccess = done, onFailure = {
+                    render()
+                    AlertDialog.Builder(this).setTitle("Backup / restore failed")
+                        .setMessage(it.message ?: "Could not complete the operation.").setPositiveButton("OK", null).show()
+                })
+            }
+        }.start()
+    }
+
+    private fun confirmRestore(preview: BackupPreview) {
+        pendingRestore = preview
+        backupBusy = true
+        fun discard() {
+            pendingRestore?.close()
+            pendingRestore = null
+            backupBusy = false
+            backupDialog = null
+            render()
+        }
+        backupDialog = AlertDialog.Builder(this).setTitle("Replace all CarBuddy data?")
+            .setMessage("Backup: ${preview.createdAt}\nVehicles: ${preview.vehicles}\nVehicle photos: ${preview.photos.size}\n\nAll current records, photos and settings will be replaced. This cannot be undone without another backup.")
+            .setNegativeButton("Cancel") { _, _ -> discard() }
+            .setOnCancelListener { discard() }
+            .setPositiveButton("Replace all data") { _, _ ->
+                pendingRestore = null
+                backupJob("Restoring backup", true, {
+                    preview.use { BackupRestore.restore(applicationContext, it) }
+                }, onCloseFailure = { preview.close() }) {
+                    ReminderScheduler.request(applicationContext)
+                    Toast.makeText(this, "Backup restored.", Toast.LENGTH_LONG).show()
+                    // Reload theme, repositories and all view state from restored data.
+                    page = Page.SETTINGS
+                    recreate()
+                }
+            }.show()
     }
 
     private fun history(db: Store, previous: Car) {
@@ -631,6 +718,18 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if ((requestCode == BACKUP_REQUEST || requestCode == RESTORE_REQUEST) && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            if (requestCode == BACKUP_REQUEST) {
+                backupJob("Creating backup", true, { BackupRestore.export(applicationContext, uri) }) {
+                    render()
+                    Toast.makeText(this, "Backup saved.", Toast.LENGTH_LONG).show()
+                }
+            } else {
+                backupJob("Validating backup", false, { BackupRestore.preview(applicationContext, uri) }, done = ::confirmRestore)
+            }
+            return
+        }
         if (requestCode == PHOTO_REQUEST) {
             val callback = photoResult
             photoResult = null
@@ -726,6 +825,7 @@ class MainActivity : Activity() {
     }
 
     private fun goBack(): Boolean {
+        if (backupBusy) return true
         if (expenseScreen.backEditor()) return true
         if (fuelScreen.backEditor()) return true
         if (serviceScreen.backEditor()) return true
@@ -747,6 +847,9 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        backupDialog?.dismiss()
+        pendingRestore?.close()
+        pendingRestore = null
         activeForm?.dismiss()
         serviceScreen.dismissEditor()
         fuelScreen.dismissEditor()
@@ -757,5 +860,9 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    private companion object { const val PHOTO_REQUEST = 100 }
+    private companion object {
+        const val PHOTO_REQUEST = 100
+        const val BACKUP_REQUEST = 102
+        const val RESTORE_REQUEST = 103
+    }
 }

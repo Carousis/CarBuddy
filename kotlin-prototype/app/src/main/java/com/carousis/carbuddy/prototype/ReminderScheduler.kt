@@ -27,7 +27,8 @@ internal object ReminderScheduler {
         }
     }
 
-    internal fun reconcile(context: Context, now: Calendar = Calendar.getInstance()) {
+    internal fun reconcile(context: Context, now: Calendar = Calendar.getInstance()) = synchronized(BackupRestore.lock) {
+        BackupRestore.recover(context)
         val settings = ReminderPreferences(context).load()
         val notifications = ReminderNotifications(context)
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -39,7 +40,7 @@ internal object ReminderScheduler {
             notifications.cancelAutomatic()
             notifications.cancelTest()
             delivery.edit().clear().apply()
-            return
+            return@synchronized
         }
 
         // Install the next check first, so a read/post failure is retried later.

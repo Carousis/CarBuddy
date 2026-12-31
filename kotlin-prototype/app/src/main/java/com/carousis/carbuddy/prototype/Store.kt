@@ -9,7 +9,13 @@ import java.util.UUID
 internal data class Car(val id: String, val details: VehicleDetails, val km: Long?, val archived: Boolean)
 internal class Store(context: Context, private val onChanged: () -> Unit = {}) : AutoCloseable {
     private val helper = NativeDatabase(context.applicationContext)
-    private val db = helper.writableDatabase
+    private val db = synchronized(BackupRestore.lock) {
+        BackupRestore.recover(context.applicationContext)
+        try {
+            helper.writableDatabase.also { BackupRestore.storeOpened() }
+        } catch (e: Exception) { helper.close(); throw e }
+    }
+    private var closed = false
     val maintenance = MaintenanceRepository(db, onChanged = onChanged)
     val fuel = FuelRepository(db, onChanged = onChanged)
     val expenses = ExpenseRepository(db)
@@ -163,7 +169,15 @@ internal class Store(context: Context, private val onChanged: () -> Unit = {}) :
             arrayOf(id, id, id)).use { require(!it.moveToFirst()) { "This reading is linked to service or fuel history." } }
     }
 
-    override fun close() = helper.close()
+    override fun close() {
+        synchronized(BackupRestore.lock) {
+            if (!closed) {
+                helper.close()
+                closed = true
+                BackupRestore.storeClosed()
+            }
+        }
+    }
 
     private fun Cursor.longOrNull(index: Int) = if (isNull(index)) null else getLong(index)
 }

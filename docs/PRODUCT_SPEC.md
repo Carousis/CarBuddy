@@ -54,3 +54,5 @@ Native .05 implements unified source-based report and filtered expense statistic
 Native 4.1 .01 approved animated Inclinometer: circular artificial horizon driven by existing measured pitch/roll, smoothed visual only, numeric values retained, no fake display when sensor data unavailable. No rollover/safety threshold.
 
 Native 4.1 .02: owner-approved off-road gauges supersede the artificial horizon; front profile roll and side profile pitch follow the existing calibrated signed angles, fixed gauge markings, visual easing only. Sensor availability and lifecycle unchanged.
+
+Native .04 backup/restore: Settings, explicit Android document picker, unencrypted .carbuddy archive containing native v8 SQLite records, app settings, all referenced vehicle photos and global reminder settings. No receipt attachments (not implemented), OS permissions or notification delivery state. Validate and preview, explicit Replace all data, no merge or cloud sync. Earlier/later format/schema rejected. No real-data use until acceptance.

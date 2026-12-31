@@ -34,11 +34,9 @@ internal class ReminderPreferences(context: Context) {
         odometerDays = prefs.getInt("odometer_days", 14)
     )
 
-    fun save(value: ReminderSettings) {
-        require(value.upcomingDays in DAY_OPTIONS && value.upcomingKm in KM_OPTIONS)
-        require(value.overdueRepeatDays in REPEAT_OPTIONS && value.odometerDays in ODOMETER_OPTIONS)
-        require(value.hour in 0..23 && value.minute in 0..59)
-        prefs.edit()
+    fun save(value: ReminderSettings, sync: Boolean = false) {
+        validateReminderSettings(value)
+        val edit = prefs.edit()
             .putBoolean("enabled", value.enabled)
             .putBoolean("upcoming", value.upcoming)
             .putBoolean("due", value.due)
@@ -50,7 +48,7 @@ internal class ReminderPreferences(context: Context) {
             .putInt("minute", value.minute)
             .putBoolean("odometer", value.odometer)
             .putInt("odometer_days", value.odometerDays)
-            .apply()
+        if (sync) check(edit.commit()) { "Could not save reminder settings." } else edit.apply()
     }
 
     companion object {
@@ -59,4 +57,10 @@ internal class ReminderPreferences(context: Context) {
         val REPEAT_OPTIONS = listOf(1, 3, 7, 14)
         val ODOMETER_OPTIONS = listOf(7, 14, 30)
     }
+}
+
+internal fun validateReminderSettings(value: ReminderSettings) {
+    require(value.upcomingDays in ReminderPreferences.DAY_OPTIONS && value.upcomingKm in ReminderPreferences.KM_OPTIONS)
+    require(value.overdueRepeatDays in ReminderPreferences.REPEAT_OPTIONS && value.odometerDays in ReminderPreferences.ODOMETER_OPTIONS)
+    require(value.hour in 0..23 && value.minute in 0..59)
 }

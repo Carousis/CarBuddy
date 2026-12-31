@@ -2,6 +2,11 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.4.04 — Kotlin Phase 4.2–4.3 backup and restore (test)
+- Owner accepted off-road visual and authorized combined backup/restore. Settings, Android document picker, unencrypted versioned .carbuddy ZIP, native v8 records/photos/theme/active vehicle and reminder settings; preview with explicit full replacement.
+- Strict archive validation, bounded streaming, SQLite checkpoint and recovery journal, fresh photo paths and synchronous reminder settings. Original database and photos retained until commit, pending recovery before Store opens. No new schema/dependency/permissions or signing changes. Current database must be openable; process-death and power-loss/device cases require verification.
+- Host: `python -m unittest discover -s test/kotlin_migration -v` — 10/10 PASS; `python scripts/generate_native_schema.py` + byte comparison — PASS, unchanged schema snapshot. Added BackupRestoreTest for actual Android archive round-trip with photo/reminder settings, injected failure rollback, pending-journal startup recovery, truncated/traversal archives, missing photo and unsupported schema. Android/Kotlin/Robolectric, lint, APK size, SAF and real-device interruption/power-loss cases NOT RUN locally (SDK, Gradle, Kotlin compiler and ADB missing); CI not polled. No separate .03 build; PDF .05 remains gated.
+
 ## 0.0.4.02 — Kotlin Phase 4.1 off-road Inclinometer (test)
 - Owner-approved replacement for the artificial horizon: native Canvas front-view roll and right-facing side-view pitch, fixed gauge ticks and level reference; animated only while changing, independent signed angles and immediate numeric readings. Portrait stacked, wide landscape side-by-side, narrow/large-font fallback stacked.
 - Existing sensor selection, calibration, reset, lifecycle and stale/unavailable states retained. No new assets, dependencies, permissions, schema, signing or package changes.

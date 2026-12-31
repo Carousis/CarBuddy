@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.4.02-kotlin (Phase 4.1 off-road dual vehicle gauges). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.4.04-kotlin (Phase 4.2–4.3 backup & restore). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -44,6 +44,11 @@ Canonical QA test plan and runnable checklist for **native Kotlin / Android View
 - **PASS (host only):** Host regression: `python -m unittest discover -s test/kotlin_migration -v` — 10/10 PASS; `python scripts/generate_native_schema.py` and byte comparison — PASS, unchanged v4 baseline (14 tables, 11 indexes, 10 templates).
 - **NOT RUN:** Kotlin/Robolectric tests (gauge easing, sign, two-axis lifecycle and portrait/landscape layout), lint, signed APK/size, actual tilt direction/FPS/PSS and device checks. SDK/Gradle/Kotlin compiler/ADB unavailable; no CI polling. No full cases marked pass.
 - Expected APK: car_buddy_kotlin_test_0.0.4.02_universal_release.apk. Install in place, verify CLN-001–007 plus applicable prior regression. Backup remains gated, now .03.
+
+## QA run — 2027-01-01, .04 backup and restore
+- Baseline `ea4a5ff86fbe15faed2367c2b11305e817f72f73`. Owner approved combined scope after .02 visual acceptance.
+- Host: `python -m unittest discover -s test/kotlin_migration -v` — 10/10 PASS; `python scripts/generate_native_schema.py` + byte comparison — PASS, unchanged schema snapshot. Added BackupRestoreTest for actual Android archive round-trip with photo/reminder settings, injected failure rollback, pending-journal startup recovery, truncated/traversal archives, missing photo and unsupported schema. Android/Kotlin/Robolectric, lint, APK size, SAF and real-device interruption/power-loss cases NOT RUN locally (SDK, Gradle, Kotlin compiler and ADB missing); CI not polled.
+- Expected artifact car_buddy_kotlin_test_0.0.4.04_universal_release.apk; verify in-place upgrade and restore only with disposable fixture data. No full BKP case recorded PASS yet.
 
 ## How to run and report
 
@@ -236,9 +241,18 @@ Do not retroactively mark all cases PASS on the basis of general approval. This 
 - [ ] **CLN-006 (A/D/S)** Valid sample: front-view Roll and right-facing side-view Pitch, fixed gauge markings and level line. Positive roll raises screen-right edge, positive pitch raises nose; negative reverses; combined tilt rotates both independently. Check known angles, numeric values independent of visual easing, stationary level/calibrate/reset snap, pitch wrap does not sweep through false zero. No safety threshold.
 - [ ] **CLN-007 (A/D/S)** Portrait stacked, wide landscape side-by-side, small width/large font stacked; both values readable, calibrate/reset/Back reachable by scrolling. No sample, invalid/stale, pause/Back: both gauges show “No reading”, no fake car/value, cancel animation. Each moving gauge steps nominally every 34 ms and stops when settled; no background listener. Measure rendered FPS/PSS on phone/head unit and confirm in-place .01→.02 preserves data and prior features.
 
-## 11. Future features — NOT RUN / NOT IMPLEMENTED (planning only)
+## 11. Backup & Restore — native .04
 
-Keep these planned acceptance criteria for later phases, not part of the 4.1 gate. Backup/restore, PDF, tax/workshop and OBD require separate scope approval. Repair tasks, catalog, tax, workshop bookmarks, utilities/PDF, backup/restore, production release and read-only OBD remain outside current native implementation. Historical Flutter-only or schema-only functionality is not an available native UI. New feature checklists must be added here as each is implemented.
+- [ ] **BKP-001 (A/D/S)** Malformed/truncated/non-CarBuddy archive, incorrect CRC, duplicate/path-traversal entry, missing/unexpected photo, invalid manifest/reminder values, SQLite integrity/FK/schema mismatch: reject before confirmation; compare active rows, photos and settings unchanged.
+- [ ] **BKP-002 (A/D/S)** Create backup with two vehicles (incl. archived), mileage, maintenance/snooze, services/linked expenses, fuel, manual expenses, photos, active vehicle/theme and reminder preferences. Change data, restore into same app and fresh install; compare original records/IDs/relationships, photos by bytes, settings, history and totals. Photo filenames may change. Android permission/delivery state not imported; reminders rebuilt.
+- [ ] **BKP-003 (A/D/S)** Reject unsupported format/schema, path traversal and oversized entries/archives; inject failure after replacements but before commit; old DB/photo/settings restored. Process interruption with pending journal recovers on next launch before queries/notifications. Confirm recovery retries safely if disk writes fail. Power-loss durability remains unverified.
+- [ ] **BKP-004 (D/S)** SAF create/open local destination, cancel either picker/confirmation, inaccessible provider, disk-full, missing referenced photo and write failure: no false success or change to active records. Archive unencrypted; test warning. Filename .carbuddy; manually confirm completed archive is readable.
+- [ ] **BKP-005 (D/S)** Rotate/background/reopen during progress, no concurrent data editing or duplicate restore; restore completion reloads settings/theme; old notification tags cleared/rebuilt. Large photo backup on low-RAM head unit; measure time/PSS and storage.
+- [ ] **BKP-006 (D/S)** In-place .02→.04, same app ID/signing, old data preserved until explicit restore; full prior feature regression including CLN-001–007. No schema/permission/dependency changes; verify signed APK size cap.
+
+## 12. Future features — NOT RUN / NOT IMPLEMENTED (planning only)
+
+Keep these planned acceptance criteria for later phases, not part of the 4.2–4.3 gate. PDF, tax/workshop and OBD require separate scope approval. Repair tasks, catalog, tax, workshop bookmarks, utilities/PDF, production release and read-only OBD remain outside current native implementation. Backup/restore is implemented above; acceptance pending. Historical Flutter-only or schema-only functionality is not an available native UI. New feature checklists must be added here as each is implemented.
 
 - [ ] **FUT-RPR-001** Repair issue open → monitoring → resolved with linked service, estimate not treated as expenditure.
 - [ ] **FUT-CAT-001** Own part catalog/shared categories/compatibility and snapshot service item references; edit/archive/delete with no history corruption, no duplicate cost.
@@ -261,9 +275,6 @@ Keep these planned acceptance criteria for later phases, not part of the 4.1 gat
 |---|---|---|
 | PDF-001 | Export selected car/range and full service book | Accurate profile/items/costs/dates; PDF opens with readable pages, no other car leakage |
 | PDF-002 | Share/print/cancel and optional photo/receipts | System integration works, cancellation harmless (device) |
-| BKP-001 | Corrupt/truncated backup | Rejected without changing active DB/files |
-| BKP-002 | Export/restore all vehicles, photos, settings | Data parity on fresh test install/other device; user confirmation; notifications rebuilt |
-| BKP-003 | Unsupported newer schema, path traversal, oversize, interrupted restore | Reject safely, preserve old data; no partial overwrite |
 | MIG-001 | Upgrade prior signed APK with real-like fixture | Same app/signing identity; migration succeeds, all history retained (device/integration) |
 | MIG-002 | Migration failure | Clearly reported, no destructive reset |
 | REL-001 | Airplane mode, principal end-to-end workflows | All core features operate offline; external map availability documented |
