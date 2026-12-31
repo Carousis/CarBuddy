@@ -142,3 +142,7 @@ Repository tests cover MNT-001/003/004/005/009, SVC-003/004/005/007 as applicabl
 
 ## Phase 2.5.1 native — 0.0.2.02
 See [scope and acceptance](PHASE_2_5_SCOPE.md). Upgrade .01→.02 in-place (synthetic data), inspect existing Quick Complete and mileage, create/edit standalone services from both entry points with no items, mixed Part/Labor/Combined items, quantity 1 and fractional, unknown/zero price and incomplete total. Verify blank mileage blocks saving; invalid chronology rolls back; manual/shared readings preserved; cross-vehicle and archived writes blocked; dirty form protection. Host migration tests passed; Android tests/lint/build and APK size pending CI, not polled.
+
+
+## Phase 2.5.2 native — 0.0.2.03
+Use the .03 phone checklist in [scope](PHASE_2_5_SCOPE.md). Test zero/multiple manual task selections, recommendations not checked, schedule previews, one shared odometer, independent cost rows, correction including retained event IDs and unchecking, duplicate/disabled/foreign task blocking, archived car checks, rollback after a forced event insert failure, current-cycle reconciliation and unchanged older/unrelated cycles. Quick Complete and existing data must remain intact. Host schema/snapshot tests passed; Android repository/UI tests, lint/build and phone acceptance pending CI, not polled.

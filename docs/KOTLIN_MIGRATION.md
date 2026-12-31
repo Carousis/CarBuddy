@@ -20,7 +20,8 @@ Flutter .05 source in this branch is the reference for feature parity. Owner cho
 | UI .12 | Maintenance/Settings | Accepted by owner on phone |
 | UI .13 | Adaptive landscape/lifecycle/performance review | Accepted by owner on phone; CI details not inspected |
 | Phase 2.4 | Quick Complete and simple correction | .01 accepted on phone; CI not independently inspected |
-| Phase 2.5.1 | Service Record foundation | .02 implemented; CI and phone acceptance pending |
+| Phase 2.5.1 | Service Record foundation | .02 implemented; phone acceptance not explicitly reported |
+| Phase 2.5.2 | Maintenance integration | .03 implemented; CI and phone acceptance pending |
 
 ## K1 implementation
 
@@ -172,3 +173,7 @@ Owner installed .00 on phone and requested mandatory odometer for Quick Complete
 
 ## Phase 2.5.1 — 0.0.2.02
 Owner accepted .01 and authorized standalone Service Record foundation. See [scope and verification](PHASE_2_5_SCOPE.md). Native schema v5 preserves previous v4 records, enables nullable item prices. No change in package ID, signing, runtime dependencies or permissions. CI and owner phone acceptance pending; no polling.
+
+
+## Phase 2.5.2 — 0.0.2.03
+Owner authorized maintenance integration. Implement optional manual task selection, current dashboard recommendations, preview of next regular intervals and atomic service/event correction including Quick Complete compatibility. No SQLite schema or dependency/permission/signing/application ID change. See [scope and test plan](PHASE_2_5_SCOPE.md). CI and owner phone acceptance pending; .04 gated, no polling.

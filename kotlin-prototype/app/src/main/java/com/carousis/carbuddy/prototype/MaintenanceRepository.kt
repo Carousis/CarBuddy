@@ -79,7 +79,7 @@ internal class MaintenanceRepository(
         return db.rawQuery("""
             SELECT e.id, e.completed_date, r.reading_km, e.notes, e.service_record_id, e.odometer_reading_id,
                 CASE WHEN s.id IS NOT NULL AND s.vehicle_id=? AND s.service_date=e.completed_date
-                    AND s.odometer_reading_id IS e.odometer_reading_id
+                    AND s.odometer_reading_id IS e.odometer_reading_id AND s.notes IS e.notes
                     AND (e.odometer_reading_id IS NULL OR r.id IS NOT NULL)
                     AND s.workshop_name IS NULL AND s.complaint IS NULL
                     AND NOT EXISTS (SELECT 1 FROM maintenance_events other WHERE other.service_record_id=s.id AND other.id<>e.id)
@@ -149,7 +149,7 @@ internal class MaintenanceRepository(
             check(db.update("service_records", service, "id=? AND vehicle_id=?", arrayOf(serviceId, carId)) == 1)
             check(db.update("maintenance_events", event, "id=? AND schedule_id=?", arrayOf(id, scheduleId)) == 1)
         }
-        if (history.firstOrNull()?.basis != completionHistory(carId, scheduleId).firstOrNull()?.basis) clearCycle(scheduleId)
+        clearCycleIfChanged(carId, scheduleId, history.firstOrNull()?.basis)
         id
     }
 
@@ -161,7 +161,7 @@ internal class MaintenanceRepository(
         // Foreign key cascade removes only the one linked maintenance event.
         check(db.delete("service_records", "id=? AND vehicle_id=?", arrayOf(previous.serviceId!!, carId)) == 1)
         db.removeUnusedServiceReading(carId, previous.readingId)
-        if (history.firstOrNull()?.basis != completionHistory(carId, scheduleId).firstOrNull()?.basis) clearCycle(scheduleId)
+        clearCycleIfChanged(carId, scheduleId, history.firstOrNull()?.basis)
     }
 
     fun due(carId: String, scheduleId: String) = scheduleDetail(carId, scheduleId).entry.due
@@ -218,6 +218,10 @@ internal class MaintenanceRepository(
         SELECT reading_km FROM odometer_readings WHERE vehicle_id=?
         ORDER BY reading_date DESC, sequence DESC, id DESC LIMIT 1
     """.trimIndent(), arrayOf(carId)).use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+
+    fun clearCycleIfChanged(carId: String, scheduleId: String, previous: Triple<String, String, Long?>?) {
+        if (previous != completionHistory(carId, scheduleId).firstOrNull()?.basis) clearCycle(scheduleId)
+    }
 
     private fun clearCycle(id: String) {
         db.delete("maintenance_adjustments", "schedule_id=?", arrayOf(id))

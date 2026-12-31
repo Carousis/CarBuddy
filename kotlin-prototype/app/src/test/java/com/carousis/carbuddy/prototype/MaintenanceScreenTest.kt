@@ -6,6 +6,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
@@ -383,7 +384,11 @@ class MaintenanceScreenTest {
         try {
             val carId = Store(context).use { store ->
                 store.addCar(VehicleDetails("A", "One", 2004), 185000, today())
-                store.activeId()!!
+                store.activeId()!!.also { id ->
+                    store.maintenance.saveSchedule(id, MaintenancePlan("Oil", intervalKm = 5000, initialKm = 180000))
+                    store.maintenance.saveSchedule(id, MaintenancePlan("Filter", intervalKm = 2000, initialKm = 184000, warningKm = 1000))
+                    store.maintenance.saveSchedule(id, MaintenancePlan("Other", intervalKm = 5000, initialKm = 185000))
+                }
             }
             val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
             try {
@@ -396,7 +401,16 @@ class MaintenanceScreenTest {
                 click(formRoot, "Save Service")
                 assertTrue(form.isShowing)
                 assertEquals("Enter the actual odometer reading.", header[1].error.toString())
+                val options = views(formRoot).filterIsInstance<CheckBox>().toList()
+                assertEquals(3, options.size)
+                assertTrue(options.none { it.isChecked })
+                assertEquals(2, options.count { it.text.toString().contains("Recommended") })
+                options.first { it.text.toString().startsWith("Oil") }.isChecked = true
+                options.first { it.text.toString().startsWith("Filter") }.isChecked = true
                 header[1].setText("185100")
+                assertTrue(views(formRoot).filterIsInstance<TextView>().any {
+                    it.text.toString().contains("Oil: 190100 km")
+                })
                 click(formRoot, "Add item")
                 val fields = views(formRoot).filterIsInstance<EditText>().toList()
                 fields[4].setText("Combined service")
@@ -407,9 +421,26 @@ class MaintenanceScreenTest {
                     val record = it.services.records(carId).single()
                     assertEquals(185100L, record.km!!)
                     assertNull(record.items.single().unitPrice)
+                    assertEquals(2, record.scheduleIds.size)
+                    val schedules = it.maintenance.schedules(carId)
+                    val other = schedules.single { schedule -> schedule.plan.name == "Other" }
+                    assertTrue(it.maintenance.completionHistory(carId, other.id).isEmpty())
                 }
                 click(root, "Maintenance")
                 assertTrue(hasText(root, "Record Service"))
+                click(root, "Oil · Up to date")
+                click(root, "Open Service Record")
+                val edit = latestDialog().window!!.decorView
+                val editOptions = views(edit).filterIsInstance<CheckBox>().toList()
+                assertEquals(2, editOptions.count { it.isChecked })
+                editOptions.first { it.text.toString().startsWith("Filter") }.isChecked = false
+                click(edit, "Save Service")
+                Store(context).use {
+                    val record = it.services.records(carId).single()
+                    val oil = it.maintenance.schedules(carId).single { schedule -> schedule.plan.name == "Oil" }
+                    assertEquals(setOf(oil.id), record.scheduleIds)
+                    assertNull(record.items.single().unitPrice)
+                }
             } finally {
                 controller.pause().stop().destroy()
             }

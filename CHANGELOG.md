@@ -2,6 +2,12 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.2.03 — Service Record maintenance integration (Phase 2.5.2)
+
+- Owner authorized .03; .02 phone acceptance was not explicitly recorded. Optional manual selection of multiple same-car maintenance schedules in Record Service, with Overdue/Due/Due Soon recommendations first, never automatically checked. Selected tasks show next regular intervals from actual date/km; backdated completions may leave the current cycle unchanged.
+- Save one service and its items, one shared actual odometer observation and exactly one event per selected schedule atomically. Edit selected tasks/date/km/notes, retain existing event IDs, remove only unchecked links, preserve independent/shared readings and unaffected cycles. Guard duplicate, foreign-car, disabled-new and incompatible linked records. Simple Quick Complete remains intact; richer linked records can open the service form from completion history.
+- Native SQLite v5, app ID, signing, permissions and runtime dependencies unchanged. Host schema verification and four SQLite migration/snapshot tests passed; added Android repository and UI regressions, not run locally. CI/build/APK size and phone acceptance pending; no polling. .04 not started.
+
 ## 0.0.2.02 — Service Record foundation (Phase 2.5.1)
 
 - Owner accepted .01 and authorized .02. Record/edit standalone services with date, mandatory actual odometer, optional workshop and notes, and one flexible item list (Part/Labor/Combined, quantity and optional IDR unit price). Show known subtotal and incomplete total when a price is missing or no items exist; explicit zero remains valid.

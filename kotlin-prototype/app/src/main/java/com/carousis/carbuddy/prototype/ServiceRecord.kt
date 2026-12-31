@@ -50,5 +50,8 @@ internal fun parseQuantity(text: String): Long {
 
 internal data class ServiceRecord(
     val id: String, val date: String, val km: Long?, val workshop: String?, val notes: String?,
-    val readingId: String?, val editable: Boolean, val items: List<ServiceItem>
+    val readingId: String?, val editable: Boolean, val items: List<ServiceItem>,
+    val scheduleIds: Set<String>
 )
+
+internal data class ServiceMaintenanceOption(val schedule: Schedule, val status: DashboardStatus)

@@ -72,12 +72,100 @@ class ServiceRepositoryTest {
         val maintenance = MaintenanceRepository(db, { "2024-12-31" }, { 100 })
         val schedule = maintenance.saveSchedule("a", MaintenancePlan("Oil", intervalKm = 1000))
         maintenance.saveCompletion("a", schedule, "2024-12-03", 130, null)
-        val linked = repo.records("a").single { !it.editable }
-        assertThrows(IllegalStateException::class.java) {
-            repo.save("a", "2024-12-03", 130, null, null, mixed, linked.id)
-        }
+        val linked = repo.records("a").single { schedule in it.scheduleIds }
+        assertTrue(linked.editable)
+        // Quick Complete remains linked and editable through the richer form.
+        repo.save("a", "2024-12-03", 130, null, null, mixed, linked.id)
+        assertFalse(maintenance.completionHistory("a", schedule).single().correctable)
         repo.save("a", "2024-12-04", 140, null, null, mixed, id)
         assertEquals(130L, maintenance.completionHistory("a", schedule).single().km!!)
         assertTrue(db.vehicleReadings("a").any { it.id == linked.readingId })
+    }
+
+    @Test fun multiTaskEditPreservesEventIdsAndOnlyResetsChangedCycles() {
+        val maintenance = MaintenanceRepository(db, { "2024-12-31" }, { 100 })
+        val oil = maintenance.saveSchedule("a", MaintenancePlan("Oil", intervalKm = 100, initialKm = 0))
+        val filter = maintenance.saveSchedule("a", MaintenancePlan("Filter", intervalKm = 200, initialKm = 0))
+        val other = maintenance.saveSchedule("a", MaintenancePlan("Other", intervalKm = 300, initialKm = 0))
+        assertEquals(DashboardStatus.DUE, repo.maintenanceOptions("a").first { it.schedule.id == oil }.status)
+        val id = repo.save("a", "2024-12-02", 120, "Shop", null, mixed, scheduleIds = setOf(oil, filter))
+        val saved = repo.records("a").single()
+        assertEquals(setOf(oil, filter), saved.scheduleIds)
+        val oilEvent = maintenance.completionHistory("a", oil).single()
+        val filterEvent = maintenance.completionHistory("a", filter).single()
+        assertEquals(id, oilEvent.serviceId)
+        assertEquals(saved.readingId, oilEvent.readingId)
+        assertEquals(saved.readingId, filterEvent.readingId)
+        assertEquals(220L, maintenance.due("a", oil).dueKm!!)
+        assertEquals(320L, maintenance.due("a", filter).dueKm!!)
+        assertTrue(maintenance.completionHistory("a", other).isEmpty())
+        assertEquals(300L, maintenance.due("a", other).dueKm!!)
+        assertFalse(oilEvent.correctable)
+        assertThrows(IllegalStateException::class.java) { maintenance.removeCompletion("a", oil, oilEvent.id) }
+        for (event in listOf(oil to oilEvent, filter to filterEvent)) {
+            db.execSQL("INSERT INTO maintenance_snoozes(schedule_id,baseline_event_id,snoozed_until) VALUES (?,?,1000)",
+                arrayOf(event.first, event.second.id))
+        }
+        // Price/notes-only edits do not reset the unchanged cycle.
+        repo.save("a", "2024-12-02", 120, "Shop", "Updated", mixed, id)
+        assertEquals(oilEvent.id, maintenance.completionHistory("a", oil).single().id)
+        assertEquals(2, count("maintenance_snoozes"))
+        // Move the service and replace one selected task.
+        repo.save("a", "2024-12-03", 130, "Shop", "Updated", mixed, id, setOf(oil, other))
+        assertEquals(oilEvent.id, maintenance.completionHistory("a", oil).single().id)
+        assertEquals(230L, maintenance.due("a", oil).dueKm!!)
+        assertEquals(430L, maintenance.due("a", other).dueKm!!)
+        assertEquals(200L, maintenance.due("a", filter).dueKm!!)
+        assertTrue(maintenance.completionHistory("a", filter).isEmpty())
+        assertEquals(0, count("maintenance_snoozes"))
+        assertEquals(2, db.vehicleReadings("a").size)
+        repo.save("a", "2024-12-03", 130, "Shop", null, mixed, id, emptySet())
+        assertTrue(repo.records("a").single().scheduleIds.isEmpty())
+        assertTrue(maintenance.completionHistory("a", oil).isEmpty())
+        assertEquals(1, count("service_records"))
+        assertEquals(mixed, repo.records("a").single().items)
+    }
+
+    @Test fun selectionRejectsDuplicatesDisabledForeignAndRollsBackMidWrite() {
+        val maintenance = MaintenanceRepository(db, { "2024-12-31" }, { 100 })
+        val oil = maintenance.saveSchedule("a", MaintenancePlan("Oil", intervalKm = 100))
+        val filter = maintenance.saveSchedule("a", MaintenancePlan("Filter", intervalKm = 200))
+        val foreign = maintenance.saveSchedule("b", MaintenancePlan("Foreign", intervalKm = 100))
+        val disabled = maintenance.saveSchedule("a", MaintenancePlan("Disabled", intervalKm = 100, enabled = false))
+        for (invalid in listOf(foreign, disabled)) {
+            assertThrows(IllegalStateException::class.java) {
+                repo.save("a", "2024-12-02", 120, null, null, mixed, scheduleIds = setOf(oil, invalid))
+            }
+        }
+        assertEquals(0, count("service_records"))
+        val quick = maintenance.saveCompletion("a", oil, "2024-12-02", 120, null)
+        assertThrows(IllegalArgumentException::class.java) {
+            repo.save("a", "2024-12-02", 120, null, null, mixed, scheduleIds = setOf(oil, filter))
+        }
+        assertEquals(1, count("maintenance_events"))
+        val before = repo.records("a")
+        // SQLite rejects the second task after the first write, forcing a full rollback.
+        db.execSQL("CREATE TRIGGER reject_filter BEFORE INSERT ON maintenance_events WHEN NEW.schedule_id='$filter' BEGIN SELECT RAISE(ABORT,'synthetic failure'); END")
+        assertThrows(android.database.sqlite.SQLiteException::class.java) {
+            repo.save("a", "2024-12-03", 130, null, null, mixed, scheduleIds = linkedSetOf(oil, filter))
+        }
+        assertEquals(before, repo.records("a"))
+        assertEquals(1, count("maintenance_events"))
+        assertEquals(2, db.vehicleReadings("a").size)
+        val id = before.single().id
+        assertThrows(android.database.sqlite.SQLiteException::class.java) {
+            repo.save("a", "2024-12-04", 140, "Shop", null, mixed, id, setOf(oil, filter))
+        }
+        assertEquals(before, repo.records("a"))
+        assertEquals(quick, maintenance.completionHistory("a", oil).single().id)
+        assertEquals(2, db.vehicleReadings("a").size)
+        db.execSQL("DROP TRIGGER reject_filter")
+        maintenance.setScheduleEnabled("a", oil, false)
+        repo.save("a", "2024-12-02", 120, null, "Correction", mixed, id, setOf(oil))
+        assertEquals(setOf(oil), repo.records("a").single().scheduleIds)
+    }
+
+    private fun count(table: String): Int = db.rawQuery("SELECT count(*) FROM $table", null).use {
+        it.moveToFirst(); it.getInt(0)
     }
 }

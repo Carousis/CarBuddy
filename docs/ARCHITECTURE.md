@@ -59,3 +59,5 @@ GitHub-hosted runner: checkout, pinned Flutter/SDK setup, dependency resolve, fo
 
 ## Phase 1 implementation
 Garage and odometer use one straightforward Drift repository, Riverpod providers, immutable domain models and ordinary Material forms. Selection is stored separately from the theme. Android retains bundled SQLite; the system-SQLite experiment is not merged. Photo selection uses the platform gallery; a resized, re-encoded image is stored in the app-private directory. No network or Bluetooth dependency is added for app functionality.
+
+Native Phase 2.5.2: ServiceRepository coordinates service header/items and selected maintenance events in a single SQLite transaction; MaintenanceRepository provides current recommendations and latest-basis cycle cleanup. The ServiceScreen uses native Views and existing due calculation for previews. No new framework, storage schema or runtime dependency.
