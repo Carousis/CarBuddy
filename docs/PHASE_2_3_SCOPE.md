@@ -16,7 +16,7 @@ Status from engine, earliest applicable trigger wins: Overdue, Due, Due soon, Up
 | 2.3.2 | Add schedule from editable starter template or custom form, time/mileage/both, advanced warning thresholds, validated preview without baseline input | 0.0.1.03 |
 | 2.3.3 | Schedule detail, edit name/interval/warnings, enable/disable, no hard delete | 0.0.1.04 |
 | 2.3.3 micro update | Default initial basis and manual baseline editing | 0.0.1.05 |
-| 2.4 | Quick Complete: option C, atomically create linked simple service record with selected completion; no fabricated cost or mileage | 0.0.2.00 (proposed) |
+| 2.4 | Quick Complete: option C, atomically create linked simple service record with selected completion; no fabricated cost or mileage | 0.0.2.00 (authorized; [scope](PHASE_2_4_SCOPE.md)) |
 | 2.5 | Full service invoice, cost, spare parts and repair linkage | Later |
 | 2.6 | Snooze and local notification flows | Later |
 
