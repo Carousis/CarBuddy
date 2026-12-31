@@ -392,14 +392,17 @@ class MaintenanceScreenTest {
             }
             val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
             try {
-                val root = controller.get().window.decorView
+                val activity = controller.get()
+                val root = activity.window.decorView
                 click(root, "Record Service")
-                val form = latestDialog()
-                val formRoot = form.window!!.decorView
+                assertTrue(activity.serviceScreen.isEditing)
+                assertFalse(hasText(root, "Home"))
+                assertFalse(ShadowAlertDialog.getLatestAlertDialog()?.isShowing == true)
+                val formRoot = root
                 val header = views(formRoot).filterIsInstance<EditText>().toList()
                 assertEquals("", header[1].text.toString())
                 click(formRoot, "Save Service")
-                assertTrue(form.isShowing)
+                assertTrue(activity.serviceScreen.isEditing)
                 assertEquals("Enter the actual odometer reading.", header[1].error.toString())
                 val options = views(formRoot).filterIsInstance<CheckBox>().toList()
                 assertEquals(3, options.size)
@@ -416,7 +419,22 @@ class MaintenanceScreenTest {
                 fields[4].setText("Combined service")
                 assertEquals("1", fields[5].text.toString())
                 assertEquals("", fields[6].text.toString())
+                // Layout-only reconfiguration retains the same in-memory editor.
+                activity.onConfigurationChanged(activity.resources.configuration)
+                idle()
+                assertEquals("185100", header[1].text.toString())
+                assertEquals("Combined service", fields[4].text.toString())
+                assertEquals(2, options.count { it.isChecked })
+                click(formRoot, "Cancel")
+                val discard = latestDialog()
+                assertTrue(hasText(discard.window!!.decorView, "Discard changes?"))
+                discard.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+                idle()
+                assertTrue(activity.serviceScreen.isEditing)
+                assertEquals("Combined service", fields[4].text.toString())
                 click(formRoot, "Save Service")
+                assertFalse(activity.serviceScreen.isEditing)
+                assertTrue(hasText(root, "Home"))
                 Store(context).use {
                     val record = it.services.records(carId).single()
                     assertEquals(185100L, record.km!!)
@@ -436,11 +454,24 @@ class MaintenanceScreenTest {
                 assertTrue(hasText(root, "Filter"))
                 assertTrue(views(root).none { it is EditText })
                 click(root, "Edit Service")
-                val edit = latestDialog().window!!.decorView
-                val editOptions = views(edit).filterIsInstance<CheckBox>().toList()
+                assertTrue(activity.serviceScreen.isEditing)
+                val editOptions = views(root).filterIsInstance<CheckBox>().toList()
                 assertEquals(2, editOptions.count { it.isChecked })
                 editOptions.first { it.text.toString().startsWith("Filter") }.isChecked = false
-                click(edit, "Save Service")
+                // Android Back uses the same dirty guard as Cancel.
+                activity.onBackPressed()
+                idle()
+                val confirmDiscard = latestDialog()
+                assertTrue(hasText(confirmDiscard.window!!.decorView, "Discard changes?"))
+                confirmDiscard.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                idle()
+                assertFalse(activity.serviceScreen.isEditing)
+                assertTrue(hasText(root, "Filter"))
+                click(root, "Edit Service")
+                views(root).filterIsInstance<CheckBox>().first { it.text.toString().startsWith("Filter") }.isChecked = false
+                click(root, "Save Service")
+                assertFalse(activity.serviceScreen.isEditing)
+                assertTrue(hasText(root, "Service Record"))
                 Store(context).use {
                     val record = it.services.records(carId).single()
                     val oil = it.maintenance.schedules(carId).single { schedule -> schedule.plan.name == "Oil" }
@@ -449,6 +480,11 @@ class MaintenanceScreenTest {
                 }
                 click(root, "Back")
                 click(root, "Service History")
+                assertTrue(hasText(root, "1 item · 1 maintenance task"))
+                click(root, "Record Service")
+                assertTrue(activity.serviceScreen.isEditing)
+                click(root, "Cancel")
+                assertFalse(activity.serviceScreen.isEditing)
                 assertTrue(hasText(root, "1 item · 1 maintenance task"))
                 click(root, "View Service Record")
                 assertTrue(hasText(root, "Subtotal: Unknown"))

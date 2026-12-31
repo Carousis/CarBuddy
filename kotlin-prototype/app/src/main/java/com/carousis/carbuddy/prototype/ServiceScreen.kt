@@ -1,14 +1,17 @@
 package com.carousis.carbuddy.prototype
 
+import android.app.AlertDialog
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
+import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
+import android.widget.Toast
 import java.math.BigDecimal
 import java.util.Locale
 
@@ -21,6 +24,11 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
                 it.toLongOrNull() ?: error("Enter a valid whole IDR price.")
             })
     }
+
+    private data class Editor(val root: LinearLayout, val content: LinearLayout, val initial: List<Any>)
+    private var editor: Editor? = null
+    private var discardDialog: AlertDialog? = null
+    val isEditing get() = editor != null
 
     private var historyCarId: String? = null
     private var detailId: String? = null
@@ -47,6 +55,33 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
         detailId = null
         offset = 0
         fromHistory = true
+    }
+
+    fun backEditor(): Boolean {
+        val current = editor ?: return false
+        if (formValues(current.content) == current.initial) closeEditor()
+        else if (discardDialog?.isShowing != true) {
+            discardDialog = AlertDialog.Builder(activity).setTitle("Discard changes?")
+                .setMessage("Your unsaved changes will be lost.")
+                .setNegativeButton("Keep editing", null)
+                .setPositiveButton("Discard") { _, _ -> closeEditor() }
+                .show()
+        }
+        return true
+    }
+
+    fun dismissEditor() {
+        discardDialog?.dismiss()
+        discardDialog = null
+        editor = null
+    }
+
+    private fun closeEditor() {
+        editor?.root?.windowToken?.let { token ->
+            activity.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(token, 0)
+        }
+        dismissEditor()
+        refresh()
     }
 
     fun back(): Boolean {
@@ -159,6 +194,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
 
     private fun form(repo: ServiceRepository, car: Car, record: ServiceRecord?) = with(activity) {
         val content = column()
+        ui.label(content, if (record == null) "Record Service" else "Edit Service", 26f, medium = true)
         ui.label(content, car.details.label, 18f, medium = true)
         val date = dateField(content, "Service date", record?.date ?: today())
         val km = field(content, "Actual odometer (km) *", record?.km?.toString(), true)
@@ -256,18 +292,45 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
         date.addTextChangedListener(previewWatcher)
         km.addTextChangedListener(previewWatcher)
         updatePreview()
-        saveForm(if (record == null) "Record Service" else "Edit Service", content, positive = "Save Service") {
-            val rawKm = km.raw() ?: run {
-                km.error = "Enter the actual odometer reading."
-                error("Enter the actual odometer reading.")
-            }
-            repo.save(car.id, date.raw() ?: error("Enter the service date."),
-                rawKm.toLongOrNull() ?: error("Enter a valid odometer reading."),
-                workshop.raw(), notes.raw(), fields.map { it.read() }, record?.id,
-                checks.filterValues { it.isChecked }.keys.map { it.schedule.id }.toSet())
-            if (record == null && isOpen) offset = 0
-            refresh()
+        // One full Activity page, no underlying navigation or modal form.
+        // Keep the same Views during layout-only configuration changes.
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            fitsSystemWindows = true
+            setBackgroundColor(ui.background)
+            isFocusableInTouchMode = true
+            addView(scroll(content).apply { isFillViewport = true }, LinearLayout.LayoutParams(-1, 0, 1f))
         }
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(ui.surface)
+            val padding = ui.dimension(R.dimen.page_padding)
+            setPadding(padding, ui.dp(4), padding, padding)
+        }
+        root.addView(actions, LinearLayout.LayoutParams(-1, -2))
+        ui.action(actions, "Cancel") { backEditor() }.layoutParams =
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(8) }
+        val save = ui.action(actions, "Save Service", primary = true) {
+            try {
+                val rawKm = km.raw() ?: run {
+                    km.error = "Enter the actual odometer reading."
+                    km.requestFocus()
+                    error("Enter the actual odometer reading.")
+                }
+                repo.save(car.id, date.raw() ?: error("Enter the service date."),
+                    rawKm.toLongOrNull() ?: error("Enter a valid odometer reading."),
+                    workshop.raw(), notes.raw(), fields.map { it.read() }, record?.id,
+                    checks.filterValues { it.isChecked }.keys.map { it.schedule.id }.toSet())
+                if (record == null && isOpen) offset = 0
+                closeEditor()
+            } catch (e: Exception) {
+                Toast.makeText(this, e.message ?: "Could not save", Toast.LENGTH_LONG).show()
+            }
+        }
+        save.layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        editor = Editor(root, content, formValues(content))
+        showServiceEditor(root, content)
+        root.requestFocus()
         Unit
     }
 

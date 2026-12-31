@@ -150,3 +150,7 @@ Use the .03 phone checklist in [scope](PHASE_2_5_SCOPE.md). Test zero/multiple m
 
 ## Phase 2.5.3 native — 0.0.2.04
 See [scope](PHASE_2_5_SCOPE.md). Verify service list/detail by vehicle including archived read-only, deterministic ordering and page boundaries; known/unknown/zero costs and quantity/subtotals, linked tasks, edit refresh/back, cancel and confirm deletion; deletion restores previous due and preserves manual/shared readings or rolls back on forced failure. Protect legacy Other/extra metadata and cross-car access. Test rotation and .03 in-place upgrade. Four host migration/snapshot tests, schema validation and history SQL smoke passed; Android tests/lint/build and owner acceptance pending CI, not polled.
+
+
+## Native .05 — full-page Service editor
+Owner accepted .04 and requested full-page Record/Edit Service. Test no modal form/no underlying main navigation, long form/keyboard and fixed actions, entry from Home/Maintenance/Service History/detail, clean Cancel and successful Save return to origin, dirty Cancel/Back keep/discard, date picker, rotation retaining same input Views, invalid mileage/save errors keeping form open, and unchanged task/cost/odometer behavior. Host tests/schema verification passed; updated Android UI regression/lint/build and phone acceptance pending, no CI polling.

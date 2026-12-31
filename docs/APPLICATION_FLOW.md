@@ -57,3 +57,6 @@ Phase 2.5.2 native .03: Home or Maintenance → Record Service → actual date/k
 
 
 Phase 2.5.3 native .04: Home/Maintenance → Service History, or Garage → selected vehicle → Service History (archived read-only) → dated cards → View Service Record → read-only detail with items/costs/completed tasks → Edit Service or confirmed Delete Service where eligible. Linked completion history opens the same detail. Back returns to the originating list/page; newer/older pages and current detail survive layout changes. No new main tab.
+
+
+Native .05: Record Service and Edit Service now replace main content with a full-height, scrollable editor and fixed Save/Cancel row (no main navigation in editor). Clean Cancel or successful Save returns to entry page; Android Back uses the same dirty-discard guard. Existing date-picker and discard dialogs remain; no changes to business rules.

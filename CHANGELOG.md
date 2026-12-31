@@ -2,6 +2,12 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.2.05 — Full-page Service editor (UI micro update)
+
+- Owner installed .04 on phone and confirmed it is safe; requested Record Service and Edit Service as a page rather than a popup.
+- Dedicated native scrollable form, fixed Save Service/Cancel action row, no main navigation while editing. Save/Cancel return to the originating Home, Maintenance or Service History/detail. Cancel and Android Back share dirty-discard confirmation. Same in-memory Views survive layout-only configuration changes; true recreation still closes unsaved form with existing warning, no persistent draft recovery. Date picker and discard confirmation remain modal.
+- No repository/business logic, SQLite v5, signing, application ID, permissions or runtime dependency changes. Four host SQLite migration/snapshot tests and schema verification passed. Updated Android UI regression tests, not run locally (no Gradle/Android SDK). CI and owner phone acceptance pending; no polling. No Phase 2.6.
+
 ## 0.0.2.04 — Service History and UI polish (Phase 2.5.3)
 
 - Owner authorized .04 while testing .03. Replace basic record picker with native per-vehicle Service History cards, newest first, 20 records per page with older/newer navigation. Open detail from history or linked Maintenance completion, showing date, odometer, workshop, notes, item category/quantity/unit price/subtotal, known or unknown total, and linked maintenance names.

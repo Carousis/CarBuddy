@@ -86,7 +86,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (resumedOnce && activeForm == null && historyCarId == null &&
+        if (resumedOnce && activeForm == null && !serviceScreen.isEditing && historyCarId == null &&
             (serviceScreen.isOpen || page == Page.HOME || (page == Page.MAINTENANCE && !maintenanceScreen.hasDialog))) render()
         resumedOnce = true
     }
@@ -94,7 +94,7 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("page", page.name)
         outState.putString("historyCarId", historyCarId)
-        outState.putBoolean("formOpen", activeForm?.isShowing == true || maintenanceScreen.hasDialog)
+        outState.putBoolean("formOpen", activeForm?.isShowing == true || maintenanceScreen.hasDialog || serviceScreen.isEditing)
         maintenanceScreen.saveState(outState)
         serviceScreen.saveState(outState)
         super.onSaveInstanceState(outState)
@@ -127,7 +127,13 @@ class MainActivity : Activity() {
 
     internal fun scroll(content: View) = ScrollView(this).apply { addView(content) }
 
+    internal fun showServiceEditor(root: View, content: LinearLayout) {
+        body = content
+        setContentView(root)
+    }
+
     private fun render() {
+        if (serviceScreen.isEditing) return
         historyCarId = null
         body = column()
         val rail = wideNavigation
@@ -574,6 +580,7 @@ class MainActivity : Activity() {
     }
 
     private fun goBack(): Boolean {
+        if (serviceScreen.backEditor()) return true
         if (serviceScreen.back()) { render(); return true }
         if (historyCarId != null) { render(); return true }
         if (page == Page.MAINTENANCE && maintenanceScreen.back()) { render(); return true }
@@ -590,6 +597,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         activeForm?.dismiss()
+        serviceScreen.dismissEditor()
         if (page == Page.MAINTENANCE) maintenanceScreen.dismissDialogs()
         photoResult = null
         store?.close()
