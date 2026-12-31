@@ -26,3 +26,8 @@
 For every implemented phase: run formatting, static analysis, meaningful unit/widget/integration tests, migration tests where applicable, and CI build. Record actual commands/results, artifact link, known limitations and manual test instructions. Never mark unrun tests as passing. Real-device notification, sensor, file sharing and OBD tests require owner participation.
 
 Definition of done: requirements met; validated input; usable loading/empty/error states; offline persistence; critical business rules tested; previous features still pass; docs updated; APK built and manual acceptance completed where required. No release or phase advancement on failed gates. Commit only authorized changes; do not expose secrets. Keep a stable application ID/signing identity before real data is entered.
+
+
+### .11 modernization update
+
+Owner accepted .10 on phone and authorized .11 only. Garage and archived vehicle cards, active indicator, odometer history cards and vehicle/reading form labels reuse UiStyle. Existing actions, validation and dirty guards retained. No database, signing, package or dependency changes. Android compilation, lint, tests, APK size and device acceptance pending; no CI polling. Await .11 phone acceptance before .12; Quick Tools and Phase 2.4 remain paused.

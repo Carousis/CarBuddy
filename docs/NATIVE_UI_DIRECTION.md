@@ -47,3 +47,8 @@ Owner approved the general look and accepted .09 on phone; evaluate each styled 
 - Home stacks on small widths; at available width >= 720 dp with fontScale <= 1.3, it uses two columns for vehicle and maintenance/actions. Bottom navigation remains on all widths in .10; full landscape rail and larger-screen refinements are deferred to .13.
 - The existing Home screen is organized into separate cards/columns; future optional Quick Tools can be inserted when their features exist. No sensor discovery, permission, polling, GPS, OBD or tool-manager code in .10. Inclinometer remains Phase 5 (subject to supported sensors/calibration) and live engine remains Phase 7 OBD2 (supported ECU PIDs). GPS trip feature remains outside current product scope; other ideas are not commitments.
 - Keep .09 as performance reference. Actual RAM, startup and signed APK delta remain unmeasured. The aspirational APK size is below 1 MB; existing enforced 25 MB CI limit remains unchanged. New Home maintenance snapshot is synchronous and adds repository work; benchmark on low-RAM head unit before claiming it is as fast as .09. No lifecycle/draft changes in this checkpoint.
+
+
+### .11 modernization update
+
+Owner accepted .10 on phone and authorized .11 only. Garage and archived vehicle cards, active indicator, odometer history cards and vehicle/reading form labels reuse UiStyle. Existing actions, validation and dirty guards retained. No database, signing, package or dependency changes. Android compilation, lint, tests, APK size and device acceptance pending; no CI polling. Await .11 phone acceptance before .12; Quick Tools and Phase 2.4 remain paused.

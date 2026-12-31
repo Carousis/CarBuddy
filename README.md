@@ -48,3 +48,8 @@ flutter build apk --release --target-platform android-arm64 --split-per-abi --an
 Linux tests require system SQLite (`libsqlite3-dev` on Debian/Ubuntu). Android uses bundled SQLite. Drift generated source is committed; after changing tables run `dart run build_runner build` and export the schema snapshot. [Android CI](.github/workflows/android-ci.yml) builds a permanently signed ARM64 test APK and size analysis (25 MB budget). Download from [Actions runs](https://github.com/Carousis/CarBuddy/actions); APK and artifact names follow `car_buddy_0.0.1.00_arm64_release.apk`. In `pubspec.yaml`, `0.0.1+0` means version 0.0.1, micro 00; use `+1` for micro 01. CI uses its increasing run number as the Android versionCode, independent of that display version. Do not enter real records before backup/recovery is verified.
 
 The existing [license](LICENSE) is retained. No license changes are made by this planning baseline.
+
+
+### .11 modernization update
+
+Owner accepted .10 on phone and authorized .11 only. Garage and archived vehicle cards, active indicator, odometer history cards and vehicle/reading form labels reuse UiStyle. Existing actions, validation and dirty guards retained. No database, signing, package or dependency changes. Android compilation, lint, tests, APK size and device acceptance pending; no CI polling. Await .11 phone acceptance before .12; Quick Tools and Phase 2.4 remain paused.

@@ -61,3 +61,8 @@ Gate: real adapter connects and verified ECU data read; unsupported/stale PIDs i
 
 ## Exit-gate process
 Run relevant tests in TEST_PLAN.md, format/analyze, CI build and owner manual tests. Document pass/fail/not-run with evidence and artifact, known limitations, migration notes and next phase proposal. Review APK size and asset changes per [APK optimization](APK_OPTIMIZATION.md). Update changelog; tag accepted milestone. Never mark tests passed based solely on code inspection; obtain approval before advancing.
+
+
+### .11 modernization update
+
+Owner accepted .10 on phone and authorized .11 only. Garage and archived vehicle cards, active indicator, odometer history cards and vehicle/reading form labels reuse UiStyle. Existing actions, validation and dirty guards retained. No database, signing, package or dependency changes. Android compilation, lint, tests, APK size and device acceptance pending; no CI polling. Await .11 phone acceptance before .12; Quick Tools and Phase 2.4 remain paused.

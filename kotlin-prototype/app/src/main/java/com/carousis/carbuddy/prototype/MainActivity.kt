@@ -249,15 +249,14 @@ class MainActivity : Activity() {
     private fun garage(db: Store) {
         val cars = db.cars()
         val activeId = db.activeId()
-        button(body, "Add car") { vehicleForm(db, null) }
+        ui.action(body, "Add car", primary = true) { attempt { vehicleForm(db, null) } }
         if (cars.none { !it.archived }) text(body, "No active cars.")
         for (car in cars.filter { !it.archived }) {
-            carHeader(body, car, car.id == activeId)
-            text(body, car.km?.let { "$it km" } ?: "Mileage unavailable")
-            val actions = LinearLayout(this)
-            body.addView(actions)
-            if (car.id != activeId) button(actions, "Select") { db.selectCar(car.id); render() }
-            button(actions, "Options") { }.apply {
+            val card = ui.card(body)
+            carHeader(card, car, car.id == activeId)
+            ui.label(card, car.km?.let { String.format(Locale.US, "%,d km", it) } ?: "Mileage unavailable", 24f, medium = true)
+            if (car.id != activeId) ui.action(card, "Select", primary = true) { attempt { db.selectCar(car.id); render() } }
+            ui.action(card, "Options") { }.apply {
                 setOnClickListener {
                     PopupMenu(this@MainActivity, this).apply {
                         menu.add("History").setOnMenuItemClickListener { attempt { history(db, car) }; true }
@@ -275,8 +274,9 @@ class MainActivity : Activity() {
         val archived = cars.filter { it.archived }
         if (archived.isNotEmpty()) text(body, "Archived cars", 20f)
         for (car in archived) {
-            carHeader(body, car, false)
-            button(body, "View ${car.details.label} history") { history(db, car) }
+            val card = ui.card(body)
+            carHeader(card, car, false)
+            ui.action(card, "View ${car.details.label} history") { attempt { history(db, car) } }
         }
     }
 
@@ -285,15 +285,16 @@ class MainActivity : Activity() {
         val image = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
             val photo = photos.thumbnail(car.details.photoPath)
-            if (photo != null) setImageBitmap(photo) else setImageResource(android.R.drawable.ic_menu_gallery)
+            if (photo != null) setImageBitmap(photo) else { setImageResource(R.drawable.ic_garage); setColorFilter(ui.accent) }
             contentDescription = "${car.details.label} photo"
         }
         row.addView(image, LinearLayout.LayoutParams(dp(72), dp(72)))
         val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, 0, 0) }
         row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
-        text(labels, car.details.label + if (active) " · Active" else "", 20f)
-        text(labels, "${car.details.brand} ${car.details.model} · ${car.details.year}")
-        car.details.plate?.let { text(labels, it) }
+        ui.label(labels, car.details.label, 20f, medium = true)
+        if (active) ui.label(labels, "Active vehicle", 14f, ui.accentText, medium = true)
+        ui.label(labels, "${car.details.brand} ${car.details.model} · ${car.details.year}", 14f, ui.muted)
+        car.details.plate?.let { ui.label(labels, it, 14f, ui.muted) }
         parent.addView(row)
     }
 
@@ -317,20 +318,21 @@ class MainActivity : Activity() {
         val car = db.cars().single { it.id == previous.id }
         showingHistory = true
         val root = column()
-        text(root, "${car.details.label} · Odometer history", 22f)
-        button(root, "Back") { render() }
-        if (!car.archived) button(root, "Add reading") { readingForm(db, car, null) }
+        root.setBackgroundColor(ui.background)
+        ui.label(root, "Odometer history", 26f, medium = true)
+        ui.label(root, car.details.label, 16f, ui.muted)
+        ui.action(root, "Back") { render() }
+        if (!car.archived) ui.action(root, "Add reading", primary = true) { attempt { readingForm(db, car, null) } }
         val readings = db.readings(car.id)
         if (readings.isEmpty()) text(root, "No readings yet.")
         for ((index, reading) in readings.withIndex()) {
-            text(root, "${reading.date} · ${reading.km} km", 18f)
-            text(root, reading.source + if (index == 0) " · Latest reading" else "", 14f)
-            reading.notes?.let { text(root, it) }
+            val card = ui.card(root)
+            ui.label(card, "${reading.date} · ${reading.km} km", if (index == 0) 24f else 18f, medium = true)
+            ui.label(card, reading.source + if (index == 0) " · Latest reading" else "", 14f, if (index == 0) ui.accentText else ui.muted)
+            reading.notes?.let { ui.label(card, it) }
             if (!car.archived && reading.source == "manual") {
-                val actions = LinearLayout(this)
-                root.addView(actions)
-                button(actions, "Edit") { readingForm(db, car, reading) }
-                button(actions, "Delete") {
+                ui.action(card, "Edit") { attempt { readingForm(db, car, reading) } }
+                ui.action(card, "Delete") {
                     confirm("Delete reading?", "${reading.date} · ${reading.km} km") {
                         db.deleteReading(car.id, reading.id); history(db, car)
                     }
@@ -386,12 +388,13 @@ class MainActivity : Activity() {
             check(!photoBusy) { "Please wait for the photo." }
             photos.remove(stagedPath); stagedPath = null; selectedPath = null; refreshPhoto()
         }
+        ui.label(form, "Vehicle information", 20f, medium = true)
         val brand = field(form, "Brand", old?.brand)
         val model = field(form, "Model", old?.model)
         val year = field(form, "Model year", old?.year?.toString(), true)
         val km = if (car == null) field(form, "Initial odometer km", null, true) else null
         val date = if (car == null) dateField(form, "Reading date", today()) else null
-        text(form, "Optional details", 18f)
+        ui.label(form, "Optional details", 20f, medium = true)
         val nickname = field(form, "Nickname", old?.nickname)
         val plate = field(form, "Plate", old?.plate)
         val transmission = field(form, "Transmission", old?.transmission)
@@ -431,8 +434,8 @@ class MainActivity : Activity() {
 
     private fun readingForm(db: Store, car: Car, reading: Reading?) {
         val form = column()
-        text(form, car.details.label, 18f)
-        if (reading == null) text(form, "Last recorded: ${car.km?.let { "$it km" } ?: "Unknown"}", 14f)
+        ui.label(form, car.details.label, 22f, medium = true)
+        if (reading == null) ui.label(form, "Last recorded: ${car.km?.let { "$it km" } ?: "Unknown"}", 14f, ui.muted)
         val km = field(form, "Odometer km", reading?.km?.toString(), true)
         val date = dateField(form, "Date", reading?.date ?: today())
         val notes = field(form, "Notes (optional)", reading?.notes)
@@ -462,8 +465,10 @@ class MainActivity : Activity() {
     }
 
     internal fun field(parent: LinearLayout, label: String, value: String?, number: Boolean = false): EditText {
-        text(parent, label)
+        ui.label(parent, label, 14f, medium = true).apply { setPadding(0, dp(8), 0, 0) }
         return EditText(this).apply {
+            minimumHeight = dp(48)
+            setTextColor(ui.primaryText)
             setSingleLine(true)
             inputType = if (number) InputType.TYPE_CLASS_NUMBER else InputType.TYPE_CLASS_TEXT
             setText(value.orEmpty())

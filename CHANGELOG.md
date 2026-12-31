@@ -2,6 +2,11 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.1.11 — Kotlin UI modernization: Garage and odometer (test)
+
+- Owner accepted .10 on phone. Reuse UiStyle for garage cards, active vehicle indicator, archived cars, odometer history and form labels. Preserve existing validation, photo handling, dirty guards and persistence.
+- No schema, signing, package or dependency changes. Android build/tests and phone acceptance pending; no CI polling. Phase 2.4 and .12 remain gated.
+
 ## 0.0.1.10 — Kotlin UI modernization: Home (test)
 
 - Owner accepted .09 on phone and approved Modern Automotive Minimalist. Add native UiStyle helper, explicit light/dark resource themes, flat cards, vector icon navigation and responsive Home cards.
