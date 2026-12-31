@@ -14,8 +14,9 @@ Flutter .05 source in this branch is the reference for feature parity. Owner cho
 | K2 | Finish Garage parity (photo storage, theme, UI navigation/polish); port full maintenance engine/repository and its tests | Accepted by owner on phone |
 | K3 | Port maintenance dashboard/filter, starter/custom schedule creation, editing and initial basis .05 | Accepted by owner on phone |
 | K4 | Flutter-to-Kotlin data transfer | Cancelled by owner: Kotlin starts with its own database; no Flutter data import. Synthetic WAL checks remain useful but do not provide backup/restore. |
-| Parity .09 | Fix functional gaps; discuss modern native UI | Implemented in source; CI and phone verification pending. Visual direction approved; redesign not started. |
-| Next | Native UI modernization, lifecycle and performance review | UI direction approved; wait for owner phone acceptance of .09 before implementation. Phase 2.4 not authorized |
+| Parity .09 | Fix functional gaps; discuss modern native UI | Owner reported installed and safe on phone; CI details not independently checked. |
+| UI .10 | Native shared styles, icon navigation, Home | Implemented in source; Android CI and owner phone acceptance pending. |
+| Next | .11 Garage/forms/history; .12 Maintenance/Settings; .13 adaptive landscape/lifecycle/performance | Gated on preceding owner acceptance. No Quick Tools; Phase 2.4 not authorized. |
 
 ## K1 implementation
 
@@ -132,3 +133,12 @@ Owner reported the APK installed and worked safely; CI details were not independ
 - [Native UI direction](NATIVE_UI_DIRECTION.md) approved by owner; implementation deferred until .09 phone acceptance: no new UI dependency or redesign in this checkpoint. Activity recreation/photo picker and synchronous DB performance remain known risks. No Flutter data transfer, schema change, package/signing change, runtime dependency or new permission. Phase 2.4 remains paused.
 - Local checks: `python3 scripts/generate_native_schema.py`, `python3 -m unittest discover -s test/kotlin_migration -v`, `git diff --check`. Android SDK/Gradle unavailable in local workspace; Android compilation, lint, Robolectric tests and signed APK bytes/delta pending CI (no polling).
 - Expected APK: `car_buddy_kotlin_test_0.0.1.09_universal_release.apk`. [Native CI](https://github.com/Carousis/CarBuddy/actions/workflows/kotlin-prototype.yml?query=branch%3Amigration%2Fkotlin-native). Install over .08, no uninstall. On phone with test data, verify records retained, blank reading blocks Save, changed Cancel/Back offers Keep editing/Discard, history marks latest and displays source; check photo choose/remove/cancel. Verify template/custom schedule in all three modes, clearing active warning is rejected, entering explicit 0 works, preview matches review and detail, cancellation leaves schedules unchanged. Head-unit testing deferred; no real data before verified recovery.
+
+
+## UI modernization — 0.0.1.10-kotlin
+
+Owner accepted .09 on phone and authorized .10. Implement [approved UI direction](NATIVE_UI_DIRECTION.md) using Android Views, UiStyle.kt, platform light/dark styles, color/dimension resources and four original vector icons. Home is now card-based with actual mileage, active vehicle photo/fallback, real maintenance summary and existing add reading/history/maintenance/switch car actions. Empty Home retains Add car and Garage. Basic wide Home columns only; other screen layouts and navigation rail remain later work. No Quick Tools, schema, application ID, signing, runtime dependency, permission or business logic changes; no Phase 2.4.
+
+- Local verification: schema generator verified 14 tables, 11 indexes, 10 templates and empty garage (SQL unchanged); 3 host SQLite WAL/rollback tests passed, resource XML/reference/contrast checks and Git whitespace checks passed. Added Robolectric coverage for active-car counts, navigation, empty Home and explicit dark/light preference. Existing tests retained. Gradle/Android SDK not installed locally; Android compilation, lint, Robolectric tests, signed APK size and performance pending CI/device. Do not poll CI.
+- Expected artifact: `car_buddy_kotlin_test_0.0.1.10_universal_release.apk`. [Native CI](https://github.com/Carousis/CarBuddy/actions/workflows/kotlin-prototype.yml?query=branch%3Amigration%2Fkotlin-native).
+- Phone acceptance: update .09 without uninstall, verify data/photo/theme retained. Confirm empty and populated Home, actual km/date, reading form/dirty guard and history, switch cars and compare summary with Maintenance, schedule edits, archive behavior, all four nav destinations and Back. Toggle explicit Light/Dark/System, rotate phone and test long labels/large fonts. Compare .09 and .10 PSS/startup on same device when possible; head-unit testing can wait. Use synthetic data until backup/recovery exists. No .11 until owner acceptance. Draft recreation, UI-thread DB work and full adaptive navigation remain outstanding.

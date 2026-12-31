@@ -1,10 +1,10 @@
-# Native UI direction — approved direction, implementation deferred
+# Native UI direction — Modern Automotive Minimalist
 
-Owner approved the modern automotive minimalist direction on 2026-12-31. Implement it only after the owner tests .09 on the phone and authorizes the next step. Phase 2.4 stays paused. The functional parity checkpoint .09 does not implement this redesign. Use the existing Android Views, system SQLite and minimum Android API 24; no Compose, Flutter, WebView or Material Components dependency is proposed.
+Owner approved the modern automotive minimalist direction on 2026-12-31, reported .09 installed and safe on the phone, approved the UI pitch and authorized .10. Phase 2.4 stays paused. Use the existing Android Views, system SQLite and minimum Android API 24; no Compose, Flutter, WebView or Material Components dependency is proposed.
 
 ## Recommended: modern automotive, not a tablet-sized phone UI
 
-- A restrained dark charcoal / light neutral surface theme with one teal accent; semantic overdue/due soon colors always paired with text. Follow existing System/Light/Dark preference. Palette, typography and shapes are provisional until the owner approves.
+- A restrained dark charcoal / light neutral surface theme with one teal accent; semantic overdue/due soon colors always paired with text. Follow existing System/Light/Dark preference. Use the approved charcoal/neutral and teal palette, with darker teal and muted text in light mode for legibility.
 - System sans-serif, large mileage numerals, clear visual hierarchy, generous spacing, flat surfaces with modest rounded corners, consistent primary and secondary actions. Avoid shadows, gradients, background images and motion that add cost without helping the driver.
 - Keep four destinations: Home, Garage, Maintenance, Settings. Compact icon + label bar in portrait; labeled rail in sufficiently wide landscape. Use native vector drawables for small icons, not a font pack or large bitmap assets.
 - Layout for usable available width (dp), not device model or physical pixels. Keep controls at least 48 dp; aim for 56–64 dp on head unit when space permits. Use scroll rather than clipping, support large system font sizes and long vehicle/task names. No fixed landscape orientation for phones.
@@ -17,15 +17,33 @@ Owner approved the modern automotive minimalist direction on 2026-12-31. Impleme
 | Maintenance | Status summary, filter, urgency-sorted tasks | Status strip above a task list; detail can occupy its own pane if needed |
 | Settings | Plain sections: appearance, diagnostics | Same sections with constrained reading width |
 
-No new Home maintenance summary or split-pane implementation in .09; these are design proposals, not completed features. Preserve all existing workflows and labels necessary for operation. Avoid distracting visuals; interact with forms when parked.
+Home summary and basic two-column layout are implemented in .10; other proposed layouts and the landscape navigation rail remain later checkpoints. Preserve all existing workflows and labels necessary for operation. Avoid distracting visuals; interact with forms when parked.
 
 ## Keep the implementation small
 
 - Centralize colors/text styles/dimensions in resource values and a small shared style helper, using standard Views. Use runtime density and width qualifiers when needed; no layout framework migration.
 - Simple native ripple and shape drawables; reuse bounded thumbnails, no remote images; no always-running animation or background UI task. Prefer existing scroll layouts for short lists; consider a recycling list only when measurement shows it matters at realistic history sizes.
 - The current repository performs synchronous reads on the UI thread. Measure slow navigation with larger synthetic data, then move the offending reads to a small worker with lifecycle-safe result delivery if justified. Do not add layers or claim smoothness without measuring.
-- Do not add or increase a RAM budget based on a prototype measurement. Compare K3 and the styled build with the existing diagnostics on the same phone/head unit, same light/dark setting, data and screen: repeat cold starts, settled PSS and navigation; note diagnostic startup units (first-draw estimate), report median/range and APK size/delta. PSS is process memory, not peak heap. Head-unit verification deferred until the owner is ready.
+- Do not add or increase a RAM budget based on a prototype measurement. Compare .09 and the styled build with the existing diagnostics on the same phone/head unit, same light/dark setting, data and screen: repeat cold starts, settled PSS and navigation; note diagnostic startup units (first-draw estimate), report median/range and APK size/delta. PSS is process memory, not peak heap. Head-unit verification deferred until the owner is ready.
 
 ## UI review gate
 
-Owner approved the general look; detailed styling awaits implementation after .09 phone acceptance. Compare phone portrait and head-unit landscape; verify light/dark contrast, large text, tap targets, navigation and long forms. Keep schema, package ID, signing and current feature acceptance intact. Revisit outstanding lifecycle and performance risks listed in the parity audit. No Phase 2.4 implementation until separate owner approval.
+Owner approved the general look and accepted .09 on phone; evaluate each styled checkpoint separately. Compare phone portrait and head-unit landscape; verify light/dark contrast, large text, tap targets, navigation and long forms. Keep schema, package ID, signing and current feature acceptance intact. Revisit outstanding lifecycle and performance risks listed in the parity audit. No Phase 2.4 implementation until separate owner approval.
+
+
+## UI modernization checkpoints
+
+| APK | Scope | Status |
+|---|---|---|
+| .10 | Shared UiStyle, dark/light themes, icons, bottom navigation, Home | Implemented in source; Android CI and owner device acceptance pending |
+| .11 | Garage, vehicle and odometer forms/history | Await .10 acceptance |
+| .12 | Maintenance dashboard/detail/form and Settings | Not started |
+| .13 | Adaptive landscape navigation, lifecycle and performance review | Not started |
+
+### .10 implementation decisions
+
+- Explicit native theme resources respect the existing persisted System/Light/Dark choice, including user overrides of the device mode. Base theme colors apply to existing screens; their detailed layout is not redesigned yet. Palette: charcoal #121619 / #1E252B, teal #2DD4BF; light #F4F6F8 / #FFFFFF, teal #0D9488. The stronger #0F766E is used for light-mode button fill/text for contrast with white, and muted text is #526277. Use system sans-serif, rounded flat cards, native ripple and four small vector drawables (no bundled car picture, icon font or new runtime dependency). Keep actions at least 48 dp; navigation at least 60 dp with label and selected state.
+- Home shows the active vehicle (private thumbnail or car vector), actual mileage with grouping, latest reading date, original .09 actions, and real maintenance counts for that car. DUE and DUE_SOON are combined; disabled/not scheduled are shown separately when present. No future feature placeholders, notification badge or invented data. Missing schedule/vehicle states remain actionable, and a summary failure does not remove odometer actions. Schedule calculations use the same repository as Maintenance; no persisted totals or business-rule changes. Home refreshes on navigation and resume when no form/history is open.
+- Home stacks on small widths; at available width >= 720 dp with fontScale <= 1.3, it uses two columns for vehicle and maintenance/actions. Bottom navigation remains on all widths in .10; full landscape rail and larger-screen refinements are deferred to .13.
+- The existing Home screen is organized into separate cards/columns; future optional Quick Tools can be inserted when their features exist. No sensor discovery, permission, polling, GPS, OBD or tool-manager code in .10. Inclinometer remains Phase 5 (subject to supported sensors/calibration) and live engine remains Phase 7 OBD2 (supported ECU PIDs). GPS trip feature remains outside current product scope; other ideas are not commitments.
+- Keep .09 as performance reference. Actual RAM, startup and signed APK delta remain unmeasured. The aspirational APK size is below 1 MB; existing enforced 25 MB CI limit remains unchanged. New Home maintenance snapshot is synchronous and adds repository work; benchmark on low-RAM head unit before claiming it is as fast as .09. No lifecycle/draft changes in this checkpoint.

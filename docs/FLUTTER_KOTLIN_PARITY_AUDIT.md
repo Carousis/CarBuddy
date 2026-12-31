@@ -58,3 +58,6 @@ The preceding matrix describes the historical .08 audit. Owner authorized fixes 
 | Backup / restore | Both baselines lack it; separate future requirement, no Flutter import. |
 
 Android test coverage added for blank mileage, cancel/keep/discard, latest/source, active warning validation, preview, mode selection and saved schedule. Existing tests retained. Local host schema and WAL tests plus diff checks are reported in the migration plan; Android compilation, lint, Robolectric tests, signed APK size and phone testing are not yet verified. Phase 2.4 is unstarted.
+
+
+**.10 update:** Owner reported .09 installed and safe on phone and approved native UI modernization. .10 covers theme/navigation/Home and real active-car maintenance summary; remaining screens, draft lifecycle and performance verification are still gated. See [native UI direction](NATIVE_UI_DIRECTION.md).

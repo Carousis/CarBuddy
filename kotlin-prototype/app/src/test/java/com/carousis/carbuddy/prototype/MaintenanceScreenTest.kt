@@ -180,6 +180,84 @@ class MaintenanceScreenTest {
         }
     }
 
+    @Test fun modernHomeShowsOnlyActiveVehicleAndItsRealMaintenanceCounts() {
+        val context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("carbuddy.sqlite")
+        try {
+            val firstId = Store(context).use { store ->
+                store.setTheme("dark")
+                store.addCar(VehicleDetails("Suzuki", "Aerio", 2004), 185000, today())
+                val id = store.activeId()!!
+                store.maintenance.saveSchedule(id,
+                    MaintenancePlan("Oil", intervalKm = 1000, initialKm = 180000))
+                store.maintenance.saveSchedule(id,
+                    MaintenancePlan("Filter", intervalKm = 1000, initialKm = 185000))
+                store.addCar(VehicleDetails("Toyota", "Avanza", 2015), 92000, today())
+                store.selectCar(id)
+                id
+            }
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                val activity = controller.get()
+                fun root() = activity.window.decorView
+                fun nav(label: String) = views(root()).filterIsInstance<Button>().single {
+                    it.text.toString() == label && it.compoundDrawables[1] != null
+                }
+                assertTrue(nav("Home").isSelected)
+                assertEquals(activity.getColor(R.color.dark_accent), nav("Home").currentTextColor)
+                assertTrue(hasText(root(), "Suzuki Aerio"))
+                assertTrue(hasText(root(), "185,000 km"))
+                assertTrue(views(root()).any { it.contentDescription == "Overdue: 1" })
+                assertTrue(views(root()).any { it.contentDescription == "Up to date: 1" })
+                assertFalse(hasText(root(), "Toyota Avanza"))
+                click(root(), "Switch car")
+                assertTrue(nav("Garage").isSelected)
+                click(root(), "Select")
+                click(root(), "Home")
+                assertTrue(hasText(root(), "Toyota Avanza"))
+                assertTrue(hasText(root(), "92,000 km"))
+                assertTrue(hasText(root(), "No schedules yet."))
+                assertFalse(views(root()).any { it.contentDescription == "Overdue: 1" })
+                Store(context).use { store ->
+                    assertEquals(2, store.maintenance.schedules(firstId).size)
+                    assertEquals(1, store.readings(firstId).size)
+                    assertEquals("dark", store.theme())
+                }
+            } finally {
+                controller.pause().stop().destroy()
+            }
+        } finally {
+            context.deleteDatabase("carbuddy.sqlite")
+        }
+    }
+
+    @Test fun emptyHomeRetainsAddCarAndLightNavigation() {
+        val context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("carbuddy.sqlite")
+        try {
+            Store(context).use { it.setTheme("light") }
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                val activity = controller.get()
+                val root = activity.window.decorView
+                assertTrue(hasText(root, "No active car"))
+                val home = views(root).filterIsInstance<Button>().single { it.text.toString() == "Home" }
+                assertTrue(home.isSelected)
+                assertNotNull(home.compoundDrawables[1])
+                assertEquals(activity.getColor(R.color.light_accent_text), home.currentTextColor)
+                click(root, "Add car")
+                assertTrue(hasText(latestDialog().window!!.decorView, "Brand"))
+                latestDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+                idle()
+                Store(context).use { assertTrue(it.cars().isEmpty()) }
+            } finally {
+                controller.pause().stop().destroy()
+            }
+        } finally {
+            context.deleteDatabase("carbuddy.sqlite")
+        }
+    }
+
     private fun latestDialog(): AlertDialog = ShadowAlertDialog.getLatestAlertDialog()
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 

@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
@@ -27,10 +28,14 @@ import java.util.Calendar
 import java.util.Locale
 
 class MainActivity : Activity() {
-    private enum class Page(val label: String) { HOME("Home"), GARAGE("Garage"), MAINTENANCE("Maintenance"), SETTINGS("Settings") }
+    private enum class Page(val label: String, val icon: Int) {
+        HOME("Home", R.drawable.ic_home), GARAGE("Garage", R.drawable.ic_garage),
+        MAINTENANCE("Maintenance", R.drawable.ic_maintenance), SETTINGS("Settings", R.drawable.ic_settings)
+    }
     private var page = Page.HOME
     private var store: Store? = null
     private lateinit var body: LinearLayout
+    private lateinit var ui: UiStyle
     private var showingHistory = false
     private var resumedOnce = false
     private val maintenanceScreen: MaintenanceScreen by lazy { MaintenanceScreen(this, ::render) { page = Page.GARAGE; render() } }
@@ -43,8 +48,9 @@ class MainActivity : Activity() {
         val preference = try { Store(this).also { store = it }.theme() } catch (_: Exception) { "system" }
         val dark = preference == "dark" || (preference == "system" &&
             (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES)
-        setTheme(if (dark) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
+        setTheme(if (dark) R.style.CarBuddyDark else R.style.CarBuddyLight)
         super.onCreate(savedInstanceState)
+        ui = UiStyle(this, dark)
         page = Page.entries.firstOrNull { it.name == savedInstanceState?.getString("page") } ?: Page.HOME
         render()
         if (Build.VERSION.SDK_INT >= 33) {
@@ -67,7 +73,8 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (resumedOnce && page == Page.MAINTENANCE) render()
+        if (resumedOnce && (page == Page.MAINTENANCE ||
+                (page == Page.HOME && !showingHistory && activeForm == null))) render()
         resumedOnce = true
     }
 
@@ -76,11 +83,12 @@ class MainActivity : Activity() {
         super.onSaveInstanceState(outState)
     }
 
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+    private fun dp(value: Int) = ui.dp(value)
 
     internal fun column() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(16), dp(16), dp(16))
+        val padding = ui.dimension(R.dimen.page_padding)
+        setPadding(padding, padding, padding, padding)
     }
 
     internal fun scroll(content: View) = ScrollView(this).apply { addView(content) }
@@ -91,28 +99,24 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
-            addView(scroll(body), LinearLayout.LayoutParams(-1, 0, 1f))
-            val nav = LinearLayout(this@MainActivity)
+            setBackgroundColor(ui.background)
+            addView(scroll(body).apply { isFillViewport = true }, LinearLayout.LayoutParams(-1, 0, 1f))
+            val nav = LinearLayout(this@MainActivity).apply {
+                setBackgroundColor(ui.surface)
+                setPadding(dp(4), dp(4), dp(4), dp(4))
+            }
             for (destination in Page.entries) {
-                nav.addView(Button(this@MainActivity).apply {
-                    text = destination.label
-                    isAllCaps = false
-                    textSize = 12f
-                    minWidth = 0
-                    minimumWidth = 0
-                    setPadding(dp(2), 0, dp(2), 0)
-                    isEnabled = page != destination
-                    setOnClickListener {
-                        if (page == Page.MAINTENANCE) maintenanceScreen.back()
-                        page = destination; render()
-                    }
+                nav.addView(ui.navigation(destination.label, destination.icon, page == destination) {
+                    if (page == Page.MAINTENANCE) maintenanceScreen.back()
+                    page = destination
+                    render()
                 }, LinearLayout.LayoutParams(0, -2, 1f))
             }
-            addView(nav)
+            addView(nav, LinearLayout.LayoutParams(-1, -2))
         }
         setContentView(root)
-        text(body, "CarBuddy", 26f)
-        text(body, page.label, 20f)
+        ui.label(body, "CarBuddy", 28f, medium = true).apply { setPadding(0, 0, 0, dp(16)) }
+        if (page != Page.HOME) text(body, page.label, 20f)
         try {
             val db = store ?: Store(this).also { store = it }
             when (page) {
@@ -128,22 +132,118 @@ class MainActivity : Activity() {
     }
 
     private fun home(db: Store) {
-        val cars = db.cars()
-        val active = cars.firstOrNull { it.id == db.activeId() && !it.archived }
+        val activeId = db.activeId()
+        val active = db.cars().firstOrNull { it.id == activeId && !it.archived }
         if (active == null) {
-            text(body, "No active car. Add or select a car to get started.")
-            button(body, "Add car") { vehicleForm(db, null) }
-            button(body, "My garage") { page = Page.GARAGE; render() }
-        } else {
-            carHeader(body, active, true)
-            text(body, "Odometer: ${active.km?.let { "$it km" } ?: "Unknown"}", 22f)
-            db.readings(active.id).firstOrNull()?.let { text(body, "Recorded ${it.date}") }
-            button(body, "Add odometer reading") { readingForm(db, active, null) }
-            button(body, "Odometer history") { history(db, active) }
-            button(body, "Maintenance") { page = Page.MAINTENANCE; render() }
-            button(body, "Switch car") { page = Page.GARAGE; render() }
+            val card = ui.card(body)
+            ui.label(card, "No active car", 22f, medium = true)
+            ui.label(card, "Add or select a car to get started.", color = ui.muted)
+            ui.action(card, "Add car", primary = true) { attempt { vehicleForm(db, null) } }
+            ui.action(card, "My garage") { page = Page.GARAGE; render() }
+            return
         }
-        text(body, "Database ready · stored on this device", 14f)
+
+        // Independent card columns leave room for real future shortcuts, without
+        // creating placeholder tools or adding a framework. Narrow screens stack.
+        val wide = resources.configuration.screenWidthDp >= 720 && resources.configuration.fontScale <= 1.3f
+        val sections = LinearLayout(this).apply {
+            orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        }
+        body.addView(sections, LinearLayout.LayoutParams(-1, -2))
+        fun section(first: Boolean) = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            sections.addView(this, if (wide) LinearLayout.LayoutParams(0, -2, 1f).apply {
+                if (first) marginEnd = ui.dimension(R.dimen.card_gap)
+            } else LinearLayout.LayoutParams(-1, -2))
+        }
+        val vehicle = ui.card(section(true))
+        val details = active.details
+        val titleRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        vehicle.addView(titleRow, LinearLayout.LayoutParams(-1, -2))
+        val labels = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, dp(12), 0)
+        }
+        titleRow.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+        ui.label(labels, "Active vehicle", 13f, ui.accentText, medium = true)
+        ui.label(labels, details.label, 24f, medium = true)
+        val description = listOfNotNull(
+            if (details.nickname != null) "${details.brand} ${details.model}" else null,
+            details.year.toString(), details.transmission, details.plate
+        ).joinToString(" · ")
+        ui.label(labels, description, 14f, ui.muted)
+        val photo = photos.thumbnail(details.photoPath)
+        titleRow.addView(ImageView(this).apply {
+            if (photo != null) {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setImageBitmap(photo)
+                contentDescription = "${details.label} photo"
+            } else {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setPadding(dp(16), dp(16), dp(16), dp(16))
+                setImageResource(R.drawable.ic_garage)
+                setColorFilter(ui.accent)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+        }, LinearLayout.LayoutParams(dp(80), dp(80)))
+
+        ui.label(vehicle, "Current odometer", 14f, ui.muted).apply { setPadding(0, dp(20), 0, 0) }
+        ui.label(vehicle, active.km?.let { String.format(Locale.US, "%,d km", it) } ?: "Unknown",
+            34f, medium = true)
+        db.readings(active.id).firstOrNull()?.let { ui.label(vehicle, "Recorded ${it.date}", 14f, ui.muted) }
+        ui.action(vehicle, "Add odometer reading", primary = true) { attempt { readingForm(db, active, null) } }
+        ui.action(vehicle, "Odometer history") { attempt { history(db, active) } }
+
+        val actions = section(false)
+        val maintenance = ui.card(actions)
+        ui.label(maintenance, "Maintenance", 20f, medium = true)
+        // The existing repository/engine is the only source of status. Keep
+        // mileage actions usable even if this optional snapshot cannot load.
+        try {
+            val dashboard = db.maintenance.dashboard(active.id)
+            if (dashboard.entries.isEmpty()) {
+                ui.label(maintenance, "No schedules yet.", color = ui.muted)
+            } else {
+                val counts = LinearLayout(this)
+                maintenance.addView(counts, LinearLayout.LayoutParams(-1, -2).apply {
+                    topMargin = dp(12)
+                    bottomMargin = dp(8)
+                })
+                fun count(label: String, value: Int, color: Int) {
+                    val group = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER_HORIZONTAL
+                        contentDescription = "$label: $value"
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                    }
+                    counts.addView(group, LinearLayout.LayoutParams(0, -2, 1f))
+                    ui.label(group, value.toString(), 26f, color, medium = true).apply {
+                        gravity = Gravity.CENTER
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    }
+                    ui.label(group, label, 13f, ui.muted).apply {
+                        gravity = Gravity.CENTER
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    }
+                }
+                count("Overdue", dashboard.count(DashboardStatus.OVERDUE), ui.overdue)
+                count("Due / soon", dashboard.count(DashboardStatus.DUE) +
+                    dashboard.count(DashboardStatus.DUE_SOON), ui.due)
+                count("Up to date", dashboard.count(DashboardStatus.UP_TO_DATE), ui.accentText)
+                val other = listOf(DashboardStatus.NOT_SCHEDULED, DashboardStatus.DISABLED)
+                    .mapNotNull { status -> dashboard.count(status).takeIf { it > 0 }?.let { "${status.label}: $it" } }
+                if (other.isNotEmpty()) ui.label(maintenance, other.joinToString(" · "), 14f, ui.muted)
+                dashboard.filtered(DashboardFilter.ATTENTION).firstOrNull()?.let {
+                    ui.label(maintenance, "${it.name} · ${it.status.label}", 15f)
+                }
+            }
+        } catch (_: Exception) {
+            ui.label(maintenance, "Maintenance summary unavailable.", color = ui.muted)
+        }
+        ui.action(maintenance, "Maintenance") { page = Page.MAINTENANCE; render() }
+
+        val switch = ui.card(actions)
+        ui.action(switch, "Switch car") { page = Page.GARAGE; render() }
     }
 
     private fun garage(db: Store) {

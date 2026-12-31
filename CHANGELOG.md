@@ -2,11 +2,17 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.1.10 — Kotlin UI modernization: Home (test)
+
+- Owner accepted .09 on phone and approved Modern Automotive Minimalist. Add native UiStyle helper, explicit light/dark resource themes, flat cards, vector icon navigation and responsive Home cards.
+- Show actual active-car mileage/date/photo and maintenance summary via existing repository, preserve existing actions and empty states. No Quick Tools, Phase 2.4, schema, signing, package ID or runtime dependency changes.
+- Added native Home regression tests; host schema/SQLite checks passed. Android compilation/tests/lint, signed APK bytes and phone acceptance pending; no CI polling. .11+ remains gated.
+
 ## 0.0.1.09 — Kotlin functional parity (test)
 
 - Blank actual odometer and separate reference, latest/source in history, direct Add car on empty Home. Guard dirty vehicle/reading/schedule forms, including photo changes, on Cancel/Back.
 - Explicit maintenance interval mode, validation of active warnings and live due preview with existing Review/Save. Add native regression tests; schema v4, isolated application ID, signing and runtime dependencies unchanged.
-- Document proposed modern head-unit-friendly native UI; owner approved the direction; styling awaits .09 phone acceptance. Draft recreation and database performance remain pending. Phase 2.4 unstarted; Android build/test/size and phone acceptance pending, no CI polling.
+- Document proposed modern head-unit-friendly native UI; owner approved the direction; owner subsequently accepted .09 on phone; CI details not independently checked. Draft recreation and database performance remain pending. Phase 2.4 unstarted; CI build/test/size not independently checked, no CI polling.
 
 ## Unreleased — Flutter/Kotlin parity audit
 

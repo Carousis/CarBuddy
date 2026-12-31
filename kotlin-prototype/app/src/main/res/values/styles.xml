@@ -1,0 +1,17 @@
+<resources>
+    <!-- Separate explicit themes so the persisted Light/Dark choice overrides the OS. -->
+    <style name="CarBuddyLight" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/light_accent_text</item>
+        <item name="android:windowBackground">@color/light_background</item>
+        <item name="android:colorBackground">@color/light_background</item>
+        <item name="android:statusBarColor">@color/light_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <style name="CarBuddyDark" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/dark_accent</item>
+        <item name="android:windowBackground">@color/dark_background</item>
+        <item name="android:colorBackground">@color/dark_background</item>
+        <item name="android:statusBarColor">@color/dark_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
