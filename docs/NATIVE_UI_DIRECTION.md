@@ -57,3 +57,5 @@ Owner approved the general look and accepted .09 on phone; evaluate each styled 
 - No Phase 2.4 or Quick Tools until separately approved. See [migration verification](KOTLIN_MIGRATION.md).
 
 Native 4.1: Home displays a Quick Tools card with Inclinometer even without a selected vehicle. With no gravity or accelerometer sensor, the action is disabled, muted, and shows the hardware message. A separate scrollable Activity follows the selected theme, supports portrait/landscape and returns to Home.
+
+4.1 .01 owner-approved revision: circular artificial horizon, sky/ground with pitch ladder and roll markers, fixed reference; retain readable numerical angles and calibration. Compact landscape dial, neutral unavailable display, no animation on Home/background.

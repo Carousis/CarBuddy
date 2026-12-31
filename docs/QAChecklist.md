@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.4.00-kotlin (Phase 4.1 Quick Tools & Inclinometer candidate). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.4.01-kotlin (Phase 4.1 animated Inclinometer revision). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -32,6 +32,12 @@ Canonical QA test plan and runnable checklist for **native Kotlin / Android View
 - **PASS (host only):** `python3 -m unittest discover -s test/kotlin_migration -v` — 10 SQLite regression tests. **PASS (schema only):** generated v4 schema unchanged; 14 tables, 11 indexes, 10 templates. No v8 schema changes.
 - **NOT RUN:** InclinometerTest / InclinometerScreenTest, full Kotlin/Robolectric, Android lint/build, signed APK bytes/delta, device/head-unit tilt and lifecycle/performance; Gradle, SDK, Kotlin compiler and ADB absent. CI not polled.
 - Expected artifact: car_buddy_kotlin_test_0.0.4.00_universal_release.apk. Install in place over 0.0.3.06; use synthetic data until backup/restore accepted.
+
+## QA run — 2027-01-01, .01 animated Inclinometer
+- Baseline `8953ab5be2a149e6863e503e31f1d66c79d226bf`; 27 local source/document/schema blobs matched. Owner approved animated revision; .00 separate phone acceptance/CI not reported.
+- **PASS (host only):** 10 SQLite regression tests; v4 generated schema unchanged (14 tables, 11 indexes, 10 templates). No schema, permission, signing or dependency change.
+- **NOT RUN:** new pure Kotlin easing/wrap and Robolectric animated gauge tests, lint, signed APK/size, actual tilt direction/rendered FPS/head-unit performance. No local Android SDK, Gradle, Kotlin compiler or ADB; no CI polling. No full cases marked pass.
+- Expected artifact car_buddy_kotlin_test_0.0.4.01_universal_release.apk; install in place over .00 or .06. Still Phase 4.1; backup now .02.
 
 ## How to run and report
 
@@ -220,6 +226,9 @@ Do not retroactively mark all cases PASS on the basis of general approval. This 
 - [ ] **CLN-003 (A/D)** Registration fails or sensor reports invalid/stale data: clear values, disable calibration. Valid samples restore values; stale readings clear after approximately two seconds. Close/reopen to retry a failed registration. Do not simulate real readings on unsupported device.
 - [ ] **CLN-004 (A/D/S)** No listener on Home; while resumed only, Back or background unregisters and cancels stale callback, resume starts fresh readings. Reopening resets calibration. No service or background polling.
 - [ ] **CLN-005 (A/D/S)** Quick Tools available with or without active car; verify light/dark, large fonts and landscape on phone/head unit where supported. In-place .06→.00 preserves existing data, settings and prior regression; APK size/signing and no new permissions/dependencies checked.
+
+- [ ] **CLN-006 (A/D/S)** With valid samples, pitch translates horizon downward for positive top-raised, roll slopes horizon downward to right for positive right-raised; check negative/combined tilt, fixed reference and numeric values. Smooth movement settles exactly, angular wrap does not sweep through false zero; visual pitch capped at ±90° but numeric unchanged. Calibrate/reset snap immediately; verify actual direction while stationary, portrait/landscape/large fonts.
+- [ ] **CLN-007 (A/D/S)** No sample, invalid/stale reading or background/Back: neutral dial “No reading”, no fake horizon, pending frame cancelled. Motion updates nominal 34 ms apart (~29 FPS), stop at target; no continuous animation or listener on Home. Measure actual rendering FPS/PSS on target phone/head unit; confirm no regression .00/.06→.01.
 
 ## 11. Future features — NOT RUN / NOT IMPLEMENTED (planning only)
 

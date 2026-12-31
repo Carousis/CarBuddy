@@ -43,4 +43,15 @@ class InclinometerTest {
         assertNull(TiltReference.from(GravityVector(0.0, 0.0, 0.0)))
         assertEquals(2.0, GravityVector(0.0, 0.0, 0.0).smooth(GravityVector(10.0, 0.0, 0.0)).x, 0.001)
     }
+
+    @Test fun horizonEasesBothAxesThenSettlesExactly() {
+        val target = Tilt(25.0, -16.0)
+        val first = easeHorizon(Tilt(0.0, 0.0), target)
+        assertTrue(first.pitch > 0.0 && first.pitch < target.pitch)
+        assertTrue(first.roll < 0.0 && first.roll > target.roll)
+        var current = first
+        repeat(100) { current = easeHorizon(current, target) }
+        assertEquals(target, current)
+        assertEquals(Tilt(-179.0, 0.0), easeHorizon(Tilt(179.0, 0.0), Tilt(-179.0, 0.0)))
+    }
 }

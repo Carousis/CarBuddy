@@ -210,3 +210,5 @@ Owner accepted .08/.09 on phone and authorized final regression. Minimal reconci
 Native Phase 3.1–3.3: combined 0.0.3.02 candidate, see [phase scope and verification](PHASE_3_SCOPE.md). Owner reported .05 installed and safe on phone on 2026-12-31; separate .02 acceptance and individual cases not reported. Owner authorized Phase 3.7 (.06) final regression. Host checks passed; Android CI/device cases were not independently verified.
 
 Owner reported 0.0.3.06 installed and safe on phone on 2027-01-01; general acceptance of Phase 3.7, not individual QA outcomes or independently verified CI. Owner authorized Phase 4.1 (0.0.4.00) Quick Tools and Inclinometer with disabled entry and explicit explanation if sensors are unavailable. See [Phase 4 scope](PHASE_4_SCOPE.md). .00 implementation pending device and CI verification; do not begin 4.2 without approval.
+
+Owner approved animated Inclinometer revision (0.0.4.01) on 2027-01-01, before Phase 4.2; .00 acceptance/CI not reported. See Phase 4 scope; no backup implementation or phase advancement yet.

@@ -86,6 +86,8 @@ Phase 0 implementation and test results are tracked in PHASE_0_REPORT.md. Phase 
 | CLN-003 | Registration failure, missing/invalid/stale sample | No fabricated values; calibration disabled until valid data |
 | CLN-004 | Open/Back/background/resume | Listener active only while tool resumed; no sensor polling on Home |
 | CLN-005 | Home with/without vehicle, light/dark, upgrade | Quick Tools available independent of selected car; no change to saved data |
+| CLN-006 | Artificial horizon pitch/roll and calibration | Correct sign, smooth convergence, no false wrap sweep, numerical angles unchanged |
+| CLN-007 | No data, background, stable angle, head-unit performance | Neutral unavailable dial, stop callbacks, measured FPS/PSS on device |
 | PDF-001 | Export selected car/range and full service book | Accurate profile/items/costs/dates; PDF opens with readable pages, no other car leakage |
 | PDF-002 | Share/print/cancel and optional photo/receipts | System integration works, cancellation harmless (device) |
 | BKP-001 | Corrupt/truncated backup | Rejected without changing active DB/files |

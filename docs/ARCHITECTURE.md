@@ -79,3 +79,5 @@ Native .05: ExpenseReport read model derives source totals (BigInteger aggregate
 
 ### Native Quick Tools (Phase 4.1)
 A non-exported InclinometerActivity owns the SensorManager listener; Home only checks sensor presence and never subscribes. Gravity is preferred, accelerometer fallback is low-pass filtered, orientation and calibration are pure math in Inclinometer.kt. Listener registration on resume, unregistration and stale callback cancellation on pause. No database writes, permission, dependency, sensor service or persisted calibration.
+
+Animated 4.1 revision: HorizonView holds only current/target tilt, reusable Canvas drawing objects and at most one scheduled motion step (~34 ms). Stops when settled, cleared or detached. Activity owns acquisition and clears the view with invalid/stale readings and pause. No new dependencies/assets or sensor pipeline changes.

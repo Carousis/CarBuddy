@@ -2,6 +2,7 @@ package com.carousis.carbuddy.prototype
 
 import android.app.Activity
 import android.content.Context
+import android.content.res.Configuration
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -35,6 +36,7 @@ class InclinometerActivity : Activity(), SensorEventListener {
     private var calibrated = false
     private var filtered: GravityVector? = null
     private var latest: GravityVector? = null
+    private lateinit var horizon: HorizonView
     private lateinit var pitch: TextView
     private lateinit var roll: TextView
     private lateinit var status: TextView
@@ -64,10 +66,23 @@ class InclinometerActivity : Activity(), SensorEventListener {
         })
         ui.label(body, "Inclinometer", 28f, medium = true)
         val card = ui.card(body)
-        ui.label(card, "Pitch", 16f, ui.muted).gravity = Gravity.CENTER
-        pitch = ui.label(card, "—", 40f, medium = true).apply { gravity = Gravity.CENTER }
-        ui.label(card, "Roll", 16f, ui.muted).gravity = Gravity.CENTER
-        roll = ui.label(card, "—", 40f, medium = true).apply { gravity = Gravity.CENTER }
+        horizon = HorizonView(this)
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        card.addView(horizon, LinearLayout.LayoutParams(-1, ui.dp(if (landscape) 220 else 300)))
+        val compact = resources.configuration.screenWidthDp < 320 || resources.configuration.fontScale > 1.3f
+        val readings = LinearLayout(this).apply {
+            orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        }
+        card.addView(readings, LinearLayout.LayoutParams(-1, -2))
+        fun reading(label: String): TextView {
+            val group = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            readings.addView(group, if (compact) LinearLayout.LayoutParams(-1, -2)
+                else LinearLayout.LayoutParams(0, -2, 1f))
+            ui.label(group, label, 16f, ui.muted).gravity = Gravity.CENTER
+            return ui.label(group, "—", 30f, medium = true).apply { gravity = Gravity.CENTER }
+        }
+        pitch = reading("Pitch")
+        roll = reading("Roll")
         status = ui.label(body, "Waiting for sensor data…", 15f, ui.muted)
         calibration = ui.action(body, "Zero calibration", primary = true) {
             val value = latest ?: return@action
@@ -77,13 +92,13 @@ class InclinometerActivity : Activity(), SensorEventListener {
             } else {
                 reference = zero
                 calibrated = true
-                showReading(value)
+                showReading(value, snap = true)
             }
         }.apply { isEnabled = false }
         reset = ui.action(body, "Reset calibration") {
             reference = TiltReference.horizontal()
             calibrated = false
-            latest?.let(::showReading)
+            latest?.let { showReading(it, snap = true) }
         }.apply { isEnabled = false }
         ui.label(body, "Calibrate while stationary with the device securely mounted. Angles are device estimates, not vehicle safety limits. Motion can affect readings. Recalibrate after rotation or reopening.", 14f, ui.muted)
         ui.action(body, "Back") { finish() }
@@ -122,6 +137,7 @@ class InclinometerActivity : Activity(), SensorEventListener {
             reference = TiltReference.horizontal()
             calibrated = false
             filtered = null
+            horizon.clear()
         }
         val sample = GravityVector(event.values[0].toDouble(), event.values[1].toDouble(), event.values[2].toDouble())
             .inScreen(rotation)
@@ -137,13 +153,14 @@ class InclinometerActivity : Activity(), SensorEventListener {
         handler.postDelayed(stale, 2000L)
     }
 
-    private fun showReading(value: GravityVector) {
+    private fun showReading(value: GravityVector, snap: Boolean = false) {
         val angles = reference.angles(value)
         if (angles == null) {
             clearReading("Sensor data unavailable.")
             return
         }
         latest = value
+        horizon.show(angles, snap)
         pitch.text = format(angles.pitch)
         roll.text = format(angles.roll)
         status.text = if (calibrated) "Calibrated • device-relative" else "Uncalibrated • device-relative"
@@ -152,6 +169,7 @@ class InclinometerActivity : Activity(), SensorEventListener {
     }
 
     private fun clearReading(message: String) {
+        horizon.clear()
         latest = null
         filtered = null
         pitch.text = "—"

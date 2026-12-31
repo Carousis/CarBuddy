@@ -2,6 +2,11 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.4.01 — Kotlin Phase 4.1 animated Inclinometer (test)
+- Owner approved animated horizon visual; .00 individual phone/CI acceptance not reported. Native Canvas ball with sky/ground, pitch ladder, roll ticks, fixed marker, numeric values, calibration retained. Positive top/right-raised angle conventions preserved.
+- Event-driven smooth motion, nominal 34 ms steps; stop when settled or paused/detached/invalid/stale. Immediate first reading/calibration/reset, neutral dial without sensor reading. Adaptive screen size; no assets/dependencies/permissions/schema or signing changes.
+- Ten host SQLite tests and unchanged schema passed; new Android/Kotlin tests, lint, APK size and physical FPS/direction not run locally; CI not polled. Future micro versions shift: backup .02, restore .03, PDF .04, regression .05. No Phase 4.2 work.
+
 ## 0.0.4.00 — Kotlin Phase 4.1 Quick Tools & Inclinometer (test)
 - Owner reported 0.0.3.06 installed and safe; authorized 4.1 and explicit disabled-tool hardware message. Quick Tools Home card works without active vehicle.
 - Native dedicated Inclinometer screen: gravity preferred or filtered accelerometer fallback; display-relative pitch/roll, stationary zero/reset calibration, portrait/landscape, unavailable/invalid/stale state. No listener on Home or while paused; no new permissions, runtime dependencies, assets, database schema or signing/package changes.
