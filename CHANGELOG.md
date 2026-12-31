@@ -2,6 +2,11 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## Unreleased — Kotlin migration checkpoint 4 investigation
+
+- Owner accepted K3 on phone. Identified different Flutter and Kotlin database/photo roots: direct production package switch is unsafe.
+- Add test-only disposable SQLite/WAL/transaction experiments and Android synthetic v4 compatibility/path/unsupported-version tests; run host tests in Kotlin CI. No production migration, restore, package or app-data changes. Signed cross-runtime upgrade, device path and recovery tests remain pending.
+
 ## 0.0.1.08 — Kotlin migration checkpoint 3 (test)
 
 - Owner accepted K2 on phone. Add Maintenance dashboard/tab, counts, filters and active-car isolation, starter/custom schedule picker, review/save form, editable initial tracking basis, detail and enable/disable.

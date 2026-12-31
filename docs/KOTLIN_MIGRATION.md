@@ -12,8 +12,8 @@ Flutter .05 is the reference for feature parity. Do not advance to Phase 2.4 unt
 |---|---|---|
 | K1 | Native v4 DB and Garage/odometer core; clean initial state, persistent active selection, diagnostics | Accepted by owner on phone; CI passed |
 | K2 | Finish Garage parity (photo storage, theme, UI navigation/polish); port full maintenance engine/repository and its tests | Accepted by owner on phone |
-| K3 | Port maintenance dashboard/filter, starter/custom schedule creation, editing and initial basis .05 | Implemented; CI/device verification pending |
-| K4 | Synthetic same-package signed upgrade test, actual Flutter DB path/photo/WAL verification, backup/recovery and rollback; production ID switch only after owner acceptance | Pending |
+| K3 | Port maintenance dashboard/filter, starter/custom schedule creation, editing and initial basis .05 | Accepted by owner on phone |
+| K4 | Synthetic same-package signed upgrade test, actual Flutter DB path/photo/WAL verification, backup/recovery and rollback; production ID switch only after owner acceptance | In progress; synthetic checks added, real signed upgrade/rollback pending |
 | K5 | Resume original roadmap at Phase 2.4 | Blocked by earlier gates |
 
 ## K1 implementation
@@ -67,6 +67,32 @@ After successful CI, install `car_buddy_kotlin_test_0.0.1.08_universal_release.a
 4. Switch cars and check that schedules do not leak and the starter template is available for the other car. Restart in light/dark theme; test Back from detail and return from background. No head-unit test required.
 
 K4 (synthetic same-package migration/rollback) is the next gate, only after K3 acceptance. Phase 2.4 completion remains deferred.
+
+## K4 compatibility and recovery investigation
+
+Owner confirmed K3 installed and all functions are safe on the phone and authorized K4. Keep `com.carousis.carbuddy.kotlintest` separate from production, without altering or importing production data.
+
+### Path mismatch — blocker
+
+- Flutter's code uses `driftDatabase(name: 'carbuddy')` and `getApplicationDocumentsDirectory()` for managed photos. The [drift_flutter documentation](https://pub.dev/documentation/drift_flutter/latest/) specifies `carbuddy.sqlite` in the documents directory. On Android the documents API is backed by Flutter's [PathUtils.getDataDirectory](https://pub.dev/documentation/path_provider/latest/path_provider/getApplicationDocumentsDirectory.html). The exact path and sidecars on a device are not yet measured.
+- Kotlin uses `SQLiteOpenHelper(context, "carbuddy.sqlite", ...)`, which opens `context.getDatabasePath("carbuddy.sqlite")`, and saves photos relative to `context.filesDir`. These are different roots. Identical schema and app ID alone **do not migrate the file or photos**; a native launch at the production ID could look empty and create another database.
+- Do not switch the production application ID, change live paths, delete sidecars, or assume same-signature rollback is safe. Android can reject APK downgrades; schema and file changes can make old code unsafe. No rollback/restore feature exists yet.
+
+### Synthetic verification
+
+- Python/SQLite tests build a disposable v4 fixture using the checked-in Drift-derived SQL. With WAL auto-checkpoint disabled they demonstrate that copying only the main file can omit committed rows, while SQLite's online backup includes committed WAL data. Tests verify vehicle, photo reference, odometer, active car/theme, maintenance/completion, schema version, integrity, foreign keys, failed transaction rollback and snapshot independence. **Host SQLite tests only**: they do not prove an Android/Flutter backup implementation.
+- Robolectric tests use synthetic separate directories to demonstrate Kotlin does not automatically find the source, then place a closed v4 synthetic DB at the actual native helper path to check repository reading and unsupported-version non-destructive failure. These tests do not run Flutter, prove the Android path-provider implementation, migrate an active WAL, validate a real photo decode, perform a signed APK upgrade or implement restore.
+- `python3 -m unittest discover -s test/kotlin_migration -v`: 3 passed locally. Schema generation/validation passed locally. Android tests, build and signed APK remain for CI; owner requested no polling.
+- No live restore code, database path switch, user-facing migration, Android package/signing/schema/permission changes, or new runtime dependencies. The test workflow includes the Python experiments before existing Kotlin tests and signed release verification.
+
+### Remaining K4 gates — not yet complete
+
+1. Create an isolated **Flutter baseline and Kotlin successor** with the same non-production application ID, same certificate and increasing version codes; ensure they can be installed on the same phone without uninstalling. Current Flutter diagnostic is ARM64 and failed on the head unit; phone testing is acceptable. Do not claim the current .08→.08 Kotlin update validates a Flutter-to-Kotlin transition.
+2. Verify exact runtime source database and photo locations on that test app; capture WAL state, including committed data not yet checkpointed. Add representative multi-car, photo, theme, maintenance and legacy records; compare before/after values and constraints.
+3. Design and implement an explicit fail-closed migration with a consistent SQLite snapshot, safe file staging, validation and recovery; never overwrite existing data or silently initialize on mismatch/failure. Test interrupted copy, corrupt/unsupported schema, missing photo, insufficient storage and competing destination.
+4. Implement and test recovery/rollback with independent validated backup including photos. Validate Android package-manager downgrade restrictions and compatible schema versions rather than assuming the older APK can be reinstalled. Execute synthetic signed update on a phone and record results before considering production ID.
+
+K4 is **in progress**, not approved for production data or Phase 2.4.
 
 ## Build verification
 

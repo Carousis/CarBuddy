@@ -39,6 +39,8 @@ jobs:
         run: |
           python3 scripts/generate_native_schema.py
           git diff --exit-code -- kotlin-prototype/app/src/main/assets/schema-v4.sql
+      - name: Synthetic SQLite WAL and rollback checks
+        run: python3 -m unittest discover -s test/kotlin_migration -v
       - name: Kotlin tests and Android lint
         run: |
           set -euo pipefail
