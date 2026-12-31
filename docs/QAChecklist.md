@@ -63,6 +63,9 @@ Canonical QA test plan and runnable checklist for **native Kotlin / Android View
 - Host regression: `python -m unittest discover -s test/kotlin_migration -v` — 10/10 PASS; `python scripts/generate_native_schema.py` and byte comparison — PASS, unchanged v4 schema. Added 5 service-book tests (cost semantics/unknown prices, date bounds, wrapping, selected/archived vehicle isolation and optional sections, read-only PDF path/provider). Full Kotlin/Robolectric, lint, signed APK/size, actual rendered PDF, SAF/share/print, device/head-unit and backup/restore physical acceptance NOT RUN locally (SDK/Gradle/Kotlin/ADB unavailable). CI configured for full regression and per-test result artifact; no polling.
 - Expected signed APK car_buddy_kotlin_test_0.0.4.06_universal_release.apk. Prior .04 automated QA recorded above; no physical-device acceptance inferred. All applicable PDF/BKP/CLN/REG and prior regression cases remain unchecked until executed.
 
+## QA follow-up — .06 CI fix
+- CI attempt #36 ([run 53044734403](https://github.com/Carousis/CarBuddy/actions/runs/53044734403)) failed at `:app:compileDebugUnitTestKotlin`: provider test nested `apply` shadowed the non-null test context with nullable ContentProvider.context. Fixed by explicitly capturing the test application context and setting ProviderInfo; read-only test checks actual fixture bytes. No runtime code or versionName change; original .06 signed APK was never built. Synthetic SQL fixture verified locally (integrity OK, no FK violations, Rp150,000 selected-car total); full Android tests/build pending next CI.
+
 ## How to run and report
 
 - Copy this checklist for each build or record a separate QA run; keep permanent IDs and expected results unchanged unless requirements change. Mark only cases actually executed and passed. Record **PASS / FAIL / BLOCKED / NOT RUN / N/A**, observed result, reproduction steps, build/commit and device. A general owner approval is not an individual case result.

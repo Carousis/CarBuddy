@@ -66,15 +66,21 @@ class ServiceBookStoreTest {
         catch (_: IllegalArgumentException) { }
         val uri = Uri.Builder().scheme("content").authority(context.packageName + ".servicebook")
             .appendPath(pdf.name).build()
+        val appContext = context
         val provider = ServiceBookProvider().apply {
-            attachInfo(context, android.content.pm.ProviderInfo().apply {
-                authority = context.packageName + ".servicebook"
+            attachInfo(appContext, android.content.pm.ProviderInfo().apply {
+                authority = appContext.packageName + ".servicebook"
+                packageName = appContext.packageName
+                name = ServiceBookProvider::class.java.name
+                applicationInfo = appContext.applicationInfo
                 exported = false
                 grantUriPermissions = true
             })
         }
         assertEquals("application/pdf", provider.getType(uri))
-        provider.openFile(uri, "r").use { assertTrue(it.statSize > 0) }
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(provider.openFile(uri, "r")).use {
+            assertEquals("%PDF-test", it.bufferedReader().readText())
+        }
         try { provider.openFile(uri, "w").close(); fail("Expected write rejection") }
         catch (_: IllegalArgumentException) { }
     }
