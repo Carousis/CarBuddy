@@ -6,7 +6,7 @@ All notable project changes are documented here. This is an unreleased technical
 
 - Owner accepted .12 on phone. Scrollable landscape navigation rail for wide layouts; adjust Home columns to remaining width; preserve form inputs and picker callback on layout-only configuration changes. Restore page/history/maintenance selection on recreation; warn if an unsaved form was closed. Process-death drafts remain unsupported.
 - Home latest reading date uses a limited query; maintenance detail status colors consistent. No changes to thumbnail size, schema, signing, application ID or runtime dependencies.
-- Host SQL/SQLite and source checks; Android compilation, tests, lint, signed APK bytes and phone acceptance pending. No polling; Quick Tools and Phase 2.4 paused.
+- Host SQL/SQLite and source checks; Owner accepted .13 on phone; Android CI details and signed APK bytes not independently checked. No polling; Quick Tools and Phase 2.4 paused.
 
 ## 0.0.1.12 — Kotlin UI modernization: Maintenance and Settings (test)
 

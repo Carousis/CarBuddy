@@ -18,7 +18,7 @@ Flutter .05 source in this branch is the reference for feature parity. Owner cho
 | UI .10 | Native shared styles, icon navigation, Home | Accepted by owner on phone |
 | UI .11 | Garage/forms/history | Accepted by owner on phone |
 | UI .12 | Maintenance/Settings | Accepted by owner on phone |
-| UI .13 | Adaptive landscape/lifecycle/performance review | Implemented in source; CI and phone acceptance pending |
+| UI .13 | Adaptive landscape/lifecycle/performance review | Accepted by owner on phone; CI details not inspected |
 | Next | Review .13 and remaining risks with owner | No Quick Tools; Phase 2.4 not authorized |
 
 ## K1 implementation
@@ -159,3 +159,5 @@ Owner accepted .12 on phone and authorized .13. See [UI direction](NATIVE_UI_DIR
 - Local validation: schema generator, three host SQLite WAL/rollback tests, XML validation, diff check. Added Robolectric regression for wide/narrow navigation, unsaved reading on layout change, history after rotation, latest date with a backdated reading and saved mileage. Android SDK/Gradle unavailable locally: compilation, lint, Android tests, signed APK bytes and RAM/startup not verified. No CI polling.
 - Expected APK: `car_buddy_kotlin_test_0.0.1.13_universal_release.apk`. [Native CI](https://github.com/Carousis/CarBuddy/actions/workflows/kotlin-prototype.yml?query=branch%3Amigration%2Fkotlin-native).
 - Phone acceptance: install over .12, without uninstalling. Verify all existing test records and photos, rotate Home/Garage/Maintenance/Settings, test large text, rotate while editing a car/reading/schedule and while choosing a photo, verify draft retained on normal rotation and Save/Cancel still correct. Open history and schedule detail/filter before rotation; verify target retained. Try narrow landscape (bottom nav), wider landscape (rail), Light/Dark, background/return. Actual process-death drafts are not supported. Compare settled PSS and cold first-draw timings in Settings on same device/settings/data; report median/range and actual APK size. Head-unit testing deferred until owner is ready; no real data before recovery. Await owner approval before choosing next scope.
+
+Owner subsequently reported .13 installed and safe on phone. See [final migration review](KOTLIN_FINAL_REVIEW.md); individual test cases and CI results were not independently verified.

@@ -38,7 +38,7 @@ Owner approved the general look and accepted .09 on phone; evaluate each styled 
 | .10 | Shared UiStyle, dark/light themes, icons, bottom navigation, Home | Accepted by owner on phone |
 | .11 | Garage, vehicle and odometer forms/history | Accepted by owner on phone |
 | .12 | Maintenance dashboard/detail/form and Settings | Accepted by owner on phone |
-| .13 | Adaptive landscape navigation, lifecycle and performance review | Implemented in source; CI and phone acceptance pending |
+| .13 | Adaptive landscape navigation, lifecycle and performance review | Accepted by owner on phone; CI details not inspected |
 
 ### .10 implementation decisions
 
