@@ -61,10 +61,10 @@ internal class FuelRepository(
         // The original row/reading are restored if any part of this transaction fails.
         if (previous != null && !unchanged) {
             check(db.delete("fuel_records", "id=? AND vehicle_id=?", arrayOf(fuelId, carId)) == 1)
-            db.removeUnusedLinkedReading(carId, previous.readingId)
         }
         val readingId = if (unchanged) previous!!.readingId
-            else db.linkedReading(carId, date, actualKm, timestamp, currentDate(), source = "fuel")
+            else db.linkedReading(carId, date, actualKm, timestamp, currentDate(),
+                source = "fuel", replacingReadingId = previous?.readingId)
         val values = ContentValues().apply {
             put("date", date); put("odometer_reading_id", readingId)
             put("fuel_type", type.trim()); put("volume_ml", volumeMl); put("total_price_idr", totalPrice)

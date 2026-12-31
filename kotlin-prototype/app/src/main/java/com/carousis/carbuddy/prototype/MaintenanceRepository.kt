@@ -95,7 +95,7 @@ internal class MaintenanceRepository(
             LEFT JOIN odometer_readings r ON r.id=e.odometer_reading_id AND r.vehicle_id=?
                 AND r.reading_date=e.completed_date
             WHERE e.schedule_id=?
-            ORDER BY e.completed_date DESC, e.created_at DESC, e.id DESC
+            ORDER BY e.completed_date DESC, r.sequence DESC, e.created_at DESC, e.id DESC
         """.trimIndent(), arrayOf(carId, carId, scheduleId)).use { c ->
             buildList {
                 while (c.moveToNext()) add(Completion(
@@ -131,9 +131,9 @@ internal class MaintenanceRepository(
             val detach = ContentValues().apply { putNull("odometer_reading_id") }
             check(db.update("maintenance_events", detach, "id=?", arrayOf(id)) == 1)
             check(db.update("service_records", detach, "id=?", arrayOf(serviceId)) == 1)
-            db.removeUnusedLinkedReading(carId, previous.readingId)
         }
-        val readingId = if (unchangedReading) previous!!.readingId else db.linkedReading(carId, date, actualKm, timestamp, currentDate())
+        val readingId = if (unchangedReading) previous!!.readingId
+            else db.linkedReading(carId, date, actualKm, timestamp, currentDate(), replacingReadingId = previous?.readingId)
         val service = ContentValues().apply {
             put("service_date", date); put("odometer_reading_id", readingId)
             put("notes", notes?.trim()?.ifEmpty { null }); put("updated_at", timestamp)
@@ -189,9 +189,12 @@ internal class MaintenanceRepository(
 
     private fun detail(carId: String, archived: Boolean, schedule: Schedule, km: Long?, date: String): ScheduleDetail {
         val completion = db.rawQuery("""
-            SELECT id, completed_date, odometer_reading_id FROM maintenance_events WHERE schedule_id=?
-            ORDER BY completed_date DESC, created_at DESC, id DESC LIMIT 1
-        """.trimIndent(), arrayOf(schedule.id)).use { c ->
+            SELECT e.id, e.completed_date, e.odometer_reading_id FROM maintenance_events e
+            LEFT JOIN odometer_readings r ON r.id=e.odometer_reading_id AND r.vehicle_id=?
+                AND r.reading_date=e.completed_date
+            WHERE e.schedule_id=?
+            ORDER BY e.completed_date DESC, r.sequence DESC, e.created_at DESC, e.id DESC LIMIT 1
+        """.trimIndent(), arrayOf(carId, schedule.id)).use { c ->
             if (c.moveToFirst()) Triple(c.getString(0)!!, c.getString(1)!!, c.getString(2)) else null
         }
         val completedKm = if (completion != null && completion.third != null) {

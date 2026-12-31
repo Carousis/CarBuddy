@@ -120,9 +120,9 @@ internal class ServiceRepository(
             val detach = ContentValues().apply { putNull("odometer_reading_id") }
             db.update("maintenance_events", detach, "service_record_id=?", arrayOf(serviceId))
             check(db.update("service_records", detach, "id=? AND vehicle_id=?", arrayOf(serviceId, carId)) == 1)
-            db.removeUnusedLinkedReading(carId, previous.readingId)
         }
-        val readingId = if (unchanged) previous!!.readingId!! else db.linkedReading(carId, date, actualKm, timestamp, currentDate())
+        val readingId = if (unchanged) previous!!.readingId!!
+            else db.linkedReading(carId, date, actualKm, timestamp, currentDate(), replacingReadingId = previous?.readingId)
         val values = ContentValues().apply {
             put("service_date", date); put("odometer_reading_id", readingId)
             put("workshop_name", workshop?.trim()?.ifEmpty { null })

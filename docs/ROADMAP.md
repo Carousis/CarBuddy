@@ -48,7 +48,7 @@ Gate: sensor verified on real device stationary, PDF opens/prints/shares, comple
 
 ## 5 — Personal-use stabilization
 
-Owner selected personal use, approved the six-step breakdown and requested audit/documentation only in 5.1. See [Phase 5.1 audit and 5.2–5.6 plan](PHASE_5_AUDIT.md). Preserve existing Kotlin application ID/signing. A 1.0 label or public distribution is not an automatic phase outcome.
+Owner selected personal use, approved the six-step breakdown and requested audit/documentation only in 5.1; subsequently authorized 5.2 integration and calculation testing plus evidenced fixes. Candidate 0.0.5.00 implemented; see [5.2 report](PHASE_5_2_REPORT.md). Android/device acceptance pending; 5.3 is not yet authorized. See [Phase 5.1 audit and 5.2–5.6 plan](PHASE_5_AUDIT.md). Preserve existing Kotlin application ID/signing. A 1.0 label or public distribution is not an automatic phase outcome.
 
 5.1 audit; 5.2 integration/correctness; 5.3 layout/usability; 5.4 measured performance and stability; 5.5 normal backup/restore and in-place updates; 5.6 relevant regression and owner review. Address evidenced daily-use problems first. Emergency restore when active DB cannot open is deferred by owner, not a Phase 5 implementation gate. OBD remains Phase 6; Tax/Workshop Phase 7, repair/catalog remain deferred pending review.
 

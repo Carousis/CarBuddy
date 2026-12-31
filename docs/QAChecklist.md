@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.4.06-kotlin (Phase 4.4–4.5 PDF service book & final regression). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline candidate: 0.0.5.00-kotlin (Phase 5.2 integration and calculation fixes). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -71,6 +71,22 @@ Canonical QA test plan and runnable checklist for **native Kotlin / Android View
 - **PASS (host only):** 14 fixture/script/asset blobs matched exact baseline; `python3 -m unittest discover -s test/kotlin_migration -v` 10/10; `python3 scripts/generate_native_schema.py` generated v4 blob `c712eaa61e9b610b896149cadad91daaa3b0f6b7`, unchanged.
 - **NOT RUN in this audit:** Kotlin/Robolectric, Android lint/build, current .06 CI verification, signed APK size, backup/restore/PDF/inclinometer case-by-case and head-unit measurements. No CI polling. Prior .04 CI and earlier user general acceptance are not current per-case proof.
 - See [Phase 5 audit](PHASE_5_AUDIT.md) A5-01–06; print-page handling is an investigation, not a confirmed bug. Existing REG/BKP/PDF/CLN cases retain their checkboxes.
+
+## QA run — 2027-01-01, Phase 5.2 / 0.0.5.00
+
+- Source baseline `f4d8a5a2018ddbb260ee968cd08b39b3cbdbca35`; owner authorized integration and calculation testing, evidenced fixes, documentation, commit/push. No separate feature scope.
+- **FAIL → PASS (host SQL, P52-001):** same-day completion recorded out of order previously selected the earlier reading; native history and due-selection SQL now agree on the later odometer sequence. **PASS (host SQL, P52-003):** two-car/date query isolation and known totals, including a prior purchase counted once, using an independent Decimal oracle. The host does not execute Kotlin arithmetic or repository transactions.
+- **PASS (host):** 12/12 SQLite tests (10 existing + 2 integration); generated v4 schema blob `c712eaa61e9b610b896149cadad91daaa3b0f6b7` unchanged.
+- **NOT RUN:** three new `Phase5IntegrationTest` Robolectric tests, remaining Kotlin suite/lint/build/signed APK size, physical notification and UI/PDF checks. No Android SDK, Gradle, Kotlin compiler or ADB. No CI polling. No complete QA cases marked passed.
+- Expected APK: `car_buddy_kotlin_test_0.0.5.00_universal_release.apk`; install in place over .06 only after CI succeeds. Use disposable cars for the following tests; do not clear personal data.
+
+| Case | Scenario / expected | Verification |
+|---|---|---|
+| P52-001 (A/D) | Record same-task completion at later odometer then enter earlier same-day completion using an existing reading; next due uses later mileage, snooze remains; deleting latest falls back and clears snooze. | PASS native SQL portion; Android/device NOT RUN |
+| P52-002 (A/D) | Same-date fuel, service and Quick Complete corrections between surrounding readings retain position; invalid correction rolls back; manual/shared observations retained. | Code path reviewed; Kotlin/device NOT RUN |
+| P52-003 (A/D) | Two cars, shared service/fuel mileage, two tasks, paid part Rp320000, fractional labor Rp50000, unknown/free lines, two fills: car A Rp650000 known/1 incomplete, car B Rp50000, all Rp700000; 10.0 km/L, Rp1000/km; date/source and car filters, PDF snapshot, reminder eligibility and archived isolation. | PASS native SQL/independent arithmetic subset; combined Kotlin/device NOT RUN |
+
+Cross-reference prior ODO-004, QCK-003/005, SVC-004, FUEL-005, REM-005, SNZ-003 and relevant expense/PDF cases. See [Phase 5.2 report](PHASE_5_2_REPORT.md).
 
 ## How to run and report
 

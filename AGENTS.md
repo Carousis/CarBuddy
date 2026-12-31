@@ -1,8 +1,8 @@
 # CarBuddy agent instructions
 
-## Current authority — Phase 5.1 (2027-01-01)
+## Current authority — Phase 5.2 (2027-01-01)
 
-Owner reports 0.0.4.06 installed and generally safe on phone; individual test results not provided. Owner chose personal-use stabilization, agreed 5.1–5.6 and authorized only 5.1 audit plus documentation. See [Phase 5 audit](docs/PHASE_5_AUDIT.md). Keep scope simple, preserve app ID/signing/data and do not implement further steps without direction. Backup/restore exists in .04/.06; earlier statements that it is unimplemented are historical. Emergency restore for an unopenable active DB is deferred by owner; do not add it as a Phase 5 gate. Use disposable test data for backup/restore checks, no uninstall/clear of working app. No CI polling unless requested.
+Owner reports 0.0.4.06 installed and generally safe on phone; individual test results not provided. Owner chose personal-use stabilization, agreed 5.1–5.6 and completed the 5.1 audit. Owner authorized integration/calculation testing and evidenced fixes only in 5.2; version 0.0.5.00 candidate, Android/device verification pending. See [Phase 5 audit](docs/PHASE_5_AUDIT.md) and [Phase 5.2 report](docs/PHASE_5_2_REPORT.md). Keep scope simple, preserve app ID/signing/data and do not implement further steps without direction. Backup/restore exists in .04/.06; earlier statements that it is unimplemented are historical. Emergency restore for an unopenable active DB is deferred by owner; do not add it as a Phase 5 gate. Use disposable test data for backup/restore checks, no uninstall/clear of working app. No CI polling unless requested.
 
 ## Scope and authority
 

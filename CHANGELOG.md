@@ -2,6 +2,11 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.00 — Kotlin Phase 5.2 integration and calculations (test)
+- Fix same-date maintenance completion selection: valid linked odometer sequence before creation time, consistently for due/history/cycle cleanup, with legacy unknown-mileage fallback. Preserve earlier position for same-date correction of an exclusively owned service/fuel/Quick Complete observation; shared/manual and exact-date/km reuse remain protected.
+- Added host query regression (baseline FAIL, fixed PASS) and integration read-query fixture; three Robolectric end-to-end/correction/cycle tests added. Host 12/12 passed; generated v4 schema unchanged. Android/Kotlin tests, lint, signed APK size and device acceptance not run locally; no CI polling.
+- No new runtime dependencies, permissions, schema, application ID or signing changes. Phase 5.3 remains gated.
+
 ## Phase 5.1 — personal-use audit (documentation only)
 - Owner reported .06 installed/tried safely on phone, selected personal-use stabilization and authorized audit/documentation only. Added Phase 5.1–5.6 scope and evidence-based findings; deferred special corrupt-database recovery entry. No app code, APK version or dependency changes.
 - Host: 14 fixture/script/asset blobs matched baseline, 10 SQLite tests passed and generated v4 schema unchanged. Android/.06 CI and device-specific results not independently verified; no CI polling.

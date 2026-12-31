@@ -8,6 +8,8 @@ Owner selected Kotlin following successful head-unit installation and reported 1
 
 See the [QA checklist for every implemented feature](docs/QAChecklist.md) and the [Phase 2.6 scope and verification](docs/PHASE_2_6_SCOPE.md), [Phase 2.5 scope and verification](docs/PHASE_2_5_SCOPE.md), [Phase 2.4 scope and verification](docs/PHASE_2_4_SCOPE.md) and the [final Kotlin migration review](docs/KOTLIN_FINAL_REVIEW.md) for remaining risks and verification limits.
 
+**Current native candidate: 0.0.5.00 (Phase 5.2).** Personal-use stabilization: corrected same-day maintenance basis and historical linked-reading correction. [Audit](docs/PHASE_5_AUDIT.md) · [Integration and calculation report](docs/PHASE_5_2_REPORT.md). Android build and device acceptance pending; install in place after successful CI.
+
 ## Legacy Flutter status
 
 **Phase 2.3 baseline micro update (.05) implemented; verification pending.** Owner accepted Phase 2.2 and confirmed the .01 in-place update preserves data. Use test data until backup/recovery is established.
