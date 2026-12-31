@@ -311,6 +311,59 @@ class MaintenanceScreenTest {
         }
     }
 
+    @Test fun quickCompleteCancelSaveCorrectAndRemove() {
+        val context: Context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("carbuddy.sqlite")
+        try {
+            val (carId, scheduleId) = Store(context).use { store ->
+                store.addCar(VehicleDetails("A", "One", 2004), 185000, today())
+                val id = store.activeId()!!
+                id to store.maintenance.saveSchedule(id, MaintenancePlan("Oil", intervalKm = 5000, initialKm = 180000))
+            }
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                val activity = controller.get()
+                fun root() = activity.window.decorView
+                click(root(), "Maintenance")
+                click(root(), "Oil · Due")
+                click(root(), "Mark as completed")
+                val first = latestDialog()
+                assertEquals("", views(first.window!!.decorView).filterIsInstance<EditText>().toList()[1].text.toString())
+                click(first.window!!.decorView, "Cancel")
+                Store(context).use { assertTrue(it.maintenance.completionHistory(carId, scheduleId).isEmpty()) }
+                click(root(), "Mark as completed")
+                val form = latestDialog()
+                val fields = views(form.window!!.decorView).filterIsInstance<EditText>().toList()
+                fields[1].setText("185100")
+                fields[2].setText("Oil replaced")
+                click(form.window!!.decorView, "Complete maintenance")
+                assertTrue(hasText(root(), "Completion history"))
+                assertTrue(hasText(root(), "Oil replaced"))
+                Store(context).use {
+                    assertEquals(190100L, it.maintenance.due(carId, scheduleId).dueKm!!)
+                    assertEquals(2, it.readings(carId).size)
+                }
+                click(root(), "Correct completion")
+                val correction = latestDialog()
+                views(correction.window!!.decorView).filterIsInstance<EditText>().toList()[1].setText("185200")
+                click(correction.window!!.decorView, "Save correction")
+                Store(context).use { assertEquals(190200L, it.maintenance.due(carId, scheduleId).dueKm!!) }
+                click(root(), "Remove completion")
+                latestDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                idle()
+                Store(context).use {
+                    assertTrue(it.maintenance.completionHistory(carId, scheduleId).isEmpty())
+                    assertEquals(185000L, it.maintenance.due(carId, scheduleId).dueKm!!)
+                    assertEquals(1, it.readings(carId).size)
+                }
+            } finally {
+                controller.pause().stop().destroy()
+            }
+        } finally {
+            context.deleteDatabase("carbuddy.sqlite")
+        }
+    }
+
     private fun latestDialog(): AlertDialog = ShadowAlertDialog.getLatestAlertDialog()
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 

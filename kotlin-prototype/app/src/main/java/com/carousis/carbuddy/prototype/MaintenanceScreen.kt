@@ -131,7 +131,10 @@ internal class MaintenanceScreen(
             text(parent, "Stored initial basis: ${plan.initialDate ?: "Date unknown"} · ${mileage(plan.initialKm)}", 14f)
         }
         text(parent, "Warning: ${plan.warningKm} km · ${plan.warningDays} days")
-        ui.action(parent, "Edit schedule", primary = true) { attempt { scheduleForm(repo, car, detail = detail) } }
+        if (plan.enabled) ui.action(parent, "Mark as completed", primary = true) {
+            attempt { completionForm(repo, car, detail) }
+        }
+        ui.action(parent, "Edit schedule") { attempt { scheduleForm(repo, car, detail = detail) } }
         val action = if (plan.enabled) "Disable" else "Enable"
         button(parent, "$action schedule") {
             confirm("$action schedule?", "History and template identity will be kept. Any current one-time adjustment or snooze will be cleared.") {
@@ -139,6 +142,93 @@ internal class MaintenanceScreen(
                 refresh()
             }
         }
+        ui.label(parent, "Completion history", 20f, medium = true)
+        val history = repo.completionHistory(car.id, entry.id)
+        if (history.isEmpty()) text(parent, "No completions recorded.")
+        history.forEachIndexed { index, completion ->
+            val historyCard = ui.card(parent)
+            ui.label(historyCard, "${completion.date} · ${mileage(completion.km)}", 18f, medium = true)
+            if (index == 0) ui.label(historyCard, "Latest", 14f, ui.accentText)
+            completion.notes?.let { ui.label(historyCard, it, 15f) }
+            if (completion.correctable) {
+                ui.action(historyCard, "Correct completion") {
+                    attempt { completionForm(repo, car, detail, completion) }
+                }
+                ui.action(historyCard, "Remove completion") {
+                    confirm("Remove completion?", "Remove this simple service record and recalculate the maintenance schedule? Unrelated readings will be kept.") {
+                        repo.removeCompletion(car.id, entry.id, completion.id)
+                        refresh()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun completionForm(
+        repo: MaintenanceRepository, car: Car, detail: ScheduleDetail, previous: Completion? = null
+    ) = with(activity) {
+        val content = column()
+        ui.label(content, car.details.label, 22f, medium = true)
+        ui.label(content, detail.entry.name, 18f, medium = true)
+        val date = dateField(content, "Date completed", previous?.date ?: today())
+        val km = field(content, "Actual odometer (km, optional)", previous?.km?.toString(), true)
+        ui.label(content, "Last recorded: ${mileage(car.km)}", 14f, ui.muted)
+        ui.label(content, "Leave blank if the actual mileage is unknown.", 14f, ui.muted)
+        val notes = field(content, "Notes (optional)", previous?.notes)
+        val previewCard = ui.card(content)
+        ui.label(previewCard, "Next regular interval from this completion", 16f, medium = true)
+        val preview = ui.label(previewCard, "", 16f)
+        ui.label(content, "Older completions may leave the current schedule unchanged. No cost is recorded.", 14f, ui.muted)
+        fun readDate() = (date.raw() ?: error("Enter the completion date.")).also {
+            validateHistoryDate(it, today())
+        }
+        fun readKm() = km.number("actual mileage")?.also {
+            require(it in 0..999999999) { "Enter a valid nonnegative odometer reading." }
+        }
+        fun updatePreview() {
+            preview.text = try {
+                val due = calculateMaintenanceDue(detail.plan, today(), car.km, readDate(), readKm())
+                listOfNotNull(
+                    if (detail.plan.intervalValue != null) due.originalDate ?: "Date unknown" else null,
+                    if (detail.plan.intervalKm != null) mileage(due.originalKm) else null
+                ).joinToString(" · ")
+            } catch (e: Exception) {
+                e.message ?: "Enter valid completion details."
+            }
+        }
+        val watcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) = updatePreview()
+        }
+        date.addTextChangedListener(watcher)
+        km.addTextChangedListener(watcher)
+        updatePreview()
+        val initial = formValues(content)
+        val dialog = FormDialog(this, if (previous == null) "Complete maintenance" else "Correct completion",
+            content, if (previous == null) "Complete maintenance" else "Save correction") {
+            formValues(content) != initial
+        }
+        formDialog = dialog
+        dialog.setOnDismissListener { if (formDialog === dialog) formDialog = null }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { dialog.cancel() }
+            val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            save.setOnClickListener {
+                if (!dialog.isShowing || !save.isEnabled) return@setOnClickListener
+                save.isEnabled = false
+                try {
+                    attempt {
+                        repo.saveCompletion(car.id, detail.entry.id, readDate(), readKm(), notes.raw(), previous?.id)
+                        dialog.dismiss()
+                        refresh()
+                    }
+                } finally {
+                    if (dialog.isShowing) save.isEnabled = true
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun chooseTemplate(repo: MaintenanceRepository, car: Car) = with(activity) {

@@ -3,6 +3,7 @@ package com.carousis.carbuddy.prototype
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
 import java.util.UUID
 
 internal data class Car(val id: String, val details: VehicleDetails, val km: Long?, val archived: Boolean)
@@ -95,13 +96,7 @@ internal class Store(context: Context) : AutoCloseable {
         ORDER BY reading_date DESC, sequence DESC, id DESC LIMIT 1
     """.trimIndent(), arrayOf(carId)).use { if (it.moveToFirst()) it.getString(0) else null }
 
-    fun readings(carId: String): List<Reading> = db.rawQuery("""
-        SELECT id, reading_date, reading_km, sequence, source, notes FROM odometer_readings
-        WHERE vehicle_id=? ORDER BY reading_date DESC, sequence DESC, id DESC
-    """.trimIndent(), arrayOf(carId)).use { c ->
-        buildList { while (c.moveToNext()) add(Reading(c.getString(0), c.getString(1), c.getLong(2),
-            c.getLong(3), c.getString(4), c.getString(5))) }
-    }
+    fun readings(carId: String): List<Reading> = db.vehicleReadings(carId)
 
     private fun readingValues(reading: Reading) = ContentValues().apply {
         put("reading_date", reading.date); put("reading_km", reading.km); put("notes", reading.notes)
@@ -154,4 +149,12 @@ internal class Store(context: Context) : AutoCloseable {
     override fun close() = helper.close()
 
     private fun Cursor.longOrNull(index: Int) = if (isNull(index)) null else getLong(index)
+}
+
+internal fun SQLiteDatabase.vehicleReadings(carId: String): List<Reading> = rawQuery("""
+    SELECT id, reading_date, reading_km, sequence, source, notes FROM odometer_readings
+    WHERE vehicle_id=? ORDER BY reading_date DESC, sequence DESC, id DESC
+""".trimIndent(), arrayOf(carId)).use { c ->
+    buildList { while (c.moveToNext()) add(Reading(c.getString(0), c.getString(1), c.getLong(2),
+        c.getLong(3), c.getString(4), c.getString(5))) }
 }

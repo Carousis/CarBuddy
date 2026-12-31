@@ -67,3 +67,5 @@ Database CHECKs enforce positive intervals/quantity, nonnegative money and milea
 
 
 Micro update 0.0.1.05: schedule creation populates existing `initial_date` and `initial_km` from the accepted default or manual values. These are tracking assumptions, not actual service/odometer records. Edit can change the initial basis; latest actual completion still overrides it. No migration or backfill of existing schedules.
+
+Phase 2.4 native Quick Complete uses the existing v4 tables: one service record and one linked event per selected task; optional actual odometer is shared between both, with exact same-date/km reuse or a validated new service-source reading. Unknown mileage stays NULL. No service items are synthesized. Edit and removal are limited to simple single-task service records without invoice items, attachments, linked repairs or workshop/complaint fields. Edit detaches/relinks both references atomically and removes unused service readings only when safe; manual and shared readings are preserved. The latest completion determines the cycle, and changes to its identity/date/km clear existing overrides/snooze. No migration or backfill.

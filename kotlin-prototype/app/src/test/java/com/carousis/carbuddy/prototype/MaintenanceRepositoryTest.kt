@@ -158,4 +158,113 @@ class MaintenanceRepositoryTest {
         }
     }
 
+    private fun count(table: String): Int = db.rawQuery("SELECT count(*) FROM $table", null).use {
+        it.moveToFirst(); it.getInt(0)
+    }
+
+    @Test fun quickCompleteReusesReadingAndAllowsUnknownMileage() {
+        val schedule = repo.saveSchedule("a", plan)
+        val other = repo.saveSchedule("a", plan.copy(name = "Other"))
+        db.execSQL("INSERT INTO maintenance_adjustments(schedule_id,original_due_date,original_due_km,adjusted_due_km,created_at) VALUES (?,'2025-04-01',185000,186000,1)", arrayOf(schedule))
+        val first = repo.saveCompletion("a", schedule, "2024-12-30", 185000, "Oil")
+        assertEquals(0, count("maintenance_adjustments"))
+        assertEquals("ra", repo.completionHistory("a", schedule).single().readingId)
+        assertEquals(190000L, repo.due("a", schedule).dueKm!!)
+        assertEquals("2025-06-30", repo.due("a", schedule).dueDate)
+        assertEquals(185000L, repo.due("a", other).dueKm!!)
+        assertEquals(2, count("odometer_readings"))
+        assertEquals(1, count("service_records"))
+        assertEquals(0, count("service_items"))
+        db.rawQuery("SELECT s.odometer_reading_id FROM service_records s JOIN maintenance_events e ON e.service_record_id=s.id WHERE s.odometer_reading_id=e.odometer_reading_id", null).use {
+            assertTrue(it.moveToFirst()); assertEquals("ra", it.getString(0))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            repo.saveCompletion("a", schedule, "2024-12-30", 185000, null)
+        }
+        repo.saveCompletion("a", schedule, "2024-12-30", null, "Unknown", first)
+        assertNull(repo.due("a", schedule).dueKm)
+        assertTrue(repo.due("a", schedule).missingKm)
+        assertEquals("2025-06-30", repo.due("a", schedule).dueDate)
+        assertEquals(2, count("odometer_readings"))
+        repo.removeCompletion("a", schedule, first)
+        assertEquals(185000L, repo.due("a", schedule).dueKm!!)
+        assertEquals(2, count("odometer_readings"))
+        assertEquals(0, count("service_records"))
+    }
+
+    @Test fun correctionPreservesSharedAndManualReadingsAndRecalculatesLatestCycle() {
+        val schedule = repo.saveSchedule("a", plan)
+        val other = repo.saveSchedule("a", plan.copy(name = "Other"))
+        val older = repo.saveCompletion("a", schedule, "2024-11-30", 181000, null)
+        val latest = repo.saveCompletion("a", schedule, "2024-12-30", 185100, null)
+        val shared = repo.saveCompletion("a", other, "2024-12-30", 185100, null)
+        val latestRow = repo.completionHistory("a", schedule).first()
+        val oldReading = latestRow.readingId
+        assertEquals(oldReading, repo.completionHistory("a", other).single().readingId)
+        db.execSQL("INSERT INTO maintenance_adjustments(schedule_id,baseline_event_id,original_due_date,original_due_km,adjusted_due_km,created_at) VALUES (?,?,'2025-06-30',190100,191100,1)", arrayOf(schedule, latest))
+        db.execSQL("INSERT INTO maintenance_snoozes(schedule_id,baseline_event_id,snoozed_until) VALUES (?,?,1000)", arrayOf(schedule, latest))
+        val backdated = repo.saveCompletion("a", schedule, "2024-10-30", null, "Older historical")
+        assertEquals(latest, repo.completionHistory("a", schedule).first().id)
+        assertEquals(191100L, repo.due("a", schedule).dueKm!!)
+        repo.removeCompletion("a", schedule, backdated)
+        repo.saveCompletion("a", schedule, "2024-11-30", 182000, "Corrected older", older)
+        assertEquals(191100L, repo.due("a", schedule).dueKm!!)
+        assertEquals(1, count("maintenance_snoozes"))
+        assertEquals(4, count("odometer_readings"))
+        repo.saveCompletion("a", schedule, "2024-12-30", 185200, "Corrected latest", latest)
+        assertEquals(latestRow.serviceId, repo.completionHistory("a", schedule).first().serviceId)
+        assertEquals(190200L, repo.due("a", schedule).dueKm!!)
+        assertEquals(190100L, repo.due("a", other).dueKm!!)
+        assertEquals(0, count("maintenance_adjustments"))
+        assertEquals(0, count("maintenance_snoozes"))
+        assertEquals(5, count("odometer_readings"))
+        repo.removeCompletion("a", schedule, latest)
+        assertEquals(187000L, repo.due("a", schedule).dueKm!!)
+        assertEquals(185100L, repo.dashboard("a").currentKm!!)
+        repo.removeCompletion("a", other, shared)
+        assertEquals(185000L, repo.dashboard("a").currentKm!!)
+        assertEquals(3, count("odometer_readings"))
+        assertEquals(1, count("service_records"))
+    }
+
+    @Test fun quickCompleteRejectsInvalidOrComplexRecordsAndRollsBackAllWrites() {
+        val schedule = repo.saveSchedule("a", plan)
+        assertThrows(IllegalStateException::class.java) {
+            repo.saveCompletion("b", schedule, "2024-12-30", 1000, null)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            repo.saveCompletion("a", schedule, "2024-12-31", null, null)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            repo.saveCompletion("a", schedule, "2024-12-30", 184999, null)
+        }
+        db.execSQL("CREATE TRIGGER fail_event BEFORE INSERT ON maintenance_events BEGIN SELECT RAISE(ABORT, 'test failure'); END")
+        assertThrows(android.database.sqlite.SQLiteException::class.java) {
+            repo.saveCompletion("a", schedule, "2024-12-30", 185100, null)
+        }
+        assertEquals(2, count("odometer_readings"))
+        assertEquals(0, count("service_records"))
+        db.execSQL("DROP TRIGGER fail_event")
+        val id = repo.saveCompletion("a", schedule, "2024-12-30", 185100, null)
+        // Failed correction must restore both links and the old reading.
+        assertThrows(IllegalArgumentException::class.java) {
+            repo.saveCompletion("a", schedule, "2024-12-30", 184000, null, id)
+        }
+        val history = repo.completionHistory("a", schedule).single()
+        assertEquals(185100L, history.km!!)
+        assertEquals(190100L, repo.due("a", schedule).dueKm!!)
+        db.execSQL("INSERT INTO service_items(id,service_record_id,name,category,unit_price) VALUES ('item',?,'Oil','parts',10000)", arrayOf(history.serviceId))
+        assertFalse(repo.completionHistory("a", schedule).single().correctable)
+        assertThrows(IllegalStateException::class.java) { repo.removeCompletion("a", schedule, id) }
+        repo.setScheduleEnabled("a", schedule, false)
+        assertThrows(IllegalStateException::class.java) {
+            repo.saveCompletion("a", schedule, "2024-12-30", null, null)
+        }
+        db.execSQL("UPDATE vehicles SET archived_at=1 WHERE id='a'")
+        assertThrows(IllegalStateException::class.java) { repo.removeCompletion("a", schedule, id) }
+        assertEquals(1, count("service_records"))
+        assertEquals(1, count("maintenance_events"))
+        assertEquals(1, count("service_items"))
+    }
+
 }

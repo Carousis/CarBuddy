@@ -19,3 +19,5 @@ Quick Complete, service creation, notifications, fuel, inclinometer and OBD were
 ## Suggested next discussion
 
 Consider recovery and draft durability before entering real data, and agree on a small phone regression checklist and measured performance comparison. Head-unit verification can wait until owner is ready. No further implementation is authorized by this review.
+
+Subsequent owner decision: backup/restore stays Phase 5, persistent draft recovery is not needed for short forms, and Phase 2.4 is authorized with scope in [PHASE_2_4_SCOPE.md](PHASE_2_4_SCOPE.md). The above review remains the historical .13 assessment.

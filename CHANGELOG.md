@@ -2,6 +2,11 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.2.00 — Native Quick Complete (Phase 2.4 test)
+
+- Complete a single actual maintenance task with date, optional actual mileage and notes; preview next regular interval, store linked simple service/event atomically, reuse exact odometer observation or create service reading. Show completion history, correct and confirm removal of simple service records; retain manual/shared readings and reconcile current due/cycle. No cost items, schema/signing/package/runtime dependency changes.
+- Host schema/SQLite tests and SQL smoke passed; Android repository/UI tests added but not run locally, CI and owner device acceptance pending. Backup/restore Phase 5; no persistent drafts or Phase 2.5 implementation. No CI polling.
+
 ## 0.0.1.13 — Kotlin UI modernization: adaptive navigation and lifecycle (test)
 
 - Owner accepted .12 on phone. Scrollable landscape navigation rail for wide layouts; adjust Home columns to remaining width; preserve form inputs and picker callback on layout-only configuration changes. Restore page/history/maintenance selection on recreation; warn if an unsaved form was closed. Process-death drafts remain unsupported.

@@ -161,3 +161,7 @@ Owner accepted .12 on phone and authorized .13. See [UI direction](NATIVE_UI_DIR
 - Phone acceptance: install over .12, without uninstalling. Verify all existing test records and photos, rotate Home/Garage/Maintenance/Settings, test large text, rotate while editing a car/reading/schedule and while choosing a photo, verify draft retained on normal rotation and Save/Cancel still correct. Open history and schedule detail/filter before rotation; verify target retained. Try narrow landscape (bottom nav), wider landscape (rail), Light/Dark, background/return. Actual process-death drafts are not supported. Compare settled PSS and cold first-draw timings in Settings on same device/settings/data; report median/range and actual APK size. Head-unit testing deferred until owner is ready; no real data before recovery. Await owner approval before choosing next scope.
 
 Owner subsequently reported .13 installed and safe on phone. See [final migration review](KOTLIN_FINAL_REVIEW.md); individual test cases and CI results were not independently verified.
+
+## Phase 2.4 — 0.0.2.00
+
+Owner accepted .13 and authorized Quick Complete with simple correction; backup/restore stays Phase 5, persistent drafts intentionally omitted. See [Phase 2.4 scope and verification](PHASE_2_4_SCOPE.md). Source implemented, Android CI and phone acceptance pending; no CI polling.

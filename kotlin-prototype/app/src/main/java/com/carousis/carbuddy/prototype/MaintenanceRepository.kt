@@ -5,6 +5,13 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import java.util.UUID
 
+internal data class Completion(
+    val id: String, val date: String, val km: Long?, val notes: String?,
+    val serviceId: String?, val readingId: String?, val correctable: Boolean
+) {
+    val basis get() = Triple(id, date, km)
+}
+
 internal class MaintenanceRepository(
     private val db: SQLiteDatabase,
     private val currentDate: () -> String = ::today,
@@ -65,6 +72,119 @@ internal class MaintenanceRepository(
             check(db.update("maintenance_schedules", values, "id=? AND vehicle_id=?", arrayOf(scheduleId, carId)) == 1)
             clearCycle(scheduleId)
         }
+    }
+
+    fun completionHistory(carId: String, scheduleId: String): List<Completion> {
+        schedule(carId, scheduleId)
+        return db.rawQuery("""
+            SELECT e.id, e.completed_date, r.reading_km, e.notes, e.service_record_id, e.odometer_reading_id,
+                CASE WHEN s.id IS NOT NULL AND s.vehicle_id=? AND s.service_date=e.completed_date
+                    AND s.odometer_reading_id IS e.odometer_reading_id
+                    AND (e.odometer_reading_id IS NULL OR r.id IS NOT NULL)
+                    AND s.workshop_name IS NULL AND s.complaint IS NULL
+                    AND NOT EXISTS (SELECT 1 FROM maintenance_events other WHERE other.service_record_id=s.id AND other.id<>e.id)
+                    AND NOT EXISTS (SELECT 1 FROM service_items WHERE service_record_id=s.id)
+                    AND NOT EXISTS (SELECT 1 FROM service_attachments WHERE service_record_id=s.id)
+                    AND NOT EXISTS (SELECT 1 FROM repair_issues WHERE service_record_id=s.id)
+                THEN 1 ELSE 0 END AS correctable
+            FROM maintenance_events e
+            LEFT JOIN service_records s ON s.id=e.service_record_id
+            LEFT JOIN odometer_readings r ON r.id=e.odometer_reading_id AND r.vehicle_id=?
+                AND r.reading_date=e.completed_date
+            WHERE e.schedule_id=?
+            ORDER BY e.completed_date DESC, e.created_at DESC, e.id DESC
+        """.trimIndent(), arrayOf(carId, carId, scheduleId)).use { c ->
+            buildList {
+                while (c.moveToNext()) add(Completion(
+                    c.string("id")!!, c.string("completed_date")!!, c.long("reading_km"),
+                    c.string("notes"), c.string("service_record_id"), c.string("odometer_reading_id"),
+                    c.long("correctable") == 1L
+                ))
+            }
+        }
+    }
+
+    // One service and one completion; both reference the same actual reading, if known.
+    fun saveCompletion(carId: String, scheduleId: String, date: String, km: Long?,
+                       notes: String?, completionId: String? = null): String = db.inTransaction {
+        check(!archived(carId)) { "This car is archived." }
+        val plan = schedule(carId, scheduleId).plan
+        check(completionId != null || plan.enabled) { "This schedule is disabled." }
+        validateHistoryDate(date, currentDate())
+        require(km == null || km in 0..999999999) { "Enter a valid nonnegative odometer reading." }
+        val history = completionHistory(carId, scheduleId)
+        val previous = completionId?.let { id ->
+            history.singleOrNull { it.id == id && it.correctable } ?: error("This completion cannot be changed.")
+        }
+        require(history.none { it.id != completionId && it.date == date && it.km == km }) {
+            "This completion is already recorded."
+        }
+        val timestamp = now()
+        val id = previous?.id ?: UUID.randomUUID().toString()
+        val serviceId = previous?.serviceId ?: UUID.randomUUID().toString()
+        val unchangedReading = previous != null && previous.date == date && previous.km == km
+        if (previous != null && !unchangedReading) {
+            val detach = ContentValues().apply { putNull("odometer_reading_id") }
+            check(db.update("maintenance_events", detach, "id=?", arrayOf(id)) == 1)
+            check(db.update("service_records", detach, "id=?", arrayOf(serviceId)) == 1)
+            removeUnusedServiceReading(carId, previous.readingId)
+        }
+        val readingId = if (unchangedReading) previous!!.readingId else km?.let { serviceReading(carId, date, it, timestamp) }
+        val service = ContentValues().apply {
+            put("service_date", date); put("odometer_reading_id", readingId)
+            put("notes", notes?.trim()?.ifEmpty { null }); put("updated_at", timestamp)
+        }
+        val event = ContentValues().apply {
+            put("completed_date", date); put("odometer_reading_id", readingId)
+            put("notes", notes?.trim()?.ifEmpty { null }); put("updated_at", timestamp)
+        }
+        if (previous == null) {
+            service.put("id", serviceId); service.put("vehicle_id", carId); service.put("created_at", timestamp)
+            db.insertOrThrow("service_records", null, service)
+            event.put("id", id); event.put("schedule_id", scheduleId)
+            event.put("service_record_id", serviceId); event.put("created_at", timestamp)
+            db.insertOrThrow("maintenance_events", null, event)
+        } else {
+            check(db.update("service_records", service, "id=? AND vehicle_id=?", arrayOf(serviceId, carId)) == 1)
+            check(db.update("maintenance_events", event, "id=? AND schedule_id=?", arrayOf(id, scheduleId)) == 1)
+        }
+        if (history.firstOrNull()?.basis != completionHistory(carId, scheduleId).firstOrNull()?.basis) clearCycle(scheduleId)
+        id
+    }
+
+    fun removeCompletion(carId: String, scheduleId: String, completionId: String) = db.inTransaction {
+        check(!archived(carId)) { "This car is archived." }
+        val history = completionHistory(carId, scheduleId)
+        val previous = history.singleOrNull { it.id == completionId && it.correctable }
+            ?: error("This completion cannot be removed.")
+        // Foreign key cascade removes only the one linked maintenance event.
+        check(db.delete("service_records", "id=? AND vehicle_id=?", arrayOf(previous.serviceId!!, carId)) == 1)
+        removeUnusedServiceReading(carId, previous.readingId)
+        if (history.firstOrNull()?.basis != completionHistory(carId, scheduleId).firstOrNull()?.basis) clearCycle(scheduleId)
+    }
+
+    private fun serviceReading(carId: String, date: String, km: Long, timestamp: Long): String {
+        val readings = db.vehicleReadings(carId)
+        readings.firstOrNull { it.date == date && it.km == km }?.let { return it.id }
+        val reading = Reading(UUID.randomUUID().toString(), date, km,
+            (readings.maxOfOrNull { it.sequence } ?: 0) + 1, "service")
+        validateChronology(readings, reading, currentDate())
+        db.insertOrThrow("odometer_readings", null, ContentValues().apply {
+            put("id", reading.id); put("vehicle_id", carId); put("reading_date", date)
+            put("reading_km", km); put("sequence", reading.sequence); put("source", reading.source)
+            put("created_at", timestamp); put("updated_at", timestamp)
+        })
+        return reading.id
+    }
+
+    private fun removeUnusedServiceReading(carId: String, readingId: String?) {
+        if (readingId == null) return
+        db.delete("odometer_readings", """
+            id=? AND vehicle_id=? AND source='service'
+            AND NOT EXISTS (SELECT 1 FROM service_records WHERE odometer_reading_id=odometer_readings.id)
+            AND NOT EXISTS (SELECT 1 FROM maintenance_events WHERE odometer_reading_id=odometer_readings.id)
+            AND (SELECT count(*) FROM odometer_readings WHERE vehicle_id=?) > 1
+        """.trimIndent(), arrayOf(readingId, carId, carId))
     }
 
     fun due(carId: String, scheduleId: String) = scheduleDetail(carId, scheduleId).entry.due
