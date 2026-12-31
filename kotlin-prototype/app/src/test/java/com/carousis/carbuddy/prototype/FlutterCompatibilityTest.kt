@@ -92,13 +92,36 @@ class FlutterCompatibilityTest {
             assertTrue(detail.entry.due.missingKm)
         }
         SQLiteDatabase.openDatabase(target.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            assertEquals(5, db.version)
+            assertEquals(7, db.version)
             db.rawQuery("PRAGMA integrity_check", null).use { assertTrue(it.moveToFirst()); assertEquals("ok", it.getString(0)) }
             db.rawQuery("PRAGMA foreign_key_check", null).use { assertEquals(0, it.count) }
             db.rawQuery("SELECT count(*) FROM maintenance_events", null).use { assertTrue(it.moveToFirst()); assertEquals(1, it.getInt(0)) }
         }
         assertTrue(flutterDb.exists())
         assertTrue(File(flutterDir, photoPath).exists())
+    }
+
+    @Test fun v5NativeUpgradePreservesExistingData() {
+        createFixture()
+        val target = context.getDatabasePath("carbuddy.sqlite")
+        target.parentFile!!.mkdirs()
+        flutterDb.copyTo(target)
+        SQLiteDatabase.openDatabase(target.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            context.assets.open("migration-v4-v5.sql").bufferedReader().useLines { lines ->
+                lines.filter { it.isNotBlank() }.forEach { db.execSQL(it) }
+            }
+            db.version = 5
+        }
+        Store(context).use { store ->
+            assertEquals("a", store.activeId())
+            assertEquals(185000L, store.cars().single().km!!)
+            assertTrue(store.fuel.history("a").isEmpty())
+            assertEquals("2024-12-29", store.maintenance.scheduleDetail("a", "oil").completedDate)
+        }
+        SQLiteDatabase.openDatabase(target.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            assertEquals(7, db.version)
+            db.rawQuery("PRAGMA foreign_key_check", null).use { assertEquals(0, it.count) }
+        }
     }
 
     @Test fun unsupportedVersionDoesNotResetExistingDatabase() {

@@ -11,6 +11,8 @@ internal class Store(context: Context, private val onChanged: () -> Unit = {}) :
     private val helper = NativeDatabase(context.applicationContext)
     private val db = helper.writableDatabase
     val maintenance = MaintenanceRepository(db, onChanged = onChanged)
+    val fuel = FuelRepository(db, onChanged = onChanged)
+    val expenses = ExpenseRepository(db)
     val services = ServiceRepository(db, onChanged = onChanged)
     private val settingsId = "00000000-0000-4000-8000-000000000001"
 
@@ -138,7 +140,7 @@ internal class Store(context: Context, private val onChanged: () -> Unit = {}) :
             ?: error("This reading cannot be changed.")
         val candidate = original.copy(km = km, date = date, notes = notes)
         validateChronology(existing, candidate, today())
-        // Linked readings must not be edited until service reconciliation is ported.
+        // Linked readings must be corrected through their owning service or fuel record.
         requireUnlinkedReading(id)
         check(db.update("odometer_readings", readingValues(candidate), "id=? AND vehicle_id=?",
             arrayOf(id, carId)) == 1)
@@ -155,8 +157,9 @@ internal class Store(context: Context, private val onChanged: () -> Unit = {}) :
 
     private fun requireUnlinkedReading(id: String) {
         db.rawQuery("""SELECT id FROM maintenance_events WHERE odometer_reading_id=?
-            UNION ALL SELECT id FROM service_records WHERE odometer_reading_id=? LIMIT 1""",
-            arrayOf(id, id)).use { require(!it.moveToFirst()) { "This reading is linked to service history." } }
+            UNION ALL SELECT id FROM service_records WHERE odometer_reading_id=?
+            UNION ALL SELECT id FROM fuel_records WHERE odometer_reading_id=? LIMIT 1""",
+            arrayOf(id, id, id)).use { require(!it.moveToFirst()) { "This reading is linked to service or fuel history." } }
     }
 
     override fun close() = helper.close()

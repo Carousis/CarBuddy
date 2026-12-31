@@ -1,0 +1,215 @@
+package com.carousis.carbuddy.prototype
+
+import android.app.AlertDialog
+import android.os.Bundle
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.Toast
+import java.util.Locale
+
+internal class FuelScreen(private val activity: MainActivity, private val refresh: () -> Unit) {
+    private data class Editor(val root: LinearLayout, val content: LinearLayout, val initial: List<Any>)
+    private var editor: Editor? = null
+    private var discardDialog: AlertDialog? = null
+    val isEditing get() = editor != null
+    private var historyCarId: String? = null
+    private var offset = 0
+    private var period = FuelPeriod.ALL
+    val isOpen get() = historyCarId != null
+
+    fun saveState(state: Bundle) {
+        state.putString("fuelCarId", historyCarId)
+        state.putInt("fuelOffset", offset)
+        state.putString("fuelPeriod", period.name)
+    }
+
+    fun restoreState(state: Bundle?) {
+        historyCarId = state?.getString("fuelCarId")
+        offset = state?.getInt("fuelOffset", 0)?.coerceAtLeast(0) ?: 0
+        period = FuelPeriod.entries.firstOrNull { it.name == state?.getString("fuelPeriod") } ?: FuelPeriod.ALL
+    }
+
+    fun showHistory(car: Car) {
+        historyCarId = car.id
+        offset = 0
+        period = FuelPeriod.ALL
+        refresh()
+    }
+
+    fun clear() {
+        historyCarId = null
+        offset = 0
+        period = FuelPeriod.ALL
+    }
+
+    fun back(): Boolean {
+        if (!isOpen) return false
+        clear()
+        return true
+    }
+
+    fun dismissEditor() {
+        discardDialog?.dismiss()
+        discardDialog = null
+        editor = null
+    }
+
+    private fun closeEditor() {
+        editor?.root?.windowToken?.let { token ->
+            activity.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(token, 0)
+        }
+        dismissEditor()
+        refresh()
+    }
+
+    fun backEditor(): Boolean {
+        val current = editor ?: return false
+        if (formValues(current.content) == current.initial) closeEditor()
+        else if (discardDialog?.isShowing != true) {
+            discardDialog = AlertDialog.Builder(activity).setTitle("Discard changes?")
+                .setMessage("Your unsaved changes will be lost.")
+                .setNegativeButton("Keep editing", null)
+                .setPositiveButton("Discard") { _, _ -> closeEditor() }.show()
+        }
+        return true
+    }
+
+    fun render(parent: LinearLayout, store: Store): Unit = with(activity) {
+        val id = historyCarId ?: store.activeId()
+        val car = store.cars().firstOrNull { it.id == id && (isOpen || !it.archived) }
+        ui.label(parent, "Fuel Log", 26f, medium = true)
+        if (isOpen) ui.action(parent, "Back") { back(); refresh() }
+        if (car == null) {
+            ui.label(parent, "No active vehicle. Add or select a car in Garage.", color = ui.muted)
+            return@with
+        }
+        ui.label(parent, car.details.label + if (car.archived) " · Archived" else "", 16f, ui.muted)
+        val repo = store.fuel
+        if (!car.archived) ui.action(parent, "Record Fuel", primary = true) { attempt { form(repo, car, null) } }
+        ui.action(parent, "Period: ${period.label}") {
+            AlertDialog.Builder(this).setTitle("Fuel period")
+                .setItems(FuelPeriod.entries.map { it.label }.toTypedArray()) { _, choice ->
+                    period = FuelPeriod.entries[choice]
+                    offset = 0
+                    refresh()
+                }.show()
+        }
+        val range = period.range(today())
+        val stats = repo.statistics(car.id, range)
+        val summary = ui.card(parent)
+        ui.label(summary, "Fuel statistics", 20f, medium = true)
+        ui.label(summary, "Purchased: ${java.math.BigDecimal(stats.volumeMl, 3).stripTrailingZeros().toPlainString()} L")
+        ui.label(summary, "Spending: ${String.format(Locale.US, "Rp%,d", stats.cost)}")
+        ui.label(summary, "Average price: ${stats.averagePrice?.let { "Rp" + it.toPlainString() + "/L" } ?: "Insufficient data"}")
+        ui.label(summary, "Estimated efficiency: ${stats.estimatedKmPerLiter?.let { it.toPlainString() + " km/L" } ?: "Insufficient data"}")
+        ui.label(summary, "Estimated fuel cost: ${stats.estimatedCostPerKm?.let { "Rp" + it.toPlainString() + "/km" } ?: "Insufficient data"}")
+        ui.label(summary, "Estimates use distance and purchases after the first fuel entry; tank level and missing fills can affect accuracy.", 14f, ui.muted)
+        var records = repo.history(car.id, offset, PAGE_SIZE + 1, range)
+        if (offset > 0 && records.isEmpty()) {
+            offset = 0
+            records = repo.history(car.id, offset, PAGE_SIZE + 1, range)
+        }
+        if (records.isEmpty()) ui.label(parent, "No fuel records yet.", color = ui.muted)
+        for (record in records.take(PAGE_SIZE)) {
+            val card = ui.card(parent)
+            ui.label(card, "${record.date} · ${record.km} km", 18f, medium = true)
+            ui.label(card, "${record.type} · ${litersLabel(record.volumeMl)} L", 16f)
+            ui.label(card, money(record.totalPrice), 22f, medium = true)
+            ui.label(card, "${money(fuelPricePerLiter(record.volumeMl, record.totalPrice))}/L", 14f, ui.muted)
+            record.notes?.let { ui.label(card, it) }
+            if (!car.archived) {
+                ui.action(card, "Edit Fuel") { attempt { form(repo, car, record) } }
+                ui.action(card, "Delete Fuel") {
+                    confirm("Delete fuel record?", "Remove this purchase? Unused fuel/service odometer readings are removed; manual and shared readings are kept.") {
+                        repo.delete(car.id, record.id)
+                        refresh()
+                    }
+                }
+            }
+        }
+        if (offset > 0) ui.action(parent, "Newer records") { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }
+        if (records.size > PAGE_SIZE) ui.action(parent, "Older records") { offset += PAGE_SIZE; refresh() }
+    }
+
+    private fun form(repo: FuelRepository, car: Car, record: FuelRecord?): Unit = with(activity) {
+        val content = column()
+        ui.label(content, if (record == null) "Record Fuel" else "Edit Fuel", 26f, medium = true)
+        ui.label(content, car.details.label, 18f, medium = true)
+        val date = dateField(content, "Fuel date", record?.date ?: today())
+        val km = field(content, "Actual odometer (km) *", record?.km?.toString(), true)
+        ui.label(content, "Last recorded: ${car.km?.let { "$it km" } ?: "Unavailable"}", 14f, ui.muted)
+        val type = field(content, "Fuel type *", record?.type ?: repo.history(car.id, limit = 1).firstOrNull()?.type
+            ?: car.details.fuelType)
+        val volume = field(content, "Volume (L) *", record?.let { litersLabel(it.volumeMl) }, true).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        }
+        val cost = field(content, "Total cost (IDR) *", record?.totalPrice?.toString(), true)
+        val preview = ui.label(content, "", 18f, medium = true)
+        fun price() = fuelPricePerLiter(parseQuantity(volume.raw()), cost.raw().toLongOrNull()
+            ?: error("Enter the total cost in whole IDR."))
+        fun updatePreview() {
+            preview.text = runCatching { "Price per liter: ${money(price())}/L" }
+                .getOrDefault("Price per liter: —")
+        }
+        val watcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) = updatePreview()
+        }
+        volume.addTextChangedListener(watcher)
+        cost.addTextChangedListener(watcher)
+        updatePreview()
+        val notes = field(content, "Notes (optional)", record?.notes)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            fitsSystemWindows = true
+            setBackgroundColor(ui.background)
+            isFocusableInTouchMode = true
+            addView(scroll(content).apply { isFillViewport = true }, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(ui.surface)
+            val padding = ui.dimension(R.dimen.page_padding)
+            setPadding(padding, ui.dp(4), padding, padding)
+        }
+        root.addView(actions, LinearLayout.LayoutParams(-1, -2))
+        ui.action(actions, "Cancel") { backEditor() }.layoutParams =
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(8) }
+        val save = ui.action(actions, "Save Fuel", primary = true) {
+            if (!isEditing) return@action
+            try {
+                val actualKm = km.raw().toLongOrNull() ?: run {
+                    km.error = "Enter the actual odometer reading."
+                    km.requestFocus()
+                    error("Enter the actual odometer reading.")
+                }
+                repo.save(car.id, date.raw(), actualKm, type.raw(), parseQuantity(volume.raw()),
+                    cost.raw().toLongOrNull() ?: error("Enter the total cost in whole IDR."),
+                    notes.raw(), record?.id)
+                val selectedRange = period.range(today())
+                if (record == null || date.raw() < selectedRange.first || date.raw() > selectedRange.second) {
+                    offset = 0
+                    period = FuelPeriod.ALL
+                }
+                closeEditor()
+            } catch (e: Exception) {
+                Toast.makeText(this, e.message ?: "Could not save fuel", Toast.LENGTH_LONG).show()
+            }
+        }
+        save.layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        editor = Editor(root, content, formValues(content))
+        showServiceEditor(root, content)
+        root.requestFocus()
+    }
+
+    companion object {
+        private const val PAGE_SIZE = 20
+        private fun EditText.raw() = text.toString().trim()
+        private fun money(idr: Long) = String.format(Locale.US, "Rp%,d", idr)
+    }
+}

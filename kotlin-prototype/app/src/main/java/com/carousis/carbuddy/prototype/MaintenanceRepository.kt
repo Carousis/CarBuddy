@@ -131,9 +131,9 @@ internal class MaintenanceRepository(
             val detach = ContentValues().apply { putNull("odometer_reading_id") }
             check(db.update("maintenance_events", detach, "id=?", arrayOf(id)) == 1)
             check(db.update("service_records", detach, "id=?", arrayOf(serviceId)) == 1)
-            db.removeUnusedServiceReading(carId, previous.readingId)
+            db.removeUnusedLinkedReading(carId, previous.readingId)
         }
-        val readingId = if (unchangedReading) previous!!.readingId else db.serviceReading(carId, date, actualKm, timestamp, currentDate())
+        val readingId = if (unchangedReading) previous!!.readingId else db.linkedReading(carId, date, actualKm, timestamp, currentDate())
         val service = ContentValues().apply {
             put("service_date", date); put("odometer_reading_id", readingId)
             put("notes", notes?.trim()?.ifEmpty { null }); put("updated_at", timestamp)
@@ -163,7 +163,7 @@ internal class MaintenanceRepository(
             ?: error("This completion cannot be removed.")
         // Foreign key cascade removes only the one linked maintenance event.
         check(db.delete("service_records", "id=? AND vehicle_id=?", arrayOf(previous.serviceId!!, carId)) == 1)
-        db.removeUnusedServiceReading(carId, previous.readingId)
+        db.removeUnusedLinkedReading(carId, previous.readingId)
         clearCycleIfChanged(carId, scheduleId, history.firstOrNull()?.basis)
     }
 

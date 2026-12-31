@@ -1,0 +1,3 @@
+CREATE TABLE fuel_records (id TEXT NOT NULL PRIMARY KEY, vehicle_id TEXT NOT NULL REFERENCES vehicles(id), date TEXT NOT NULL, odometer_reading_id TEXT NOT NULL REFERENCES odometer_readings(id), fuel_type TEXT NOT NULL CHECK(length(trim(fuel_type))>0), volume_ml INTEGER NOT NULL CHECK(typeof(volume_ml)='integer' AND volume_ml>0), total_price_idr INTEGER NOT NULL CHECK(typeof(total_price_idr)='integer' AND total_price_idr>=0), notes TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX fuel_vehicle_date ON fuel_records(vehicle_id,date,created_at,id);
+CREATE INDEX fuel_reading ON fuel_records(odometer_reading_id);

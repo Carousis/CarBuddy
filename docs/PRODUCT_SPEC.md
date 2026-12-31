@@ -45,3 +45,5 @@ A free personal vehicle ownership and maintenance assistant, useful without OBD2
 Native Phase 2.5 owner revision (.02/.03): use Service Record terminology, no receipt number/photo, one optional flexible Part/Labor/Combined item list with explicit unknown prices, mandatory actual odometer for new service/correction, optional workshop/notes. Manual maintenance selection is independent of costs; recommend current Overdue/Due/Due Soon without auto-selection. Full history/detail polish remains .04. Earlier broader product descriptions are historical or future scope.
 
 Native Phase 2.5.3 .04 completes Service History/detail, compatible-record confirmed deletion and archived read-only history; no new navigation tab or receipt photos. Backup/restore remains Phase 5.
+
+Native .02 implements Fuel CRUD/period statistics and Manual Expense CRUD/custom reusable categories; prior purchase links and unified expense reporting not yet implemented. Fuel input is liters and total IDR with derived price/L; no alternate entry mode. No vehicle purchase cost in this checkpoint.

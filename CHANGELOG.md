@@ -2,6 +2,12 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.3.02 — Kotlin Phase 3.1–3.3 (combined test)
+- Owner reported .10 safe and approved Phase 3, authorizing .00–.02 together; individual .10 cases/CI not independently inspected. Expenses hub, full-page Fuel and Manual Expense CRUD, paged per-car history/archived read-only.
+- Additive native v5→v6 fuel and v6→v7 expense/category migrations; all existing tables preserved. Fuel actual odometer, exact date/km reuse, safe shared reading cleanup and post-commit reminder reconciliation. Fuel period statistics and weighted price, approximate km/L and IDR/km; no full tank field.
+- Manual expenses with seven seeded and custom reusable categories, no mileage requirement. No unified ledger/report or prior-purchase links in this build.
+- Seven host SQLite checks passed, generated baseline schema identical; Kotlin tests/lint/build/APK size/phone acceptance pending, no polling. No runtime dependencies, permissions, app ID or signing change.
+
 ## 0.0.2.10 — Kotlin Phase 2.6.5 final regression (test)
 - Owner reported .08 and .09 safe on phone; authorized .10. Harden master-off/blocked-maintenance-channel reconciliation to also clear the manual test notification. Single-alarm replacement, timezone/clock, disable cleanup and DST/year boundary regression tests added.
 - Add canonical docs/QAChecklist.md covering all implemented native features, smoke/full regression, run record and separate future test plan; update it for each release. Prior general phone acceptance retained without inventing individual PASS results.

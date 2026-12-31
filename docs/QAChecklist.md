@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.2.10-kotlin (Phase 2.6 final regression candidate). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.3.02-kotlin (Phase 3.1–3.3 combined candidate). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -8,8 +8,12 @@ Canonical QA test plan and runnable checklist for **native Kotlin / Android View
 - **PASS — REG-002, host portion only:** four tests passed: v4→v5 migration preserves history/unknown prices; failed transaction rolls back; online snapshot includes committed WAL; snapshot remains independent of later changes.
 - **PASS — schema portion of REG-002 / FND-001:** generator verified 14 tables, 11 indexes and 10 templates. Generated schema Git blob `c712eaa61e9b610b896149cadad91daaa3b0f6b7` matches the .10 repository tree.
 - **NOT RUN — remaining FND-001 / REG-002:** Kotlin/Robolectric, Android compatibility, lint and signed build require Android SDK and Gradle, unavailable in this environment.
-- **NOT RUN — device cases:** no ADB or Android emulator/device available. No claim of .10 phone acceptance, reboot behavior, performance or notification delivery. Owner previously reported .08/.09 safe, without individual case results.
+- **NOT RUN — device cases:** no ADB or Android emulator/device available. At that run no claim of .10 phone acceptance, reboot behavior, performance or notification delivery. Owner subsequently reported .10 safe; individual outcomes remain unverified. Owner previously reported .08/.09 safe, without individual case results.
 - CI was not polled. Full-case checkboxes remain unchecked because the host checks cover only portions of those cases.
+
+## QA run — 2026-12-31, combined .02 host regression
+- PASS host portions: 7 SQLite tests, v4 schema byte-identical, v5→v6 and v6→v7 migrations preserve existing tables; constraints, rollback, WAL checks. Android SDK/Gradle/ADB absent; Kotlin/Robolectric, lint, signed build/bytes, real device tests NOT RUN; no CI polling. Owner accepted .10 as safe and approved 3.1–3.3, individual .10 cases not verified.
+- .02 expected APK: car_buddy_kotlin_test_0.0.3.02_universal_release.apk; install over .10 without uninstall. All device checkboxes below remain unmarked.
 
 ## How to run and report
 
@@ -43,8 +47,8 @@ Canonical QA test plan and runnable checklist for **native Kotlin / Android View
 ## 1. Foundation, build, navigation and performance
 
 - [ ] **FND-001 (A/S)** Clean checkout native CI: generated SQL identical, host SQLite tests, Kotlin unit/repository/Robolectric tests, release lint and signed build pass. No Flutter/NDK build in native pipeline.
-- [ ] **FND-002 (D/S)** Install .10 in place over accepted .09, launch/relaunch offline; same independent Kotlin package, cars, photos, selected car, readings, schedules, service history, prefs and snoozes retained. Fresh test install starts empty, no fabricated records.
-- [ ] **FND-003 (D/S)** Home, Garage, Maintenance, Settings, Android Back; current destination indicator and actions readable. Empty Home Add car/My garage and empty maintenance guidance work.
+- [ ] **FND-002 (D/S)** Install .02 in place over accepted .10, launch/relaunch offline; same independent Kotlin package, cars, photos, selected car, readings, schedules, service history, prefs and snoozes retained. Fresh test install starts empty, no fabricated records.
+- [ ] **FND-003 (D/S)** Home, Garage, Maintenance, Expenses, Settings, Android Back; current destination indicator and actions readable. Empty Home Add car/My garage and empty maintenance guidance work.
 - [ ] **FND-004 (A/D)** Close/reopen SQLite and application; changes persist, no cross-car leakage. Failure opening DB shows Retry rather than destructive reset.
 - [ ] **FND-005 (A)** Verify certificate/package `com.carousis.carbuddy.kotlintest`, increasing CI versionCode, no signing secrets in repo. No Flutter data import; historical Flutter app remains independent.
 - [ ] **FND-006 (A)** Native universal signed APK <=25,000,000 bytes; schema/migration assets included, no synthetic fixture or native .so/Flutter engine. Record actual size/delta and APK SHA256 from CI, not estimated.
@@ -66,7 +70,7 @@ Canonical QA test plan and runnable checklist for **native Kotlin / Android View
 - [ ] **PHOTO-002 (D/A)** Invalid/oversized (>20 MiB) image rejected gracefully; large valid image sampled/re-encoded in private storage, rotation/orientation reasonable, no broad storage permission. Managed old/unreferenced photo cleanup; process-interrupted orphan known limitation.
 - [ ] **ODO-001 (A/D/S)** Current 185000 km, insert older 170000 km with earlier date; history chronological, latest remains 185000 and maintenance reflects actual current km.
 - [ ] **ODO-002 (A/D)** Add reading starts blank actual km and shows last recorded reference; today's date/default picker, notes, Save with blank/negative/future/conflicting km/date rejected. No stored value until successful Save.
-- [ ] **ODO-003 (A/D)** Edit/delete unlinked manual reading (cancel/confirm deletion); recompute current mileage/due, latest marker/source; cannot delete last reading or directly edit/delete linked service reading.
+- [ ] **ODO-003 (A/D)** Edit/delete unlinked manual reading (cancel/confirm deletion); recompute current mileage/due, latest marker/source; cannot delete last reading or directly edit/delete linked service/fuel reading.
 - [ ] **ODO-004 (A/D)** Multiple same-day valid observations ordered stably; duplicate date/km or conflicting chronology rejected, no accidental double write. Backdated edit respects neighbors.
 - [ ] **ODO-005 (D)** History for archived vehicle is read-only and isolated; restart preserves notes, mileage and history.
 
@@ -165,13 +169,23 @@ Device/hardware, actual permissions/channels on different APIs, alarm OS timing,
 | 0.0.2.04 / .05 / .06 | Owner phone acceptance reported. |
 | 0.0.2.08 | Owner-reported phone safe 2026-12-31; [CI run 52913073612](https://github.com/Carousis/CarBuddy/actions/runs/52913073612) tests/lint/build passed in earlier one-time check. Combined .07/.08; no separate .07 artifact. |
 | 0.0.2.09 | Owner-reported phone safe 2026-12-31; CI not independently inspected. |
-| 0.0.2.10 | Implementation/final regression candidate; host checks recorded in phase scope; Android tests/lint/build/APK bytes, individual phone/head-unit cases and owner acceptance not yet verified. |
+| 0.0.2.10 | Implementation/final regression candidate; host checks recorded in phase scope; Android tests/lint/build/APK bytes, individual phone/head-unit cases not independently verified; owner subsequently reported .10 safe, no individual case results. |
 
 Do not retroactively mark all cases PASS on the basis of general approval. This document is the QA plan for all implemented native features, not a report claiming each case was executed.
 
+## Fuel and Manual Expenses (Phase 3.1–3.3, .02)
+- [ ] **FUEL-001 (A/D/S)** Record 20 L and Rp200000; price Rp10000/L; 20,000 mL stored, positive volume with up to 3 decimals, whole IDR nonnegative; invalid rejected.
+- [ ] **FUEL-002 (A/D/S)** Full-page date defaults today, actual km blank, last reading reference, type custom/default last; backdate; no full/partial field. Dirty cancel/Back and rotate preserve data until discard, notification deep link requires confirmation.
+- [ ] **FUEL-003 (A/D)** 1000 km then 1200 km with 20 L second purchase, estimated 10 km/L; first purchase excluded from interval estimate, included in totals. Weighted price; filters all/month/last month/year match history; edits recalculate.
+- [ ] **FUEL-004 (A/D)** One reading, zero distance/volume, invalid chronology → no fake efficiency; positive volume validated. Empty/insufficient estimates clearly marked.
+- [ ] **FUEL-005 (A/D/S)** Add/edit/delete fuel atomically; shared manual/service/other fuel readings preserved, orphan linked reading removed safely; current km and reminder eligibility recompute, rollback on invalid correction. Test archived and two cars, paging, restart and offline.
+- [ ] **EXP-MAN-001 (A/D/S)** Add/edit/delete manual expense, required description/date/category/whole IDR nonnegative; no odometer. Default categories and custom reusable category (ASCII case-insensitive); cancel no write; invalid save no orphan category.
+- [ ] **EXP-MAN-002 (A/D)** Same category across cars, records isolated; archived read-only, paging, backdated/restart persistence; full-page form dirty guard, rotation and notification route.
+- [ ] **REG-005 (A/D/S)** In-place .10→.02 migration v5→v6→v7 retains all car/service/maintenance/readings/settings/photos/snoozes. Fresh fixture, no data loss, signed artifact/lint/tests/size actual verification. Host migration only PASS, Android/device pending.
+
 ## 11. Future features — NOT RUN / NOT IMPLEMENTED (planning only)
 
-Keep these legacy planned acceptance criteria for later phases, not part of the .10 gate. Repair tasks, catalog, fuel/expenses, tax, workshop bookmarks, utilities/PDF, backup/restore, production release and read-only OBD remain outside current native implementation. Historical Flutter-only or schema-only functionality is not an available native UI. New feature checklists must be added here as each is implemented.
+Keep these legacy planned acceptance criteria for later phases, not part of the .10 gate. Repair tasks, catalog, unified expenses, tax, workshop bookmarks, utilities/PDF, backup/restore, production release and read-only OBD remain outside current native implementation. Historical Flutter-only or schema-only functionality is not an available native UI. New feature checklists must be added here as each is implemented.
 
 - [ ] **FUT-RPR-001** Repair issue open → monitoring → resolved with linked service, estimate not treated as expenditure.
 - [ ] **FUT-CAT-001** Own part catalog/shared categories/compatibility and snapshot service item references; edit/archive/delete with no history corruption, no duplicate cost.
@@ -181,11 +195,6 @@ Keep these legacy planned acceptance criteria for later phases, not part of the 
 ### Fuel & expenses (P3)
 | ID | Scenario | Expected |
 |---|---|---|
-| FUEL-001 | 20 L for Rp200000 | Rp10000/L; integer money, mL conversion |
-| FUEL-002 | Form open local today, backdate | Correct default and editable historical date; no full/partial option |
-| FUEL-003 | 1000 km reading then 1200 km reading with 20 L second purchase | Estimated 10 km/L (not actual); first purchase excluded from interval estimate, included in total purchases |
-| FUEL-004 | One reading, zero distance/volume, invalid history | No division by zero or fake efficiency; invalid volume rejected |
-| FUEL-005 | Edit/delete fuel | Odometer and calculations recomputed |
 | EXP-001 | Parts Rp320000 + labor Rp50000 | Total Rp370000 |
 | EXP-002 | Prior manual purchase Rp320000 linked as own part, service labor Rp50000 | Rp370000 across dates; Rp50000 paid at service; no duplicate |
 | EXP-003 | Link purchase to multiple lines beyond amount / different car | Invalid allocation/link rejected |

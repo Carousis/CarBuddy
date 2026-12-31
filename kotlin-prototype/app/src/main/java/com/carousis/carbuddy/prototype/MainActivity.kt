@@ -30,7 +30,7 @@ import java.util.Locale
 class MainActivity : Activity() {
     private enum class Page(val label: String, val icon: Int) {
         HOME("Home", R.drawable.ic_home), GARAGE("Garage", R.drawable.ic_garage),
-        MAINTENANCE("Maintenance", R.drawable.ic_maintenance), SETTINGS("Settings", R.drawable.ic_settings)
+        MAINTENANCE("Maintenance", R.drawable.ic_maintenance), EXPENSES("Expenses", R.drawable.ic_expenses), SETTINGS("Settings", R.drawable.ic_settings)
     }
     private var page = Page.HOME
     private var store: Store? = null
@@ -44,6 +44,8 @@ class MainActivity : Activity() {
             orientation == Configuration.ORIENTATION_LANDSCAPE && screenWidthDp >= 720 && fontScale <= 1.3f
         }
     private var resumedOnce = false
+    private val expenseScreen by lazy { ExpenseScreen(this, ::render) }
+    private val fuelScreen by lazy { FuelScreen(this, ::render) }
     internal val serviceScreen by lazy { ServiceScreen(this, ::render) }
     private val maintenanceScreen: MaintenanceScreen by lazy { MaintenanceScreen(this, ::render) { page = Page.GARAGE; render() } }
     private val reminderSettings by lazy { ReminderSettingsScreen(this, ::refreshReminderSettings) }
@@ -62,6 +64,8 @@ class MainActivity : Activity() {
         page = Page.entries.firstOrNull { it.name == savedInstanceState?.getString("page") } ?: Page.HOME
         maintenanceScreen.restoreState(savedInstanceState)
         serviceScreen.restoreState(savedInstanceState)
+        fuelScreen.restoreState(savedInstanceState)
+        expenseScreen.restoreState(savedInstanceState)
         render()
         restoreHistory(savedInstanceState?.getString("historyCarId"))
         if (savedInstanceState == null) ReminderRoute.from(intent)?.let(::openReminder)
@@ -95,7 +99,7 @@ class MainActivity : Activity() {
     private fun openReminder(route: ReminderRoute) {
         // Never replay a consumed notification link after a configuration recreation.
         setIntent(Intent(this, MainActivity::class.java))
-        if (activeForm != null || serviceScreen.isEditing || maintenanceScreen.hasDialog) {
+        if (activeForm != null || serviceScreen.isEditing || fuelScreen.isEditing || expenseScreen.isEditing || maintenanceScreen.hasDialog) {
             AlertDialog.Builder(this).setTitle("Open reminder?")
                 .setMessage("Your current form and any unsaved changes will be closed.")
                 .setNegativeButton("Keep editing", null)
@@ -118,6 +122,10 @@ class MainActivity : Activity() {
         maintenanceScreen.dismissDialogs()
         serviceScreen.dismissEditor()
         serviceScreen.clear()
+        fuelScreen.dismissEditor()
+        fuelScreen.clear()
+        expenseScreen.dismissEditor()
+        expenseScreen.clear()
         if (db.activeId() != car.id) db.selectCar(car.id)
         if (route.odometer) {
             page = Page.HOME
@@ -133,9 +141,9 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         ReminderScheduler.request(this)
-        if (resumedOnce && activeForm == null && !serviceScreen.isEditing && historyCarId == null) {
+        if (resumedOnce && activeForm == null && !serviceScreen.isEditing && !fuelScreen.isEditing && !expenseScreen.isEditing && historyCarId == null) {
             if (page == Page.SETTINGS && !serviceScreen.isOpen) refreshReminderSettings()
-            else if (serviceScreen.isOpen || page == Page.HOME ||
+            else if (serviceScreen.isOpen || fuelScreen.isOpen || expenseScreen.isOpen || page == Page.EXPENSES || page == Page.HOME ||
                 (page == Page.MAINTENANCE && !maintenanceScreen.hasDialog)) render()
         }
         resumedOnce = true
@@ -150,9 +158,11 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("page", page.name)
         outState.putString("historyCarId", historyCarId)
-        outState.putBoolean("formOpen", activeForm?.isShowing == true || maintenanceScreen.hasDialog || serviceScreen.isEditing)
+        outState.putBoolean("formOpen", activeForm?.isShowing == true || maintenanceScreen.hasDialog || serviceScreen.isEditing || fuelScreen.isEditing || expenseScreen.isEditing)
         maintenanceScreen.saveState(outState)
         serviceScreen.saveState(outState)
+        fuelScreen.saveState(outState)
+        expenseScreen.saveState(outState)
         super.onSaveInstanceState(outState)
     }
 
@@ -189,7 +199,7 @@ class MainActivity : Activity() {
     }
 
     private fun render() {
-        if (serviceScreen.isEditing) return
+        if (serviceScreen.isEditing || fuelScreen.isEditing || expenseScreen.isEditing) return
         historyCarId = null
         body = column()
         val rail = wideNavigation
@@ -205,6 +215,8 @@ class MainActivity : Activity() {
             for (destination in Page.entries) {
                 nav.addView(ui.navigation(destination.label, destination.icon, page == destination) {
                     serviceScreen.clear()
+                    fuelScreen.clear()
+                    expenseScreen.clear()
                     if (page == Page.MAINTENANCE) maintenanceScreen.back()
                     page = destination
                     render()
@@ -221,20 +233,34 @@ class MainActivity : Activity() {
         }
         setContentView(root)
         ui.label(body, "CarBuddy", 28f, medium = true).apply { setPadding(0, 0, 0, dp(16)) }
-        if (page != Page.HOME && !serviceScreen.isOpen) text(body, page.label, 20f)
+        if (page != Page.HOME && !serviceScreen.isOpen && !fuelScreen.isOpen && !expenseScreen.isOpen) text(body, page.label, 20f)
         try {
             val db = store ?: Store(this) { ReminderScheduler.request(applicationContext) }.also { store = it }
             if (serviceScreen.render(body, db)) return
+            if (fuelScreen.isOpen) { fuelScreen.render(body, db); return }
+            if (expenseScreen.isOpen) { expenseScreen.render(body, db); return }
             when (page) {
                 Page.HOME -> home(db)
                 Page.GARAGE -> garage(db)
                 Page.MAINTENANCE -> maintenanceScreen.render(body, db)
+                Page.EXPENSES -> expenseHome(db)
                 Page.SETTINGS -> settings(db)
             }
         } catch (e: Exception) {
             text(body, "Database error: ${e.message ?: "Could not open database"}")
             button(body, "Retry") { render() }
         }
+    }
+
+    private fun expenseHome(db: Store) {
+        val car = db.cars().firstOrNull { it.id == db.activeId() && !it.archived }
+        if (car == null) {
+            ui.label(body, "No active vehicle. Add or select a car in Garage.", color = ui.muted)
+            return
+        }
+        ui.label(body, car.details.label, 18f, medium = true)
+        ui.action(body, "Fuel Log") { fuelScreen.showHistory(car) }
+        ui.action(body, "Manual Expenses") { expenseScreen.showHistory(car) }
     }
 
     private fun home(db: Store) {
@@ -372,6 +398,8 @@ class MainActivity : Activity() {
                     PopupMenu(this@MainActivity, this).apply {
                         menu.add("History").setOnMenuItemClickListener { attempt { history(db, car) }; true }
                         menu.add("Service History").setOnMenuItemClickListener { serviceScreen.showHistory(car); true }
+                        menu.add("Fuel Log").setOnMenuItemClickListener { fuelScreen.showHistory(car); true }
+                        menu.add("Manual Expenses").setOnMenuItemClickListener { expenseScreen.showHistory(car); true }
                         menu.add("Edit car").setOnMenuItemClickListener { attempt { vehicleForm(db, car) }; true }
                         menu.add("Archive").setOnMenuItemClickListener {
                             confirm("Archive car?", "${car.details.label} and its history will be kept.") {
@@ -390,6 +418,8 @@ class MainActivity : Activity() {
             carHeader(card, car, false)
             ui.action(card, "View ${car.details.label} history") { attempt { history(db, car) } }
             ui.action(card, "Service History") { serviceScreen.showHistory(car) }
+            ui.action(card, "Fuel Log") { fuelScreen.showHistory(car) }
+            ui.action(card, "Manual Expenses") { expenseScreen.showHistory(car) }
         }
     }
 
@@ -643,7 +673,11 @@ class MainActivity : Activity() {
     }
 
     private fun goBack(): Boolean {
+        if (expenseScreen.backEditor()) return true
+        if (fuelScreen.backEditor()) return true
         if (serviceScreen.backEditor()) return true
+        if (expenseScreen.back()) { render(); return true }
+        if (fuelScreen.back()) { render(); return true }
         if (serviceScreen.back()) { render(); return true }
         if (historyCarId != null) { render(); return true }
         if (page == Page.MAINTENANCE && maintenanceScreen.back()) { render(); return true }
@@ -661,6 +695,8 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         activeForm?.dismiss()
         serviceScreen.dismissEditor()
+        fuelScreen.dismissEditor()
+        expenseScreen.dismissEditor()
         if (page == Page.MAINTENANCE) maintenanceScreen.dismissDialogs()
         photoResult = null
         store?.close()
