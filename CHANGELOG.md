@@ -2,6 +2,12 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.1.09 — Kotlin functional parity (test)
+
+- Blank actual odometer and separate reference, latest/source in history, direct Add car on empty Home. Guard dirty vehicle/reading/schedule forms, including photo changes, on Cancel/Back.
+- Explicit maintenance interval mode, validation of active warnings and live due preview with existing Review/Save. Add native regression tests; schema v4, isolated application ID, signing and runtime dependencies unchanged.
+- Document proposed modern head-unit-friendly native UI; owner approved the direction; styling awaits .09 phone acceptance. Draft recreation and database performance remain pending. Phase 2.4 unstarted; Android build/test/size and phone acceptance pending, no CI polling.
+
 ## Unreleased — Flutter/Kotlin parity audit
 
 - Owner confirmed K3 works on phone and selected a fresh Kotlin database; cancel Flutter-to-Kotlin data transfer. Source audit records functional and UI differences, risks and pending verification. No application changes; Phase 2.4 remains unstarted.

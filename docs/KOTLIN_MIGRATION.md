@@ -4,7 +4,7 @@
 
 Owner chose native Kotlin after the diagnostic APK installed on the head unit (Flutter diagnostic APK failed to install). Owner reported 15 MB RAM/PSS and startup “0.9 ms”; the precise startup unit has not been independently confirmed. Flutter ARM64 compatibility may explain the install failure but the cause is not verified. Phone tests are preferred for now while the owner travels; no immediate head-unit acceptance required.
 
-Flutter .05 source in this branch is the reference for feature parity. Owner chose a fresh independent Kotlin database: do not migrate Flutter data. The owner accepted K3 on phone and requested a parity audit before Phase 2.4. See [feature-by-feature audit](FLUTTER_KOTLIN_PARITY_AUDIT.md); parity is not yet complete. The native project remains in `kotlin-prototype/` during migration; historical Flutter and diagnostic branches are retained. Native Views, system SQLite, API 24 minimum, no runtime dependencies beyond Android, no NDK/Flutter in native CI. Existing product specs and data invariants remain applicable.
+Flutter .05 source in this branch is the reference for feature parity. Owner chose a fresh independent Kotlin database: do not migrate Flutter data. The owner accepted K3 on phone and requested a parity audit before Phase 2.4. See [feature-by-feature audit](FLUTTER_KOTLIN_PARITY_AUDIT.md); parity is not yet complete; .09 addresses the agreed functional gaps below. The native project remains in `kotlin-prototype/` during migration; historical Flutter and diagnostic branches are retained. Native Views, system SQLite, API 24 minimum, no runtime dependencies beyond Android, no NDK/Flutter in native CI. Existing product specs and data invariants remain applicable.
 
 ## Checkpoints
 
@@ -14,7 +14,8 @@ Flutter .05 source in this branch is the reference for feature parity. Owner cho
 | K2 | Finish Garage parity (photo storage, theme, UI navigation/polish); port full maintenance engine/repository and its tests | Accepted by owner on phone |
 | K3 | Port maintenance dashboard/filter, starter/custom schedule creation, editing and initial basis .05 | Accepted by owner on phone |
 | K4 | Flutter-to-Kotlin data transfer | Cancelled by owner: Kotlin starts with its own database; no Flutter data import. Synthetic WAL checks remain useful but do not provide backup/restore. |
-| Next | Review parity gaps and agree on native UI direction before Phase 2.4 | Audit completed by source inspection; fixes and design not yet authorized |
+| Parity .09 | Fix functional gaps; discuss modern native UI | Implemented in source; CI and phone verification pending. Visual direction approved; redesign not started. |
+| Next | Native UI modernization, lifecycle and performance review | UI direction approved; wait for owner phone acceptance of .09 before implementation. Phase 2.4 not authorized |
 
 ## K1 implementation
 
@@ -121,3 +122,13 @@ CI on `migration/kotlin-native` runs only Android SDK + Gradle, checks SQL snaps
 Owner reported the APK installed and worked safely; CI details were not independently checked. Expected artifact: `car_buddy_kotlin_test_0.0.1.08_universal_release`. [Native workflow](https://github.com/Carousis/CarBuddy/actions/workflows/kotlin-prototype.yml?query=branch%3Amigration%2Fkotlin-native). Same package, certificate and byte cap. APK size and tests not yet verified; owner requested no polling.
 
 - [Initial K3 run 52860811223](https://github.com/Carousis/CarBuddy/actions/runs/52860811223): schema validation and application debug/release Kotlin compilation completed; unit-test compilation failed on a missing RobolectricTestRunner import in MaintenanceScreenTest. Add the import without disabling tests or changing application code. Unit tests, final lint and signed .08 APK still pending the next run; no polling.
+
+
+## Parity checkpoint — 0.0.1.09-kotlin
+
+- Blank actual odometer, separate last recorded mileage, history source/latest marker, and direct Add car from empty Home.
+- Guard dirty vehicle, reading and schedule forms on Cancel/Back; photo changes/preparation are included. No prompt after save or for unchanged input. This does not restore drafts after Activity destruction.
+- Schedule mode selector (Mileage/Time/Both), required active thresholds (explicit 0 permitted) and live due/status preview; existing Review/Save and repository validation retained. No new service/completion functionality.
+- [Native UI direction](NATIVE_UI_DIRECTION.md) approved by owner; implementation deferred until .09 phone acceptance: no new UI dependency or redesign in this checkpoint. Activity recreation/photo picker and synchronous DB performance remain known risks. No Flutter data transfer, schema change, package/signing change, runtime dependency or new permission. Phase 2.4 remains paused.
+- Local checks: `python3 scripts/generate_native_schema.py`, `python3 -m unittest discover -s test/kotlin_migration -v`, `git diff --check`. Android SDK/Gradle unavailable in local workspace; Android compilation, lint, Robolectric tests and signed APK bytes/delta pending CI (no polling).
+- Expected APK: `car_buddy_kotlin_test_0.0.1.09_universal_release.apk`. [Native CI](https://github.com/Carousis/CarBuddy/actions/workflows/kotlin-prototype.yml?query=branch%3Amigration%2Fkotlin-native). Install over .08, no uninstall. On phone with test data, verify records retained, blank reading blocks Save, changed Cancel/Back offers Keep editing/Discard, history marks latest and displays source; check photo choose/remove/cancel. Verify template/custom schedule in all three modes, clearing active warning is rejected, entering explicit 0 works, preview matches review and detail, cancellation leaves schedules unchanged. Head-unit testing deferred; no real data before verified recovery.

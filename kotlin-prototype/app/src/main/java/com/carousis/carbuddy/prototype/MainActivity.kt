@@ -36,7 +36,7 @@ class MainActivity : Activity() {
     private val maintenanceScreen: MaintenanceScreen by lazy { MaintenanceScreen(this, ::render) { page = Page.GARAGE; render() } }
     private val photos by lazy { PhotoStore(applicationContext) }
     private var photoResult: ((Uri) -> Unit)? = null
-    private var vehicleDialog: AlertDialog? = null
+    private var activeForm: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Use the persisted preference before inflating views. A failed DB open still gets a retry screen.
@@ -132,6 +132,7 @@ class MainActivity : Activity() {
         val active = cars.firstOrNull { it.id == db.activeId() && !it.archived }
         if (active == null) {
             text(body, "No active car. Add or select a car to get started.")
+            button(body, "Add car") { vehicleForm(db, null) }
             button(body, "My garage") { page = Page.GARAGE; render() }
         } else {
             carHeader(body, active, true)
@@ -221,8 +222,9 @@ class MainActivity : Activity() {
         if (!car.archived) button(root, "Add reading") { readingForm(db, car, null) }
         val readings = db.readings(car.id)
         if (readings.isEmpty()) text(root, "No readings yet.")
-        for (reading in readings) {
+        for ((index, reading) in readings.withIndex()) {
             text(root, "${reading.date} · ${reading.km} km", 18f)
+            text(root, reading.source + if (index == 0) " · Latest reading" else "", 14f)
             reading.notes?.let { text(root, it) }
             if (!car.archived && reading.source == "manual") {
                 val actions = LinearLayout(this)
@@ -297,9 +299,8 @@ class MainActivity : Activity() {
         val fuel = field(form, "Fuel type", old?.fuelType)
         val purchaseDate = dateField(form, "Purchase date", old?.purchaseDate)
         val purchasePrice = field(form, "Purchase price IDR", old?.purchasePrice?.toString(), true)
-        dialog = saveForm(if (car == null) "Add car" else "Edit car", form, onDismiss = {
+        dialog = saveForm(if (car == null) "Add car" else "Edit car", form, extraDirty = { selectedPath != old?.photoPath || photoBusy }, onDismiss = {
             photoResult = null
-            vehicleDialog = null
             if (!committed) photos.remove(stagedPath)
         }) {
             check(!photoBusy) { "Please wait for the photo." }
@@ -316,7 +317,6 @@ class MainActivity : Activity() {
             }
             render()
         }
-        vehicleDialog = dialog
     }
 
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
@@ -332,7 +332,8 @@ class MainActivity : Activity() {
     private fun readingForm(db: Store, car: Car, reading: Reading?) {
         val form = column()
         text(form, car.details.label, 18f)
-        val km = field(form, "Odometer km", (reading?.km ?: car.km)?.toString(), true)
+        if (reading == null) text(form, "Last recorded: ${car.km?.let { "$it km" } ?: "Unknown"}", 14f)
+        val km = field(form, "Odometer km", reading?.km?.toString(), true)
         val date = dateField(form, "Date", reading?.date ?: today())
         val notes = field(form, "Notes (optional)", reading?.notes)
         saveForm(if (reading == null) "Add reading" else "Edit reading", form) {
@@ -374,11 +375,17 @@ class MainActivity : Activity() {
     private fun EditText.requiredNumber() = value()?.toLongOrNull() ?: error("Enter a valid number.")
     private fun EditText.optionalNumber() = value()?.let { it.toLongOrNull() ?: error("Enter a valid number.") }
 
-    private fun saveForm(title: String, form: LinearLayout, onDismiss: () -> Unit = {}, action: () -> Unit): AlertDialog {
-        val dialog = AlertDialog.Builder(this).setTitle(title)
-            .setView(scroll(form)).setNegativeButton("Cancel", null).setPositiveButton("Save", null).create()
-        dialog.setOnDismissListener { onDismiss() }
+    private fun saveForm(title: String, form: LinearLayout, extraDirty: () -> Boolean = { false },
+                         onDismiss: () -> Unit = {}, action: () -> Unit): AlertDialog {
+        val initial = formValues(form)
+        val dialog = FormDialog(this, title, form, "Save") { formValues(form) != initial || extraDirty() }
+        activeForm = dialog
+        dialog.setOnDismissListener {
+            if (activeForm === dialog) activeForm = null
+            onDismiss()
+        }
         dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { dialog.cancel() }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 try { action(); dialog.dismiss() }
                 catch (e: Exception) { Toast.makeText(this, e.message ?: "Could not save", Toast.LENGTH_LONG).show() }
@@ -422,7 +429,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        vehicleDialog?.dismiss()
+        activeForm?.dismiss()
         if (page == Page.MAINTENANCE) maintenanceScreen.dismissDialogs()
         photoResult = null
         store?.close()

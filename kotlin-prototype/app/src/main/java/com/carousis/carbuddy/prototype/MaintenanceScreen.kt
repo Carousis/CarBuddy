@@ -2,11 +2,15 @@ package com.carousis.carbuddy.prototype
 
 import android.app.AlertDialog
 import android.view.View
+import android.text.Editable
+import android.text.TextWatcher
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
+import android.widget.TextView
 
 // Native screen only; all schedule writes and due rules stay in the repository and engine.
 internal class MaintenanceScreen(
@@ -137,16 +141,31 @@ internal class MaintenanceScreen(
         val content = column()
         text(content, car.details.label, 18f)
         val name = field(content, "Task name", old.name)
-        text(content, "Enter a mileage interval, a time interval, or both. Leave an unused interval blank.", 14f)
-        val intervalKm = field(content, "Mileage interval (km)", old.intervalKm?.toString(), true)
-        val intervalTime = field(content, "Time interval", old.intervalValue?.toString(), true)
+        text(content, "Interval mode")
+        val mode = Spinner(this).apply {
+            adapter = ArrayAdapter(this@with, android.R.layout.simple_spinner_dropdown_item, listOf("Mileage", "Time", "Both"))
+            setSelection(when {
+                old.intervalKm != null && old.intervalValue != null -> 2
+                old.intervalValue != null -> 1
+                else -> 0
+            })
+        }
+        content.addView(mode, -1, -2)
+        fun group() = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            content.addView(this)
+        }
+        val kmGroup = group()
+        val intervalKm = field(kmGroup, "Mileage interval (km)", old.intervalKm?.toString(), true)
+        val timeGroup = group()
+        val intervalTime = field(timeGroup, "Time interval", old.intervalValue?.toString(), true)
         val units = listOf("day", "month", "year")
-        text(content, "Time unit")
+        text(timeGroup, "Time unit")
         val unit = Spinner(this).apply {
             adapter = ArrayAdapter(this@with, android.R.layout.simple_spinner_dropdown_item, units)
             setSelection(units.indexOf(old.intervalUnit ?: "month").coerceAtLeast(0))
         }
-        content.addView(unit, -1, -2)
+        timeGroup.addView(unit, -1, -2)
         text(content, "Initial tracking basis", 18f)
         val automatic = CheckBox(this).apply {
             text = "Use current date & mileage"
@@ -160,25 +179,27 @@ internal class MaintenanceScreen(
         val initialDate = dateField(manual, "Initial date", if (editing) old.initialDate else openedDate)
         val initialKm = field(manual, "Initial mileage (km)", (if (editing) old.initialKm else currentKm)?.toString(), true)
         manual.visibility = if (editing) View.VISIBLE else View.GONE
-        automatic.setOnCheckedChangeListener { _, checked ->
-            manual.visibility = if (checked) View.GONE else View.VISIBLE
-        }
         if (detail?.completedDate != null) text(content, "Recorded completion takes priority over the initial basis.", 14f)
         text(content, "Warning thresholds", 18f)
-        val warningKm = field(content, "Warn before (km)", old.warningKm.toString(), true)
-        val warningDays = field(content, "Warn before (days)", old.warningDays.toString(), true)
-        text(content, "Review the calculated due values before saving.", 14f)
+        val kmWarningGroup = group()
+        val warningKm = field(kmWarningGroup, "Warn before (km)", old.warningKm.toString(), true)
+        val timeWarningGroup = group()
+        val warningDays = field(timeWarningGroup, "Warn before (days)", old.warningDays.toString(), true)
+        val preview = TextView(this).apply { textSize = 16f }
+        content.addView(preview)
 
         fun readPlan(): MaintenancePlan {
-            val km = intervalKm.number("mileage interval")
-            val time = intervalTime.intNumber("time interval")
+            val byKm = mode.selectedItemPosition != 1
+            val byTime = mode.selectedItemPosition != 0
+            val km = if (byKm) intervalKm.number("mileage interval") ?: error("Enter a mileage interval.") else null
+            val time = if (byTime) intervalTime.intNumber("time interval") ?: error("Enter a time interval.") else null
             val plan = old.copy(
                 name = name.text.toString().trim(),
                 intervalKm = km,
                 intervalValue = time,
                 intervalUnit = if (time == null) null else units[unit.selectedItemPosition],
-                warningKm = if (km == null) 0 else warningKm.number("mileage warning") ?: 0,
-                warningDays = if (time == null) 0 else warningDays.intNumber("time warning") ?: 0
+                warningKm = if (km == null) 0 else warningKm.number("mileage warning") ?: error("Enter a mileage warning (0 or more)."),
+                warningDays = if (time == null) 0 else warningDays.intNumber("time warning") ?: error("Enter a time warning (0 or more).")
             ).withTrackingBasis(
                 editing, automatic.isChecked, openedDate, currentKm,
                 if (automatic.isChecked) null else initialDate.raw(),
@@ -188,11 +209,47 @@ internal class MaintenanceScreen(
             return plan
         }
 
-        val dialog = AlertDialog.Builder(this).setTitle(if (editing) "Edit schedule" else "Add schedule")
-            .setView(scroll(content)).setNegativeButton("Cancel", null).setPositiveButton("Review", null).create()
+        fun updatePreview() {
+            val byKm = mode.selectedItemPosition != 1
+            val byTime = mode.selectedItemPosition != 0
+            kmGroup.visibility = if (byKm) View.VISIBLE else View.GONE
+            kmWarningGroup.visibility = kmGroup.visibility
+            timeGroup.visibility = if (byTime) View.VISIBLE else View.GONE
+            timeWarningGroup.visibility = timeGroup.visibility
+            preview.text = try {
+                val plan = readPlan()
+                val projected = previewSchedule(plan, today(), currentKm, detail)
+                "Preview: ${MaintenanceEntry("", plan.name, plan.enabled, projected).status.label}\n${dueLabel(projected)}"
+            } catch (e: Exception) {
+                e.message ?: "Enter valid schedule details."
+            }
+        }
+        val watcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) = updatePreview()
+        }
+        listOf(name, intervalKm, intervalTime, initialDate, initialKm, warningKm, warningDays)
+            .forEach { it.addTextChangedListener(watcher) }
+        val selectionListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) = updatePreview()
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+        mode.onItemSelectedListener = selectionListener
+        unit.onItemSelectedListener = selectionListener
+        automatic.setOnCheckedChangeListener { _, checked ->
+            manual.visibility = if (checked) View.GONE else View.VISIBLE
+            updatePreview()
+        }
+        updatePreview()
+        val initial = formValues(content)
+        val dialog = FormDialog(this, if (editing) "Edit schedule" else "Add schedule", content, "Review") {
+            formValues(content) != initial
+        }
         formDialog = dialog
         dialog.setOnDismissListener { if (formDialog === dialog) formDialog = null }
         dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { dialog.cancel() }
             val review = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
             review.setOnClickListener {
                 attempt {

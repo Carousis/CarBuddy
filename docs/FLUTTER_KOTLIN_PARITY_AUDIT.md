@@ -39,3 +39,22 @@ Labels: **Present** = corresponding functionality is implemented by source inspe
 ## Verification and limits
 
 No app code, database, application ID, signing, build version or asset was changed by this audit. No CI polling or physical-device test was performed. Existing test files ([Flutter tests](../test/) and [Kotlin tests](../kotlin-prototype/app/src/test/)) were inspected but not executed. Static inspection cannot prove full behavioral/visual parity, detect every lifecycle failure or establish performance on the target head unit.
+
+
+## .09 functional parity follow-up (2026-12-31)
+
+The preceding matrix describes the historical .08 audit. Owner authorized fixes and requested UI discussion, not Phase 2.4. Source changes in .09:
+
+| Prior gap | .09 implementation / remaining work |
+|---|---|
+| New odometer prefilled | New actual reading is blank; last recorded km is a separate reference. Edit keeps the original value; existing chronology validation remains. |
+| History source/latest | Display source and mark the first chronological row as latest; retain linked/archived restrictions. |
+| Accidental discard | Shared native form dialog checks editable controls and staged/processing photo state; Cancel and dialog cancellation (Back) ask before discarding dirty data. Clean cancel and successful save bypass the prompt. Outside-touch dismissal disabled for forms. |
+| Maintenance mode and preview | Explicit Mileage/Time/Both selector; inactive interval/warning groups hidden and ignored. Active intervals and warnings required (0 warning is valid); preview updates as fields change via existing pure due engine, then Review/Save remains. |
+| Empty Home | Direct Add car action alongside Garage. |
+| Appearance and navigation | Not redesigned. See [native UI direction](NATIVE_UI_DIRECTION.md) for the approved general direction, proposed palette, adaptive layouts and measurements; implementation waits for .09 phone acceptance. |
+| Activity recreation / document picker | Still not solved: unsaved drafts and pending photo selection can be lost if Android destroys the Activity. Dirty cancellation does not persist drafts. Need separate lifecycle handling and targeted testing; no claim of full parity. |
+| Loading / large datasets | Existing synchronous queries and snapshot refresh remain. Measure before selecting a worker/recycling strategy. |
+| Backup / restore | Both baselines lack it; separate future requirement, no Flutter import. |
+
+Android test coverage added for blank mileage, cancel/keep/discard, latest/source, active warning validation, preview, mode selection and saved schedule. Existing tests retained. Local host schema and WAL tests plus diff checks are reported in the migration plan; Android compilation, lint, Robolectric tests, signed APK size and phone testing are not yet verified. Phase 2.4 is unstarted.

@@ -6,6 +6,8 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
+import android.widget.Spinner
 import android.widget.TextView
 import org.junit.Assert.*
 import org.junit.Test
@@ -69,6 +71,107 @@ class MaintenanceScreenTest {
                 click(root(), "Maintenance")
                 assertTrue(hasText(root(), "No schedules yet. Add one to start tracking maintenance."))
                 assertTrue(hasText(root(), "B Two"))
+            } finally {
+                controller.pause().stop().destroy()
+            }
+        } finally {
+            context.deleteDatabase("carbuddy.sqlite")
+        }
+    }
+
+    @Test fun actualMileageIsBlankAndDirtyCancelKeepsData() {
+        val context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("carbuddy.sqlite")
+        try {
+            val carId = Store(context).use {
+                it.addCar(VehicleDetails("A", "One", 2004), 185000, today())
+                it.activeId()!!
+            }
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                val activity = controller.get()
+                click(activity.window.decorView, "Add odometer reading")
+                val form = latestDialog()
+                val root = form.window!!.decorView
+                val mileage = views(root).filterIsInstance<EditText>().first()
+                assertEquals("", mileage.text.toString())
+                assertTrue(hasText(root, "Last recorded: 185000 km"))
+                click(root, "Save")
+                assertTrue(form.isShowing)
+                Store(context).use { assertEquals(1, it.readings(carId).size) }
+
+                mileage.setText("185100")
+                click(root, "Cancel")
+                val confirmation = latestDialog()
+                assertTrue(hasText(confirmation.window!!.decorView, "Discard changes?"))
+                confirmation.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+                idle()
+                assertTrue(form.isShowing)
+                assertEquals("185100", mileage.text.toString())
+                // Simulate the cancel path used by Back.
+                form.cancel()
+                idle()
+                latestDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                idle()
+                assertFalse(form.isShowing)
+                Store(context).use { assertEquals(1, it.readings(carId).size) }
+
+                click(activity.window.decorView, "Add odometer reading")
+                val next = latestDialog().window!!.decorView
+                views(next).filterIsInstance<EditText>().first().setText("185100")
+                click(next, "Save")
+                assertTrue(hasText(activity.window.decorView, "manual · Latest reading"))
+                Store(context).use { assertEquals(185100L, it.readings(carId).first().km) }
+            } finally {
+                controller.pause().stop().destroy()
+            }
+        } finally {
+            context.deleteDatabase("carbuddy.sqlite")
+        }
+    }
+
+    @Test fun scheduleRequiresActiveWarningAndPreviewsBeforeReview() {
+        val context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("carbuddy.sqlite")
+        try {
+            val carId = Store(context).use {
+                it.addCar(VehicleDetails("A", "One", 2004), 185000, today())
+                it.activeId()!!
+            }
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                val activity = controller.get()
+                click(activity.window.decorView, "Maintenance")
+                click(activity.window.decorView, "Add schedule")
+                click(latestDialog().window!!.decorView, "Custom schedule")
+                val form = latestDialog()
+                val root = form.window!!.decorView
+                val fields = views(root).filterIsInstance<EditText>().toList()
+                fields[0].setText("Test task")
+                fields[1].setText("5000")
+                val warningKm = fields[5]
+                warningKm.setText("")
+                assertTrue(hasText(root, "Enter a mileage warning (0 or more)."))
+                warningKm.setText("0")
+                assertTrue(views(root).filterIsInstance<TextView>().any {
+                    it.text.toString().startsWith("Preview:") && it.text.toString().contains("190000 km")
+                })
+                // Select combined mode: both intervals must be supplied.
+                views(root).filterIsInstance<Spinner>().first().setSelection(2)
+                fields[2].setText("6")
+                idle()
+                click(root, "Review")
+                val review = latestDialog()
+                assertTrue(hasText(review.window!!.decorView, "Save Test task?"))
+                review.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                idle()
+                Store(context).use {
+                    val plan = it.maintenance.schedules(carId).single().plan
+                    assertEquals(5000L, plan.intervalKm!!)
+                    assertEquals(6, plan.intervalValue!!)
+                    assertEquals(0L, plan.warningKm)
+                    assertEquals(1, it.readings(carId).size)
+                }
             } finally {
                 controller.pause().stop().destroy()
             }
