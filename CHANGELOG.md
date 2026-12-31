@@ -2,6 +2,12 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.3.05 — Kotlin Phase 3.4–3.6 (combined test)
+- Owner authorized while .02 testing pending; unified expense report with direct source query, car/all-car, period/custom dates and source/manual category filters; drill-down to source. Unknown service costs remain incomplete, no duplicate ledger.
+- Add native v7→v8 nullable prior-expense FK/index to service items. Price-backed Part links count payment once at manual purchase date; allocated line costs cannot exceed purchase, same-car/date validation, linked purchase deletion or invalid edits blocked. Service value vs already paid vs payable.
+- Expense statistics show monthly and category bars with native Views; active-car Home monthly known costs and estimated fuel efficiency. No new runtime dependency/permissions/signing/app ID change.
+- Eight host SQLite checks and byte-identical v4 schema passed; Kotlin tests/lint/build/size/owner device acceptance not verified, no CI polling. Phase 3.7 pending.
+
 ## 0.0.3.02 — Kotlin Phase 3.1–3.3 (combined test)
 - Owner reported .10 safe and approved Phase 3, authorizing .00–.02 together; individual .10 cases/CI not independently inspected. Expenses hub, full-page Fuel and Manual Expense CRUD, paged per-car history/archived read-only.
 - Additive native v5→v6 fuel and v6→v7 expense/category migrations; all existing tables preserved. Fuel actual odometer, exact date/km reuse, safe shared reading cleanup and post-commit reminder reconciliation. Fuel period statistics and weighted price, approximate km/L and IDR/km; no full tank field.

@@ -44,6 +44,7 @@ class MainActivity : Activity() {
             orientation == Configuration.ORIENTATION_LANDSCAPE && screenWidthDp >= 720 && fontScale <= 1.3f
         }
     private var resumedOnce = false
+    private val reportScreen by lazy { ExpenseReportScreen(this, ::render, ::openExpenseSource) }
     private val expenseScreen by lazy { ExpenseScreen(this, ::render) }
     private val fuelScreen by lazy { FuelScreen(this, ::render) }
     internal val serviceScreen by lazy { ServiceScreen(this, ::render) }
@@ -66,6 +67,7 @@ class MainActivity : Activity() {
         serviceScreen.restoreState(savedInstanceState)
         fuelScreen.restoreState(savedInstanceState)
         expenseScreen.restoreState(savedInstanceState)
+        reportScreen.restoreState(savedInstanceState)
         render()
         restoreHistory(savedInstanceState?.getString("historyCarId"))
         if (savedInstanceState == null) ReminderRoute.from(intent)?.let(::openReminder)
@@ -126,6 +128,7 @@ class MainActivity : Activity() {
         fuelScreen.clear()
         expenseScreen.dismissEditor()
         expenseScreen.clear()
+        reportScreen.clear()
         if (db.activeId() != car.id) db.selectCar(car.id)
         if (route.odometer) {
             page = Page.HOME
@@ -143,7 +146,7 @@ class MainActivity : Activity() {
         ReminderScheduler.request(this)
         if (resumedOnce && activeForm == null && !serviceScreen.isEditing && !fuelScreen.isEditing && !expenseScreen.isEditing && historyCarId == null) {
             if (page == Page.SETTINGS && !serviceScreen.isOpen) refreshReminderSettings()
-            else if (serviceScreen.isOpen || fuelScreen.isOpen || expenseScreen.isOpen || page == Page.EXPENSES || page == Page.HOME ||
+            else if (serviceScreen.isOpen || fuelScreen.isOpen || expenseScreen.isOpen || reportScreen.isOpen || page == Page.EXPENSES || page == Page.HOME ||
                 (page == Page.MAINTENANCE && !maintenanceScreen.hasDialog)) render()
         }
         resumedOnce = true
@@ -163,6 +166,7 @@ class MainActivity : Activity() {
         serviceScreen.saveState(outState)
         fuelScreen.saveState(outState)
         expenseScreen.saveState(outState)
+        reportScreen.saveState(outState)
         super.onSaveInstanceState(outState)
     }
 
@@ -217,6 +221,7 @@ class MainActivity : Activity() {
                     serviceScreen.clear()
                     fuelScreen.clear()
                     expenseScreen.clear()
+                    reportScreen.clear()
                     if (page == Page.MAINTENANCE) maintenanceScreen.back()
                     page = destination
                     render()
@@ -233,12 +238,13 @@ class MainActivity : Activity() {
         }
         setContentView(root)
         ui.label(body, "CarBuddy", 28f, medium = true).apply { setPadding(0, 0, 0, dp(16)) }
-        if (page != Page.HOME && !serviceScreen.isOpen && !fuelScreen.isOpen && !expenseScreen.isOpen) text(body, page.label, 20f)
+        if (page != Page.HOME && !serviceScreen.isOpen && !fuelScreen.isOpen && !expenseScreen.isOpen && !reportScreen.isOpen) text(body, page.label, 20f)
         try {
             val db = store ?: Store(this) { ReminderScheduler.request(applicationContext) }.also { store = it }
             if (serviceScreen.render(body, db)) return
             if (fuelScreen.isOpen) { fuelScreen.render(body, db); return }
             if (expenseScreen.isOpen) { expenseScreen.render(body, db); return }
+            if (reportScreen.isOpen) { reportScreen.render(body, db); return }
             when (page) {
                 Page.HOME -> home(db)
                 Page.GARAGE -> garage(db)
@@ -256,11 +262,25 @@ class MainActivity : Activity() {
         val car = db.cars().firstOrNull { it.id == db.activeId() && !it.archived }
         if (car == null) {
             ui.label(body, "No active vehicle. Add or select a car in Garage.", color = ui.muted)
+            ui.action(body, "All Expenses") { reportScreen.show(null) }
+            ui.action(body, "Statistics") { reportScreen.show(null, true) }
             return
         }
         ui.label(body, car.details.label, 18f, medium = true)
         ui.action(body, "Fuel Log") { fuelScreen.showHistory(car) }
         ui.action(body, "Manual Expenses") { expenseScreen.showHistory(car) }
+        ui.action(body, "All Expenses") { reportScreen.show(car.id) }
+        ui.action(body, "Statistics") { reportScreen.show(car.id, true) }
+    }
+
+    private fun openExpenseSource(entry: ExpenseEntry) = attempt {
+        val db = store ?: error("Database unavailable.")
+        val car = db.cars().firstOrNull { it.id == entry.carId } ?: error("Vehicle unavailable.")
+        when (entry.source) {
+            ExpenseSource.FUEL -> fuelScreen.showRecord(car, entry.id)
+            ExpenseSource.MANUAL -> expenseScreen.showRecord(car, entry.id)
+            ExpenseSource.SERVICE -> serviceScreen.open(car, entry.id)
+        }
     }
 
     private fun home(db: Store) {
@@ -289,7 +309,8 @@ class MainActivity : Activity() {
                 if (first) marginEnd = ui.dimension(R.dimen.card_gap)
             } else LinearLayout.LayoutParams(-1, -2))
         }
-        val vehicle = ui.card(section(true))
+        val left = section(true)
+        val vehicle = ui.card(left)
         val details = active.details
         val titleRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         vehicle.addView(titleRow, LinearLayout.LayoutParams(-1, -2))
@@ -326,6 +347,21 @@ class MainActivity : Activity() {
         db.latestReadingDate(active.id)?.let { ui.label(vehicle, "Recorded $it", 14f, ui.muted) }
         ui.action(vehicle, "Add odometer reading", primary = true) { attempt { readingForm(db, active, null) } }
         ui.action(vehicle, "Odometer history") { attempt { history(db, active) } }
+
+        val costs = ui.card(left)
+        ui.label(costs, "This month", 20f, medium = true)
+        try {
+            val range = FuelPeriod.MONTH.range(today())
+            val entries = db.expenseReport.entries(ExpenseFilter(active.id, range))
+            val total = expenseSummary(entries)
+            ui.label(costs, if (total.incomplete > 0) "Known expenses (incomplete)" else "Total expenses", 14f, ui.muted)
+            ui.label(costs, expenseMoney(total.known), 24f, medium = true)
+            val fuel = db.fuel.statistics(active.id, range)
+            ui.label(costs, "Estimated fuel efficiency: ${fuel.estimatedKmPerLiter?.let { it.toPlainString() + " km/L" } ?: "Insufficient data"}", 14f, ui.muted)
+        } catch (_: Exception) {
+            ui.label(costs, "Expense summary unavailable.", 14f, ui.muted)
+        }
+        ui.action(costs, "View expenses") { reportScreen.show(active.id) }
 
         val actions = section(false)
         val maintenance = ui.card(actions)
@@ -679,6 +715,7 @@ class MainActivity : Activity() {
         if (expenseScreen.back()) { render(); return true }
         if (fuelScreen.back()) { render(); return true }
         if (serviceScreen.back()) { render(); return true }
+        if (reportScreen.back()) { render(); return true }
         if (historyCarId != null) { render(); return true }
         if (page == Page.MAINTENANCE && maintenanceScreen.back()) { render(); return true }
         if (page != Page.HOME) { page = Page.HOME; render(); return true }

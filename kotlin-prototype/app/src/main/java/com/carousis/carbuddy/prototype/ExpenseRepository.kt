@@ -30,6 +30,15 @@ internal class ExpenseRepository(
         }
     }
 
+    fun record(carId: String, id: String): ManualExpense? = db.rawQuery("""
+        SELECT e.id,e.date,c.name,e.description,e.amount_idr,e.notes
+        FROM manual_expenses e JOIN expense_categories c ON c.id=e.category_id
+        WHERE e.vehicle_id=? AND e.id=?
+    """.trimIndent(), arrayOf(carId, id)).use { c ->
+        if (c.moveToFirst()) ManualExpense(c.getString(0), c.getString(1), c.getString(2),
+            c.getString(3), c.getLong(4), c.getString(5)) else null
+    }
+
     fun save(carId: String, date: String, category: String, description: String, amount: Long,
              notes: String?, id: String? = null): String = db.inTransaction {
         requireActiveCar(carId)
@@ -37,6 +46,17 @@ internal class ExpenseRepository(
         require(category.isNotBlank()) { "Enter or choose a category." }
         require(description.isNotBlank()) { "Enter a description." }
         require(amount >= 0) { "Amount cannot be negative." }
+        if (id != null) {
+            require(db.allocatedPurchase(id) <= java.math.BigInteger.valueOf(amount)) {
+                "Amount cannot be below linked service costs. Unlink or correct those part items first."
+            }
+            db.rawQuery("""
+                SELECT 1 FROM service_items i JOIN service_records s ON s.id=i.service_record_id
+                WHERE i.prior_expense_id=? AND s.service_date<? LIMIT 1
+            """.trimIndent(), arrayOf(id, date)).use {
+                require(!it.moveToFirst()) { "Purchase date cannot be after a linked service." }
+            }
+        }
         val name = category.trim()
         val categoryId = db.rawQuery("SELECT id FROM expense_categories WHERE name=? COLLATE NOCASE",
             arrayOf(name)).use { if (it.moveToFirst()) it.getString(0) else null } ?: UUID.randomUUID().toString().also {
@@ -61,6 +81,9 @@ internal class ExpenseRepository(
 
     fun delete(carId: String, id: String) = db.inTransaction {
         requireActiveCar(carId)
+        db.rawQuery("SELECT 1 FROM service_items WHERE prior_expense_id=? LIMIT 1", arrayOf(id)).use {
+            require(!it.moveToFirst()) { "This purchase is linked to service items. Unlink them before deleting." }
+        }
         check(db.delete("manual_expenses", "id=? AND vehicle_id=?", arrayOf(id, carId)) == 1) { "Expense unavailable." }
     }
 

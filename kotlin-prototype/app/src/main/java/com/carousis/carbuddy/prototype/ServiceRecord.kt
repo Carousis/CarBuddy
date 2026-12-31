@@ -8,12 +8,15 @@ internal enum class ItemCategory(val key: String, val label: String) {
 }
 
 internal data class ServiceItem(
-    val name: String, val category: ItemCategory, val quantityMilli: Long, val unitPrice: Long?
+    val name: String, val category: ItemCategory, val quantityMilli: Long, val unitPrice: Long?, val priorExpenseId: String? = null
 ) {
     fun subtotal(): Long? {
         require(name.isNotBlank()) { "Enter an item description." }
         require(quantityMilli > 0) { "Quantity must be positive." }
         require(unitPrice == null || unitPrice >= 0) { "Price cannot be negative." }
+        require(priorExpenseId == null || (category == ItemCategory.PART && unitPrice != null)) {
+            "Only priced part items can link to a prior purchase."
+        }
         return unitPrice?.let {
             try {
                 BigDecimal.valueOf(it).multiply(BigDecimal.valueOf(quantityMilli, 3))
@@ -23,20 +26,24 @@ internal data class ServiceItem(
     }
 }
 
-internal data class ServiceTotal(val known: Long, val incomplete: Boolean)
+internal data class ServiceTotal(val known: Long, val incomplete: Boolean, val alreadyPaid: Long = 0) {
+    val payable: Long get() = known - alreadyPaid
+}
 
 internal fun serviceTotal(items: List<ServiceItem>): ServiceTotal {
     var known = 0L
     var incomplete = items.isEmpty()
+    var alreadyPaid = 0L
     for (item in items) {
         val subtotal = item.subtotal()
         if (subtotal == null) incomplete = true
         else {
             require(subtotal <= Long.MAX_VALUE - known) { "Service total is too large." }
             known += subtotal
+            if (item.priorExpenseId != null) alreadyPaid += subtotal
         }
     }
-    return ServiceTotal(known, incomplete)
+    return ServiceTotal(known, incomplete, alreadyPaid)
 }
 
 internal fun parseQuantity(text: String): Long {

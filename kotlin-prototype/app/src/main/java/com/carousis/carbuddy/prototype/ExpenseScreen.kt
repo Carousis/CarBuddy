@@ -12,28 +12,40 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
     private var editor: Editor? = null
     private var discardDialog: AlertDialog? = null
     private var carId: String? = null
+    private var focusedRecord: String? = null
     private var offset = 0
     val isOpen get() = carId != null
     val isEditing get() = editor != null
 
     fun showHistory(car: Car) {
         carId = car.id
+        focusedRecord = null
         offset = 0
         refresh()
     }
 
     fun saveState(state: Bundle) {
         state.putString("expenseCarId", carId)
+        state.putString("expenseFocusedRecord", focusedRecord)
         state.putInt("expenseOffset", offset)
     }
 
     fun restoreState(state: Bundle?) {
         carId = state?.getString("expenseCarId")
+        focusedRecord = state?.getString("expenseFocusedRecord")
         offset = state?.getInt("expenseOffset", 0)?.coerceAtLeast(0) ?: 0
+    }
+
+    fun showRecord(car: Car, id: String) {
+        carId = car.id
+        focusedRecord = id
+        offset = 0
+        refresh()
     }
 
     fun clear() {
         carId = null
+        focusedRecord = null
         offset = 0
     }
 
@@ -79,8 +91,9 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
         }
         val repo = store.expenses
         ui.label(parent, car.details.label + if (car.archived) " · Archived" else "", 16f, ui.muted)
-        if (!car.archived) ui.action(parent, "Add Expense", primary = true) { attempt { form(repo, car, null) } }
-        var records = repo.history(car.id, offset, PAGE_SIZE + 1)
+        if (!car.archived && focusedRecord == null) ui.action(parent, "Add Expense", primary = true) { attempt { form(repo, car, null) } }
+        var records = if (focusedRecord != null) listOfNotNull(repo.record(car.id, focusedRecord!!))
+            else repo.history(car.id, offset, PAGE_SIZE + 1)
         if (offset > 0 && records.isEmpty()) {
             offset = 0
             records = repo.history(car.id, offset, PAGE_SIZE + 1)
@@ -97,6 +110,7 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
                 ui.action(card, "Delete Expense") {
                     confirm("Delete expense?", "Remove this manual expense?") {
                         repo.delete(car.id, record.id)
+                        if (focusedRecord != null) clear()
                         refresh()
                     }
                 }

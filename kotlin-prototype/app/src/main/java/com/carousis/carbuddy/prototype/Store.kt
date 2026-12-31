@@ -13,6 +13,7 @@ internal class Store(context: Context, private val onChanged: () -> Unit = {}) :
     val maintenance = MaintenanceRepository(db, onChanged = onChanged)
     val fuel = FuelRepository(db, onChanged = onChanged)
     val expenses = ExpenseRepository(db)
+    val expenseReport = ExpenseReport(db)
     val services = ServiceRepository(db, onChanged = onChanged)
     private val settingsId = "00000000-0000-4000-8000-000000000001"
 

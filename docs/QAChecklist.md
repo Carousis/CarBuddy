@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.3.02-kotlin (Phase 3.1–3.3 combined candidate). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.3.05-kotlin (Phase 3.4–3.6 combined candidate). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -14,6 +14,10 @@ Canonical QA test plan and runnable checklist for **native Kotlin / Android View
 ## QA run — 2026-12-31, combined .02 host regression
 - PASS host portions: 7 SQLite tests, v4 schema byte-identical, v5→v6 and v6→v7 migrations preserve existing tables; constraints, rollback, WAL checks. Android SDK/Gradle/ADB absent; Kotlin/Robolectric, lint, signed build/bytes, real device tests NOT RUN; no CI polling. Owner accepted .10 as safe and approved 3.1–3.3, individual .10 cases not verified.
 - .02 expected APK: car_buddy_kotlin_test_0.0.3.02_universal_release.apk; install over .10 without uninstall. All device checkboxes below remain unmarked.
+
+## QA run — 2026-12-31, combined .05 host regression
+- PASS host portions: 8 SQLite tests including v7→v8 nullable link preservation/FK/delete protection; byte-identical generated v4 schema. All previously implemented host regression passes. Android tests (including new report/link/drill-down), lint, signed build/bytes, and real device NOT RUN: no SDK/Gradle/ADB. .02/.05 owner acceptance pending; no CI polling.
+- Expected APK: car_buddy_kotlin_test_0.0.3.05_universal_release.apk; install after .02 without uninstall. Also verify direct upgrade from .10 in a separate synthetic fixture; do not clear user's device. All real-device checkboxes remain unchecked.
 
 ## How to run and report
 
@@ -183,9 +187,19 @@ Do not retroactively mark all cases PASS on the basis of general approval. This 
 - [ ] **EXP-MAN-002 (A/D)** Same category across cars, records isolated; archived read-only, paging, backdated/restart persistence; full-page form dirty guard, rotation and notification route.
 - [ ] **REG-005 (A/D/S)** In-place .10→.02 migration v5→v6→v7 retains all car/service/maintenance/readings/settings/photos/snoozes. Fresh fixture, no data loss, signed artifact/lint/tests/size actual verification. Host migration only PASS, Android/device pending.
 
+## Unified Expense Report, linking and statistics (Phase 3.4–3.6, .05)
+- [ ] **EXP-001 (A/D/S)** Service Part Rp320000 + Labor Rp50000 → Rp370000 known; zero-priced line actual zero, unknown price displays incomplete known subtotal, zero-item quick completion contributes no expense.
+- [ ] **EXP-002 (A/D/S)** Enter prior manual purchase Rp320000, select link on priced Part line, add Rp50000 Labor. Service value Rp370000, already paid Rp320000, new expense Rp50000; across dates total Rp370000 exactly. Report date of each actual payment; open source, edit, return and verify refreshed total.
+- [ ] **EXP-003 (A/D)** Multiple linked lines/services cannot exceed amount; different vehicle/future purchase/labor/unknown-priced link rejected; correct existing same service without double counting; rollback on invalid save, no partial service/reading/event.
+- [ ] **EXP-004 (A/D/S)** Delete linked purchase blocked; amount cannot reduce below allocated cost and date cannot be after service; unlink (or delete service) then purchase can be removed, independent purchase preserved after service deletion. No silent data loss.
+- [ ] **EXP-005 (A/D/S)** All-time/month/last-month/year/custom date validation, one car vs all (including archived), Fuel/Service/Manual/custom category; totals match sources, 20-row pages, exact source drill-down, Back returns report and filters. Edits/deletes reflected.
+- [ ] **EXP-006 (A/D)** Quick Complete free does not produce expense; repair estimates not included (repair UI not implemented). Unknown standalone service marked incomplete. Zero-item linked service omitted because indistinguishable from quick completion.
+- [ ] **EXP-STAT-001 (D/A)** Native category and monthly bars show labeled exact known IDR, same filters, empty period no invented numbers; latest 12 months with recorded costs if longer; Home month total and estimated fuel efficiency update, archived car/source drill-down read-only.
+- [ ] **REG-006 (A/D/S)** .02→.05 native v7→v8 migration preserves service items and existing sources; fresh and direct .10 upgrades also pass. No dependencies/permissions/signing changes. Signed APK size, previous feature regression and device performance verified before .06/Phase 3.7 closure. Host subset PASS, Android/device pending.
+
 ## 11. Future features — NOT RUN / NOT IMPLEMENTED (planning only)
 
-Keep these legacy planned acceptance criteria for later phases, not part of the .10 gate. Repair tasks, catalog, unified expenses, tax, workshop bookmarks, utilities/PDF, backup/restore, production release and read-only OBD remain outside current native implementation. Historical Flutter-only or schema-only functionality is not an available native UI. New feature checklists must be added here as each is implemented.
+Keep these legacy planned acceptance criteria for later phases, not part of the .10 gate. Repair tasks, catalog, tax, workshop bookmarks, utilities/PDF, backup/restore, production release and read-only OBD remain outside current native implementation. Historical Flutter-only or schema-only functionality is not an available native UI. New feature checklists must be added here as each is implemented.
 
 - [ ] **FUT-RPR-001** Repair issue open → monitoring → resolved with linked service, estimate not treated as expenditure.
 - [ ] **FUT-CAT-001** Own part catalog/shared categories/compatibility and snapshot service item references; edit/archive/delete with no history corruption, no duplicate cost.
@@ -195,12 +209,6 @@ Keep these legacy planned acceptance criteria for later phases, not part of the 
 ### Fuel & expenses (P3)
 | ID | Scenario | Expected |
 |---|---|---|
-| EXP-001 | Parts Rp320000 + labor Rp50000 | Total Rp370000 |
-| EXP-002 | Prior manual purchase Rp320000 linked as own part, service labor Rp50000 | Rp370000 across dates; Rp50000 paid at service; no duplicate |
-| EXP-003 | Link purchase to multiple lines beyond amount / different car | Invalid allocation/link rejected |
-| EXP-004 | Delete linked purchase | Require unlink/reclassification or block; no silent loss |
-| EXP-005 | Dates/category/vehicle filters and all-car report | Exact sums matched to source, historical edits reflect without duplicated ledger |
-| EXP-006 | Repair estimated cost or free maintenance | Not expense |
 
 ### Tax & places (P4)
 | ID | Scenario | Expected |

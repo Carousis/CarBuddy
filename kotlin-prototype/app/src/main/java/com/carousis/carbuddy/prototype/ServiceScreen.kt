@@ -7,6 +7,7 @@ import android.text.InputType
 import android.text.TextWatcher
 import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
+import android.widget.AdapterView
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -17,12 +18,13 @@ import java.util.Locale
 
 internal class ServiceScreen(private val activity: MainActivity, private val refresh: () -> Unit) {
     private data class ItemFields(
-        val name: EditText, val category: Spinner, val quantity: EditText, val price: EditText
+        val name: EditText, val category: Spinner, val quantity: EditText, val price: EditText,
+        val purchase: Spinner?, val purchases: List<PriorPurchase>
     ) {
         fun read() = ServiceItem(name.raw().orEmpty(), editableCategories[category.selectedItemPosition],
             parseQuantity(quantity.raw().orEmpty()), price.raw()?.let {
                 it.toLongOrNull() ?: error("Enter a valid whole IDR price.")
-            })
+            }, purchase?.selectedItemPosition?.let { purchases.getOrNull(it - 1)?.id })
     }
 
     private data class Editor(val root: LinearLayout, val content: LinearLayout, val initial: List<Any>)
@@ -163,6 +165,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
 
         ui.label(parent, "Service Items", 20f, medium = true)
         if (record.items.isEmpty()) ui.label(parent, "No items recorded.", color = ui.muted)
+        val purchases = if (record.items.any { it.priorExpenseId != null }) repo.priorPurchases(car.id).associateBy { it.id } else emptyMap()
         for (item in record.items) {
             val card = ui.card(parent)
             ui.label(card, item.name, 18f, medium = true)
@@ -171,6 +174,10 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
             ui.label(card, "Quantity: $quantity · Unit price: ${item.unitPrice?.let { money(it) } ?: "Unknown"}", 15f)
             val subtotal = runCatching { item.subtotal()?.let { money(it) } ?: "Unknown" }.getOrDefault("Unavailable")
             ui.label(card, "Subtotal: $subtotal", 16f, medium = true)
+            item.priorExpenseId?.let { id ->
+                val purchase = purchases[id]
+                ui.label(card, "Previously paid: ${purchase?.let { "${it.date} · ${it.description}" } ?: "Linked expense"}", 14f, ui.muted)
+            }
         }
         val tasks = ui.card(parent)
         ui.label(tasks, "Completed maintenance", 20f, medium = true)
@@ -206,6 +213,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
         val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(rows)
         val fields = mutableListOf<ItemFields>()
+        val purchases = repo.priorPurchases(car.id)
         val total = ui.label(content, "", 18f, medium = true)
 
         fun showTotal() {
@@ -236,8 +244,26 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
                 inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             }
             val price = field(card, "Unit price (IDR, optional)", item?.unitPrice?.toString(), true)
-            val row = ItemFields(name, category, quantity, price)
+            val purchase = if (purchases.isEmpty()) null else Spinner(this).apply {
+                ui.label(card, "Previously paid part (optional)", 14f, medium = true)
+                adapter = ArrayAdapter(this@ServiceScreen.activity, android.R.layout.simple_spinner_item,
+                    listOf("Not linked") + purchases.map { "${it.date} · ${it.description} · ${money(it.amount)}" }).apply {
+                    setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+                }
+                setSelection(purchases.indexOfFirst { it.id == item?.priorExpenseId } + 1)
+                minimumHeight = ui.dp(48)
+                card.addView(this)
+            }
+            val row = ItemFields(name, category, quantity, price, purchase, purchases)
             fields.add(row)
+            purchase?.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) = showTotal()
+                override fun onNothingSelected(parent: AdapterView<*>?) = showTotal()
+            }
+            category.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) = showTotal()
+                override fun onNothingSelected(parent: AdapterView<*>?) = showTotal()
+            }
             listOf(name, quantity, price).forEach { it.addTextChangedListener(watcher) }
             ui.action(card, "Remove item") { fields.remove(row); rows.removeView(card); showTotal() }
             showTotal()
@@ -343,6 +369,11 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
         private fun money(idr: Long) = String.format(Locale.US, "Rp%,d", idr)
         private fun totalLabel(items: List<ServiceItem>): String {
             val total = serviceTotal(items)
+            if (items.any { it.priorExpenseId != null }) {
+                val unknown = if (total.incomplete) " · Total unknown" else ""
+                return "Service value: ${money(total.known)}$unknown\nPreviously paid: ${money(total.alreadyPaid)}\nNew expense: ${money(total.payable)}" +
+                    if (total.incomplete) " (known subtotal)" else ""
+            }
             return when {
                 items.none { it.unitPrice != null } -> "Total unknown · No priced items"
                 total.incomplete -> "Known subtotal: ${money(total.known)} · Total unknown"

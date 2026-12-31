@@ -47,3 +47,5 @@ Native Phase 2.5 owner revision (.02/.03): use Service Record terminology, no re
 Native Phase 2.5.3 .04 completes Service History/detail, compatible-record confirmed deletion and archived read-only history; no new navigation tab or receipt photos. Backup/restore remains Phase 5.
 
 Native .02 implements Fuel CRUD/period statistics and Manual Expense CRUD/custom reusable categories; prior purchase links and unified expense reporting not yet implemented. Fuel input is liters and total IDR with derived price/L; no alternate entry mode. No vehicle purchase cost in this checkpoint.
+
+Native .05 implements unified source-based report and filtered expense statistics, per-line previously paid part references, and Home integration. Whole priced part line may link; split if partly paid. User confirms the prior purchase explicitly, no automated matching or duplicate expense. Purchase cost of vehicle excluded (operating costs only), tax remains Phase 4.

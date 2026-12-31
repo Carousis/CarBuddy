@@ -10,7 +10,7 @@
 ## Engineering rules
 
 - Kotlin migration: separate native UI, pure business rules, and SQLite repository; legacy Flutter uses feature-based MVVM with Riverpod; keep UI, state, pure business logic, repository/database and platform adapters separated. Keep handwritten code simple and readable. Avoid unnecessary abstractions, empty scaffolding, dependencies and speculative features.
-- Local SQLite is the source of truth; native SQLite starts from the historical Drift v4 schema and upgrades with explicit native migrations; v5 adds nullable service item prices, v6 fuel records, v7 manual expenses and categories. Do not alter historical Flutter data. Use explicit vehicle IDs and validated foreign keys; never infer a write target from mutable active-vehicle state.
+- Local SQLite is the source of truth; native SQLite starts from the historical Drift v4 schema and upgrades with explicit native migrations; v5 adds nullable service item prices, v6 fuel records, v7 manual expenses/categories, v8 nullable prior-purchase links. Do not alter historical Flutter data. Use explicit vehicle IDs and validated foreign keys; never infer a write target from mutable active-vehicle state.
 - Atomic multi-table saves; rollback on failure. Reconcile notifications only after commit, with retry if scheduling fails. Do not duplicate costs or store independently mutable derived totals/statuses. Maintain historical snapshots.
 - Use integer IDR, integer km, integer mL, local calendar dates and UTC metadata timestamps. Do not invent missing data. Respect nullable historical odometer.
 - Use versioned migrations and test upgrades from prior schemas. No destructive migration, forced reset or deletion of user data to fix a bug. Archive vehicles by default.
@@ -28,4 +28,4 @@ For every implemented phase: run formatting, static analysis, meaningful unit/wi
 Definition of done: requirements met; validated input; usable loading/empty/error states; offline persistence; critical business rules tested; previous features still pass; docs updated; APK built and manual acceptance completed where required. No release or phase advancement on failed gates. Commit only authorized changes; do not expose secrets. Keep a stable application ID/signing identity before real data is entered.
 
 
-Native Phase 3.1–3.3: combined 0.0.3.02 candidate, see [phase scope and verification](docs/PHASE_3_SCOPE.md). Owner authorized .05 separately while testing .02; no final acceptance yet.
+Native Phase 3.1–3.3: combined 0.0.3.02 candidate, see [phase scope and verification](docs/PHASE_3_SCOPE.md). Owner explicitly authorized .05 while testing .02; .05 combined 3.4–3.6 implemented, both phone acceptance/CI pending, Phase 3.7 not started.

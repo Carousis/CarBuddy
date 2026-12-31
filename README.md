@@ -52,4 +52,4 @@ Linux tests require system SQLite (`libsqlite3-dev` on Debian/Ubuntu). Android u
 The existing [license](LICENSE) is retained. No license changes are made by this planning baseline.
 
 
-Native Phase 3.1–3.3: combined 0.0.3.02 candidate, see [phase scope and verification](docs/PHASE_3_SCOPE.md). Owner authorized .05 separately while testing .02; no final acceptance yet.
+Native Phase 3.1–3.3: combined 0.0.3.02 candidate, see [phase scope and verification](docs/PHASE_3_SCOPE.md). Owner explicitly authorized .05 while testing .02; .05 combined 3.4–3.6 implemented, both phone acceptance/CI pending, Phase 3.7 not started.

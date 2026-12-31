@@ -71,14 +71,21 @@ internal class ServiceRepository(
     ).use { c -> buildSet { while (c.moveToNext()) add(c.getString(0)) } }
 
     private fun items(id: String): List<ServiceItem> = db.rawQuery(
-        "SELECT name,category,quantity_milli,unit_price FROM service_items WHERE service_record_id=? ORDER BY rowid",
+        "SELECT name,category,quantity_milli,unit_price,prior_expense_id FROM service_items WHERE service_record_id=? ORDER BY rowid",
         arrayOf(id)
     ).use { c ->
         buildList {
             while (c.moveToNext()) add(ServiceItem(c.getString(0),
                 ItemCategory.entries.first { it.key == c.getString(1) }, c.getLong(2),
-                if (c.isNull(3)) null else c.getLong(3)))
+                if (c.isNull(3)) null else c.getLong(3), c.getString(4)))
         }
+    }
+
+    fun priorPurchases(carId: String): List<PriorPurchase> = db.rawQuery("""
+        SELECT id,date,description,amount_idr FROM manual_expenses
+        WHERE vehicle_id=? ORDER BY date DESC,created_at DESC,id DESC
+    """.trimIndent(), arrayOf(carId)).use { c ->
+        buildList { while (c.moveToNext()) add(PriorPurchase(c.getString(0), c.getString(1), c.getString(2), c.getLong(3))) }
     }
 
     fun save(carId: String, date: String, km: Long?, workshop: String?, notes: String?,
@@ -91,6 +98,7 @@ internal class ServiceRepository(
         serviceTotal(items)
         val previous = id?.let { record(carId, it)?.takeIf { record -> record.editable }
             ?: error("This service cannot be changed here.") }
+        db.validatePriorPurchases(carId, date, id, items)
         // A missing selection on edit retains existing links; explicit empty means remove all.
         val oldSchedules = previous?.scheduleIds.orEmpty()
         val selected = scheduleIds ?: oldSchedules
@@ -131,6 +139,7 @@ internal class ServiceRepository(
             put("id", UUID.randomUUID().toString()); put("service_record_id", serviceId)
             put("name", item.name.trim()); put("category", item.category.key)
             put("quantity_milli", item.quantityMilli); put("unit_price", item.unitPrice)
+            put("prior_expense_id", item.priorExpenseId)
         })
         // Retain event IDs for unchanged selections; remove only unchecked events.
         for (scheduleId in oldSchedules - selected) {

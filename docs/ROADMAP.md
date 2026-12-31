@@ -67,4 +67,4 @@ Run relevant tests in TEST_PLAN.md, format/analyze, CI build and owner manual te
 Maintain [QAChecklist.md](QAChecklist.md) as the canonical QA checklist for every implemented feature and future phase test plan. Record each run's actual outcome, device, APK/commit and owner decision; general past acceptance is not proof of individual cases. Owner accepted .10 as safe and authorized Phase 3. Continue to record actual regression outcomes rather than implying all cases passed.
 
 
-Native Phase 3.1–3.3: combined 0.0.3.02 candidate, see [phase scope and verification](PHASE_3_SCOPE.md). Owner authorized .05 separately while testing .02; no final acceptance yet.
+Native Phase 3.1–3.3: combined 0.0.3.02 candidate, see [phase scope and verification](PHASE_3_SCOPE.md). Owner explicitly authorized .05 while testing .02; .05 combined 3.4–3.6 implemented, both phone acceptance/CI pending, Phase 3.7 not started.
