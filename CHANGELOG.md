@@ -2,7 +2,12 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
-## Unreleased — Kotlin migration checkpoint 4 investigation
+## Unreleased — Flutter/Kotlin parity audit
+
+- Owner confirmed K3 works on phone and selected a fresh Kotlin database; cancel Flutter-to-Kotlin data transfer. Source audit records functional and UI differences, risks and pending verification. No application changes; Phase 2.4 remains unstarted.
+- Proposed discussion: blank odometer input, unsaved-form protection, lifecycle handling and modern native UI. Kotlin backup/restore remains separate and unimplemented.
+
+## Unreleased — Kotlin migration checkpoint 4 investigation (superseded)
 
 - Owner accepted K3 on phone. Identified different Flutter and Kotlin database/photo roots: direct production package switch is unsafe.
 - Add test-only disposable SQLite/WAL/transaction experiments and Android synthetic v4 compatibility/path/unsupported-version tests; run host tests in Kotlin CI. No production migration, restore, package or app-data changes. Signed cross-runtime upgrade, device path and recovery tests remain pending.
@@ -11,7 +16,7 @@ All notable project changes are documented here. This is an unreleased technical
 
 - Owner accepted K2 on phone. Add Maintenance dashboard/tab, counts, filters and active-car isolation, starter/custom schedule picker, review/save form, editable initial tracking basis, detail and enable/disable.
 - Reuse K2 repository and due engine; actual completion takes priority, history preserved, no synthetic service/odometer entries. Add basis/preview/DB and native UI tests.
-- Same schema v4, isolated package and signing, no runtime dependency or new permission. CI, APK byte count and phone acceptance pending; no CI polling.
+- Same schema v4, isolated package and signing, no runtime dependency or new permission. Owner accepted on phone; CI result and APK byte count not independently checked; no CI polling.
 
 ## 0.0.1.07 — Kotlin migration checkpoint 2 (test)
 
@@ -23,7 +28,7 @@ All notable project changes are documented here. This is an unreleased technical
 ## 0.0.1.06 — Kotlin migration checkpoint 1 (test)
 
 - Owner selected native Kotlin + Android Views after head-unit diagnostic results. Native build and CI use Android system SQLite and no Flutter toolchain. Test package `com.carousis.carbuddy.kotlintest` remains separate from production and both diagnostics APKs.
-- Initialize a clean database from the existing Drift v4 schema and template seeds, no synthetic cars embedded. Implement garage add/edit/select/archive and manual mileage add/edit/delete/history, chronology checks and existing diagnostics. Photos/theme and maintenance feature parity are subsequent checkpoints; production migration pending; owner subsequently accepted the phone build. CI passed ([run 52853208138](https://github.com/Carousis/CarBuddy/actions/runs/52853208138)); signed APK 669,692 bytes.
+- Initialize a clean database from the existing Drift v4 schema and template seeds, no synthetic cars embedded. Implement garage add/edit/select/archive and manual mileage add/edit/delete/history, chronology checks and existing diagnostics. Photos/theme and maintenance feature parity are subsequent checkpoints; Flutter data transfer later cancelled by owner; owner subsequently accepted the phone build. CI passed ([run 52853208138](https://github.com/Carousis/CarBuddy/actions/runs/52853208138)); signed APK 669,692 bytes.
 
 ## Device diagnostics experiment (branch only)
 

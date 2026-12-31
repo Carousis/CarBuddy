@@ -4,7 +4,7 @@ Tools for monitoring my cars — an offline-first personal vehicle management as
 
 ## Native Kotlin migration
 
-Owner selected Kotlin following successful head-unit installation and reported 15 MB PSS. K1 native Garage and odometer accepted on phone. K2 (photos, theme, navigation, maintenance engine/repository) accepted by owner on phone. K3 maintenance dashboard and schedule management accepted by owner on phone. K4 is investigating safe Flutter-to-Kotlin migration: database and photo roots differ, so production migration is not ready. SQLite v4 remains unchanged. [Migration plan and phone acceptance tests](docs/KOTLIN_MIGRATION.md). The Kotlin test application has a separate ID; production Flutter is retained as a reference. The legacy Flutter status and build instructions below describe the previous implementation.
+Owner selected Kotlin following successful head-unit installation and reported 15 MB PSS. K1 native Garage and odometer accepted on phone. K2 (photos, theme, navigation, maintenance engine/repository) accepted by owner on phone. K3 maintenance dashboard and schedule management accepted by owner on phone. Owner chose a fresh independent Kotlin database without transferring Flutter data. A source audit identified parity and usability gaps to review before Phase 2.4. SQLite v4 remains unchanged. [Migration plan and phone acceptance tests](docs/KOTLIN_MIGRATION.md). The Kotlin test application has a separate ID; production Flutter is retained as a reference. The legacy Flutter status and build instructions below describe the previous implementation.
 
 ## Status
 
@@ -16,6 +16,7 @@ No account, backend, cloud sync, ads, analytics, AI API, paid map SDK or communi
 
 ## Documentation
 
+- [Flutter–Kotlin parity audit](docs/FLUTTER_KOTLIN_PARITY_AUDIT.md) — source comparison, gaps and UI discussion.
 - [Product specification](docs/PRODUCT_SPEC.md) — requirements and business rules.
 - [Application flow](docs/APPLICATION_FLOW.md) — navigation and workflows.
 - [Architecture](docs/ARCHITECTURE.md) — technical approach and proposed dependencies.
