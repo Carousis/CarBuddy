@@ -34,6 +34,41 @@ class MaintenanceRepositoryTest {
 
     @After fun tearDown() { helper.close(); context.deleteDatabase("carbuddy.sqlite") }
 
+    @Test fun snoozeNeverChangesDueAndIsBoundToCurrentCycle() {
+        var clock = 100L
+        var changes = 0
+        val reminders = MaintenanceRepository(db, { "2024-12-30" }, { clock }) { changes++ }
+        val id = reminders.saveSchedule("a", plan)
+        val initial = reminders.scheduleDetail("a", id)
+        val cycle = reminderCycle(initial)
+        reminders.snooze("a", id, cycle, 1000L)
+        assertEquals(1000L, reminders.scheduleDetail("a", id).snoozedUntil!!)
+        assertEquals(initial.entry.due, reminders.due("a", id))
+        assertEquals(initial.entry.status, reminders.dashboard("a").entries.single().status)
+        assertEquals(1000L, reminders.dashboard("a").entries.single().snoozedUntil!!)
+        assertThrows(IllegalStateException::class.java) { reminders.snooze("b", id, cycle, 1200L) }
+        assertThrows(IllegalArgumentException::class.java) { reminders.snooze("a", id, cycle, clock) }
+        assertEquals(2, changes)
+        clock = 1000L
+        assertNull(reminders.scheduleDetail("a", id).snoozedUntil)
+        reminders.snooze("a", id, cycle, 2000L)
+        reminders.cancelSnooze("a", id, cycle)
+        assertNull(reminders.scheduleDetail("a", id).snoozedUntil)
+
+        reminders.snooze("a", id, cycle, 2000L)
+        reminders.saveCompletion("a", id, "2024-12-30", 185000, null)
+        val completed = reminders.scheduleDetail("a", id)
+        assertNotNull(completed.completionId)
+        assertNull(completed.snoozedUntil)
+        assertThrows(IllegalStateException::class.java) { reminders.snooze("a", id, cycle, 2000L) }
+        reminders.snooze("a", id, reminderCycle(completed), 2000L)
+        reminders.setScheduleEnabled("a", id, false)
+        assertNull(reminders.scheduleDetail("a", id).snoozedUntil)
+        assertThrows(IllegalStateException::class.java) {
+            reminders.snooze("a", id, reminderCycle(completed), 2000L)
+        }
+    }
+
     @Test fun templateIdentityAndIndependentCopies() {
         assertEquals(10, repo.templates().size)
         val template = repo.scheduleTemplates("a").first()

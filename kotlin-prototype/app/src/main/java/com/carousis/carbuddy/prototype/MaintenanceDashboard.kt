@@ -23,7 +23,8 @@ internal enum class DashboardFilter(val label: String) {
 internal data class ScheduleTemplate(val id: String, val plan: MaintenancePlan, val added: Boolean = false)
 internal data class Schedule(val id: String, val templateId: String?, val plan: MaintenancePlan)
 
-internal data class MaintenanceEntry(val id: String, val name: String, val enabled: Boolean, val due: MaintenanceDue) {
+internal data class MaintenanceEntry(val id: String, val name: String, val enabled: Boolean, val due: MaintenanceDue,
+                                     val snoozedUntil: Long? = null) {
     val status get() = if (!enabled) DashboardStatus.DISABLED else when (due.status) {
         MaintenanceStatus.OVERDUE -> DashboardStatus.OVERDUE
         MaintenanceStatus.DUE -> DashboardStatus.DUE
@@ -41,8 +42,10 @@ internal data class MaintenanceDashboard(val currentKm: Long?, val entries: List
 
 internal data class ScheduleDetail(
     val plan: MaintenancePlan, val entry: MaintenanceEntry, val currentKm: Long?,
-    val archived: Boolean, val completedDate: String?, val completedKm: Long?
+    val archived: Boolean, val completedDate: String?, val completedKm: Long?,
+    val completionId: String? = null
 ) {
+    val snoozedUntil get() = entry.snoozedUntil
     val baselineDate get() = completedDate ?: plan.initialDate
     val baselineKm get() = if (completedDate == null) plan.initialKm else completedKm
 }

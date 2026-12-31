@@ -7,9 +7,11 @@ import java.util.UUID
 internal class ServiceRepository(
     private val db: SQLiteDatabase,
     private val currentDate: () -> String = ::today,
-    private val now: () -> Long = { System.currentTimeMillis() / 1000 }
+    private val now: () -> Long = { System.currentTimeMillis() / 1000 },
+    private val onChanged: () -> Unit = {}
 ) {
     private val maintenance = MaintenanceRepository(db, currentDate, now)
+    private fun <T> write(action: () -> T): T = db.inTransaction(action).also { onChanged() }
 
     fun maintenanceOptions(carId: String): List<ServiceMaintenanceOption> {
         val schedules = maintenance.schedules(carId).associateBy { it.id }
@@ -80,7 +82,7 @@ internal class ServiceRepository(
     }
 
     fun save(carId: String, date: String, km: Long?, workshop: String?, notes: String?,
-             items: List<ServiceItem>, id: String? = null, scheduleIds: Set<String>? = null): String = db.inTransaction {
+             items: List<ServiceItem>, id: String? = null, scheduleIds: Set<String>? = null): String = write {
         requireActiveCar(carId)
         validateHistoryDate(date, currentDate())
         val actualKm = requireNotNull(km) { "Enter the actual odometer reading." }
@@ -156,7 +158,7 @@ internal class ServiceRepository(
         serviceId
     }
 
-    fun delete(carId: String, id: String) = db.inTransaction {
+    fun delete(carId: String, id: String) = write {
         requireActiveCar(carId)
         val record = record(carId, id)?.takeIf { it.editable }
             ?: error("This service cannot be removed safely.")

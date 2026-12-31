@@ -158,3 +158,7 @@ Owner accepted .04 and requested full-page Record/Edit Service. Test no modal fo
 
 ## Native .06 — notification foundation
 See [Phase 2.6 scope](PHASE_2_6_SCOPE.md). Verify opt-in, native channels and permission/denial/device settings, test notification (replacement and cancellation), local preference persistence, offline access to existing records, theme and landscape. Host SQLite checks passed. New Robolectric tests added; Android test/lint/build and phone acceptance pending. No automatic scheduling or snooze until subsequent checkpoints; no CI polling.
+
+
+## Native .07/.08 — combined reminder scheduling and snooze
+See [Phase 2.6 scope and phone checklist](PHASE_2_6_SCOPE.md). Test date/mileage independently and combined, status switches, reminder time and deduplication/overdue repeat, stale odometer, permission, master off, edits/archives/completion/correction and per-cycle snooze/change/cancel/expiry. Existing maintenance status and data unchanged by snooze. Real devices verify inexact background delivery; reboot/time-change/grouping/deep links remain .09. Android tests, lint, build, and actual APK size pending CI; no polling.

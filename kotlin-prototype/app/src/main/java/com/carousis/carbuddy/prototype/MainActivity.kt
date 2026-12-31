@@ -53,7 +53,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Use the persisted preference before inflating views. A failed DB open still gets a retry screen.
-        val preference = try { Store(this).also { store = it }.theme() } catch (_: Exception) { "system" }
+        val preference = try { Store(this) { ReminderScheduler.request(applicationContext) }.also { store = it }.theme() } catch (_: Exception) { "system" }
         val dark = preference == "dark" || (preference == "system" &&
             (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES)
         setTheme(if (dark) R.style.CarBuddyDark else R.style.CarBuddyLight)
@@ -87,6 +87,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        ReminderScheduler.request(this)
         if (resumedOnce && activeForm == null && !serviceScreen.isEditing && historyCarId == null) {
             if (page == Page.SETTINGS && !serviceScreen.isOpen) refreshReminderSettings()
             else if (serviceScreen.isOpen || page == Page.HOME ||
@@ -97,6 +98,7 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == ReminderSettingsScreen.PERMISSION_REQUEST) ReminderScheduler.request(this)
         if (requestCode == ReminderSettingsScreen.PERMISSION_REQUEST && page == Page.SETTINGS && !serviceScreen.isEditing) refreshReminderSettings()
     }
 
@@ -176,7 +178,7 @@ class MainActivity : Activity() {
         ui.label(body, "CarBuddy", 28f, medium = true).apply { setPadding(0, 0, 0, dp(16)) }
         if (page != Page.HOME && !serviceScreen.isOpen) text(body, page.label, 20f)
         try {
-            val db = store ?: Store(this).also { store = it }
+            val db = store ?: Store(this) { ReminderScheduler.request(applicationContext) }.also { store = it }
             if (serviceScreen.render(body, db)) return
             when (page) {
                 Page.HOME -> home(db)

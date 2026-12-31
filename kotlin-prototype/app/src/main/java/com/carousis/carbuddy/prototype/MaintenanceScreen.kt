@@ -1,6 +1,7 @@
 package com.carousis.carbuddy.prototype
 
 import android.app.AlertDialog
+import android.app.DatePickerDialog
 import android.os.Bundle
 import android.view.View
 import android.text.Editable
@@ -12,6 +13,10 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 // Native screen only; all schedule writes and due rules stay in the repository and engine.
 internal class MaintenanceScreen(
@@ -108,6 +113,7 @@ internal class MaintenanceScreen(
                     refresh()
                 }
                 ui.label(card, dueLabel(entry.due), 14f, ui.muted)
+                entry.snoozedUntil?.let { ui.label(card, "Reminders snoozed until ${snoozeLabel(it)}", 14f, ui.muted) }
             }
         }
     }
@@ -134,6 +140,16 @@ internal class MaintenanceScreen(
         text(parent, "Warning: ${plan.warningKm} km · ${plan.warningDays} days")
         if (plan.enabled) ui.action(parent, "Mark as completed", primary = true) {
             attempt { completionForm(repo, car, detail) }
+        }
+        if (plan.enabled) {
+            text(parent, "Snooze only pauses reminders; the due date and status stay unchanged.", 14f)
+            detail.snoozedUntil?.let { text(parent, "Reminders snoozed until ${snoozeLabel(it)}") }
+            ui.action(parent, if (detail.snoozedUntil == null) "Snooze reminders" else "Change snooze") {
+                snoozeDialog(repo, car, detail)
+            }
+            if (detail.snoozedUntil != null) ui.action(parent, "Cancel snooze") {
+                attempt { repo.cancelSnooze(car.id, entry.id, reminderCycle(detail)); refresh() }
+            }
         }
         ui.action(parent, "Edit schedule") { attempt { scheduleForm(repo, car, detail = detail) } }
         val action = if (plan.enabled) "Disable" else "Enable"
@@ -167,6 +183,40 @@ internal class MaintenanceScreen(
                 }
             }
         }
+    }
+
+    private fun snoozeLabel(until: Long): String =
+        SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(until * 1000))
+
+    private fun snoozeDialog(repo: MaintenanceRepository, car: Car, detail: ScheduleDetail) = with(activity) {
+        val settings = ReminderPreferences(this).load()
+        val cycle = reminderCycle(detail)
+        fun save(date: String) {
+            attempt {
+                repo.snooze(car.id, detail.entry.id, cycle, snoozeTime(date, settings))
+                refresh()
+            }
+        }
+        val days = intArrayOf(1, 3, 7, 14, 30)
+        val dialog = AlertDialog.Builder(this).setTitle("Snooze reminders")
+            .setItems(arrayOf("Tomorrow", "3 days", "7 days", "14 days", "30 days", "Custom date")) { _, index ->
+                if (index < days.size) {
+                    save(addCalendarInterval(today(), days[index], "day"))
+                } else {
+                    val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 1) }
+                    val picker = DatePickerDialog(this, { _, year, month, day ->
+                        save(String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, day))
+                    }, tomorrow.get(Calendar.YEAR), tomorrow.get(Calendar.MONTH), tomorrow.get(Calendar.DAY_OF_MONTH))
+                    picker.datePicker.minDate = tomorrow.timeInMillis
+                    formDialog = picker
+                    picker.setOnDismissListener { if (formDialog === picker) formDialog = null }
+                    picker.show()
+                }
+            }.setNegativeButton("Cancel", null)
+            .create()
+        formDialog = dialog
+        dialog.setOnDismissListener { if (formDialog === dialog) formDialog = null }
+        dialog.show()
     }
 
     private fun completionForm(

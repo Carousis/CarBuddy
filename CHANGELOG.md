@@ -2,6 +2,10 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.2.08 — Kotlin Phase 2.6.2/.3 scheduling and snooze (test)
+- Owner accepted .06 and authorized .07/.08 together. Combined .08 release candidate: inexact daily date/odometer check, immediate mileage eligibility after committed changes, deduplication/repeat/cancellation, per-task cycle-bound snooze/change/cancel with list/detail indicators.
+- No runtime dependency, assets, exact alarm permission, database schema, package ID or signing change. Grouping/deep link and reboot/time-change handling still .09. Four host SQLite tests and byte-identical schema validation passed. Android tests/lint/build, size and phone acceptance pending; no CI polling.
+
 ## 0.0.2.06 — Kotlin Phase 2.6.1 notification foundation (test)
 - Owner accepted .05 on phone and authorized Phase 2.6. Add local notification preferences, permission opt-in/status, Android channels, system settings link and manual replaceable test notification. Master defaults off; no actual scheduled alarms/reminders or snooze yet.
 - No new runtime dependencies/assets, SQLite v5 schema/signing/application ID unchanged. Four host SQLite tests and identical schema generation passed; Robolectric tests added, Android SDK/Gradle unavailable locally. CI lint/build/tests, signed APK size and phone acceptance pending; no polling.

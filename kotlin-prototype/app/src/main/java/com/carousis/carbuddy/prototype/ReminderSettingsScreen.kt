@@ -21,7 +21,7 @@ internal class ReminderSettingsScreen(private val activity: MainActivity, privat
         val card = ui.card(parent)
         val value = prefs.load()
         ui.label(card, "Notifications", 20f, medium = true)
-        ui.label(card, "Automatic reminders will be activated in a later update. You can configure and test notifications now.",
+        ui.label(card, "Reminders use local time and actual recorded mileage. Android may delay background notifications.",
             14f, ui.muted)
         toggle(card, "Enable notifications", value.enabled) { enabled ->
             prefs.save(value.copy(enabled = enabled))
@@ -31,6 +31,7 @@ internal class ReminderSettingsScreen(private val activity: MainActivity, privat
                     activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), PERMISSION_REQUEST)
                 }
             } else notifications.cancelTest()
+            ReminderScheduler.request(activity)
             refresh()
         }
         if (!value.enabled) return
@@ -80,6 +81,7 @@ internal class ReminderSettingsScreen(private val activity: MainActivity, privat
 
     private fun save(value: ReminderSettings) {
         prefs.save(value)
+        ReminderScheduler.request(activity)
         refresh()
     }
 

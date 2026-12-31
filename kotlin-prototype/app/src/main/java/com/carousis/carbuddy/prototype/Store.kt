@@ -7,11 +7,11 @@ import android.database.sqlite.SQLiteDatabase
 import java.util.UUID
 
 internal data class Car(val id: String, val details: VehicleDetails, val km: Long?, val archived: Boolean)
-internal class Store(context: Context) : AutoCloseable {
+internal class Store(context: Context, private val onChanged: () -> Unit = {}) : AutoCloseable {
     private val helper = NativeDatabase(context.applicationContext)
     private val db = helper.writableDatabase
-    val maintenance = MaintenanceRepository(db)
-    val services = ServiceRepository(db)
+    val maintenance = MaintenanceRepository(db, onChanged = onChanged)
+    val services = ServiceRepository(db, onChanged = onChanged)
     private val settingsId = "00000000-0000-4000-8000-000000000001"
 
     fun cars(): List<Car> = db.rawQuery("""
@@ -45,7 +45,7 @@ internal class Store(context: Context) : AutoCloseable {
         require(cars().any { it.id == id && !it.archived }) { "This car is unavailable or archived." }
     }
 
-    private fun <T> transaction(action: () -> T): T = db.inTransaction(action)
+    private fun <T> transaction(action: () -> T): T = db.inTransaction(action).also { onChanged() }
 
     fun theme(): String = db.rawQuery("SELECT theme FROM app_settings WHERE id=?", arrayOf(settingsId)).use {
         if (it.moveToFirst()) it.getString(0) else "system"
@@ -91,6 +91,18 @@ internal class Store(context: Context) : AutoCloseable {
             "id=?", arrayOf(id))
         if (activeId() == id) setActive(cars().firstOrNull { !it.archived }?.id)
     }
+
+    fun reminderCandidates(date: String, settings: ReminderSettings, timeReached: Boolean): List<ReminderCandidate> =
+        db.inTransaction {
+            buildList {
+                for (car in cars().filterNot { it.archived }) {
+                    for (detail in maintenance.reminderDetails(car.id, date)) {
+                        maintenanceReminder(car, detail, date, settings, timeReached)?.let { add(it) }
+                    }
+                    odometerReminder(car, latestReadingDate(car.id), date, settings, timeReached)?.let { add(it) }
+                }
+            }
+        }
 
     fun latestReadingDate(carId: String): String? = db.rawQuery("""
         SELECT reading_date FROM odometer_readings WHERE vehicle_id=?

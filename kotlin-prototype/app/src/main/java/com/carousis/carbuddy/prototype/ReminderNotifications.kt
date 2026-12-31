@@ -10,7 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 
-// No timers or background work in the foundation checkpoint.
+// Native notification channels and stable tags for automatic reminders.
 internal class ReminderNotifications(private val context: Context) {
     private val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
@@ -46,7 +46,7 @@ internal class ReminderNotifications(private val context: Context) {
             else Notification.Builder(context).setPriority(Notification.PRIORITY_DEFAULT)
         val notification = builder.setSmallIcon(R.drawable.ic_maintenance)
             .setContentTitle("CarBuddy test notification")
-            .setContentText("Notifications are working. Automatic reminders are coming next.")
+            .setContentText("Notifications are working.")
             .setContentIntent(launch)
             .setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
@@ -60,11 +60,39 @@ internal class ReminderNotifications(private val context: Context) {
         }
     }
 
+    @Suppress("DEPRECATION")
+    fun post(candidate: ReminderCandidate): Boolean {
+        if (!canPost(candidate.channel)) return false
+        val launch = PendingIntent.getActivity(context, 0,
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, candidate.channel)
+            else Notification.Builder(context).setPriority(Notification.PRIORITY_DEFAULT)
+        val notification = builder.setSmallIcon(R.drawable.ic_maintenance)
+            .setContentTitle(candidate.title).setContentText(candidate.message)
+            .setStyle(Notification.BigTextStyle().bigText(candidate.message))
+            .setContentIntent(launch).setAutoCancel(true)
+            .setVisibility(Notification.VISIBILITY_PRIVATE).build()
+        return try {
+            if (!hasPermission()) return false
+            manager.notify(candidate.tag, AUTOMATIC_ID, notification)
+            true
+        } catch (_: SecurityException) { false }
+    }
+
+    fun automaticTags(): List<String> = manager.activeNotifications
+        .filter { it.id == AUTOMATIC_ID }.mapNotNull { it.tag }
+
+    fun cancel(tag: String) = manager.cancel(tag, AUTOMATIC_ID)
+
+    fun cancelAutomatic() = automaticTags().forEach(::cancel)
+
     fun cancelTest() = manager.cancel(TEST_ID)
 
     companion object {
         const val MAINTENANCE_CHANNEL = "maintenance_reminders"
         const val ODOMETER_CHANNEL = "odometer_reminders"
         const val TEST_ID = 100
+        const val AUTOMATIC_ID = 101
     }
 }

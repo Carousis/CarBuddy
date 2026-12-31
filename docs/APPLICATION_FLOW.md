@@ -63,3 +63,6 @@ Native .05: Record Service and Edit Service now replace main content with a full
 
 
 Native .06: Settings → Notifications → explicitly enable → Android permission if required → configure global preferences → Send test notification, open app on tap. Denied/blocked permissions show status and Android settings link. Settings saved immediately; no actual maintenance reminders until .07.
+
+
+Native .07/.08: global settings activate date/mileage and optional stale odometer reminders. Local daily alarm + after-write/reopen reconciliation; notification tap opens app. Maintenance detail → Snooze reminders → preset or custom date → see active snooze in details/list; Change snooze or Cancel snooze; due/status unchanged. Cycle changes clear old snooze. Combined .08 checkpoint; group/deep-link/reboot recovery .09.

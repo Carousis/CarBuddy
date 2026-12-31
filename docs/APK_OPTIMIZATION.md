@@ -45,3 +45,6 @@ K3: add only native Views and small Kotlin screen/form logic; no bundled artwork
 
 
 Native .06: platform NotificationManager and SharedPreferences, no new assets, native libraries or runtime dependencies; existing vector small icon reused. 25 MB cap, universal APK, signing and ZIP compression 6 unchanged. Actual APK size/delta pending CI; no polling.
+
+
+Native combined .08: one inexact AlarmManager alarm, short serialized reconciliation, existing SQLite snooze table and preference-only delivery metadata. No assets/native libraries/dependencies or schema change, no foreground service or polling. Existing 25 MB cap and ZIP compression 6 remain; actual size/delta pending CI.

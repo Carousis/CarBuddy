@@ -67,3 +67,6 @@ Native Phase 2.5.3: ServiceScreen provides history/detail subnavigation with a 2
 
 
 Native Phase 2.6.1: ReminderPreferences stores global settings in app-private SharedPreferences, ReminderNotifications wraps Android NotificationManager/channels and explicit test notification, ReminderSettingsScreen uses native Views. No background scheduler, extra runtime dependency, SQLite schema change or Flutter plugin. Android 13+ permission requested only by explicit opt-in; Android 24–32 handled by platform notification settings. Future inexact scheduling/reconciliation remains gated.
+
+
+Native .07/.08: ReminderRules derives eligibility from existing effective due values and notification settings; ReminderScheduler uses a single inexact daily Android alarm and serial background reconciliation after committed write callbacks/settings/resume. ReminderNotifications stable tags and private reminder_delivery preference records control deduplication. Existing SQLite maintenance_snoozes stores cycle-bound UTC expiration, read as active only if matching baseline and unexpired. No foreground service, runtime dependency or schema migration; reboot/time changes/grouping/deep links .09.

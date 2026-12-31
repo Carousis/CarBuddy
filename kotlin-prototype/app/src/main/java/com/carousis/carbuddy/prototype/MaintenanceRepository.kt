@@ -15,8 +15,11 @@ internal data class Completion(
 internal class MaintenanceRepository(
     private val db: SQLiteDatabase,
     private val currentDate: () -> String = ::today,
-    private val now: () -> Long = { System.currentTimeMillis() / 1000 }
+    private val now: () -> Long = { System.currentTimeMillis() / 1000 },
+    private val onChanged: () -> Unit = {}
 ) {
+    private fun <T> write(action: () -> T): T = db.inTransaction(action).also { onChanged() }
+
     fun templates(): List<ScheduleTemplate> = db.rawQuery(
         "SELECT * FROM maintenance_templates ORDER BY name, id", null
     ).use { c -> buildList { while (c.moveToNext()) add(ScheduleTemplate(c.string("id")!!, c.plan(false))) } }
@@ -40,7 +43,7 @@ internal class MaintenanceRepository(
     ).use { c -> buildList { while (c.moveToNext()) add(c.schedule()) } }
 
     fun saveSchedule(carId: String, plan: MaintenancePlan, id: String? = null, templateId: String? = null): String =
-        db.inTransaction {
+        write {
             plan.validate(currentDate())
             check(!archived(carId)) { "This car is archived." }
             val previous = id?.let { schedule(carId, it) }
@@ -64,7 +67,7 @@ internal class MaintenanceRepository(
             key
         }
 
-    fun setScheduleEnabled(carId: String, scheduleId: String, enabled: Boolean) = db.inTransaction {
+    fun setScheduleEnabled(carId: String, scheduleId: String, enabled: Boolean) = write {
         check(!archived(carId)) { "This car is archived." }
         val previous = schedule(carId, scheduleId)
         if (previous.plan.enabled != enabled) {
@@ -106,7 +109,7 @@ internal class MaintenanceRepository(
 
     // Quick Complete requires an actual reading; older nullable history remains readable.
     fun saveCompletion(carId: String, scheduleId: String, date: String, km: Long?,
-                       notes: String?, completionId: String? = null): String = db.inTransaction {
+                       notes: String?, completionId: String? = null): String = write {
         check(!archived(carId)) { "This car is archived." }
         val plan = schedule(carId, scheduleId).plan
         check(completionId != null || plan.enabled) { "This schedule is disabled." }
@@ -153,7 +156,7 @@ internal class MaintenanceRepository(
         id
     }
 
-    fun removeCompletion(carId: String, scheduleId: String, completionId: String) = db.inTransaction {
+    fun removeCompletion(carId: String, scheduleId: String, completionId: String) = write {
         check(!archived(carId)) { "This car is archived." }
         val history = completionHistory(carId, scheduleId)
         val previous = history.singleOrNull { it.id == completionId && it.correctable }
@@ -176,6 +179,12 @@ internal class MaintenanceRepository(
         val km = currentKm(carId)
         val date = currentDate()
         MaintenanceDashboard(km, schedules(carId).map { detail(carId, isArchived, it, km, date).entry })
+    }
+
+    fun reminderDetails(carId: String, date: String): List<ScheduleDetail> = db.inTransaction {
+        val isArchived = archived(carId)
+        val km = currentKm(carId)
+        schedules(carId).map { detail(carId, isArchived, it, km, date) }
     }
 
     private fun detail(carId: String, archived: Boolean, schedule: Schedule, km: Long?, date: String): ScheduleDetail {
@@ -203,8 +212,34 @@ internal class MaintenanceRepository(
                     c.string("adjusted_due_date"), c.long("adjusted_due_km"))
             } else original
         }
-        return ScheduleDetail(plan, MaintenanceEntry(schedule.id, plan.name, plan.enabled, result), km,
-            archived, completion?.second, completedKm)
+        return ScheduleDetail(plan, MaintenanceEntry(schedule.id, plan.name, plan.enabled, result,
+            snoozedUntil(schedule.id, completion?.first)), km, archived, completion?.second, completedKm, completion?.first)
+    }
+
+    fun snooze(carId: String, scheduleId: String, expectedCycle: String, until: Long) = write {
+        val detail = detail(carId, archived(carId), schedule(carId, scheduleId), currentKm(carId), currentDate())
+        check(detail.plan.enabled && !detail.archived) { "This schedule is unavailable or disabled." }
+        check(reminderCycle(detail) == expectedCycle) { "This maintenance cycle changed. Open it again." }
+        require(until > now()) { "Choose a future reminder date." }
+        val values = ContentValues().apply {
+            put("schedule_id", scheduleId)
+            put("baseline_event_id", detail.completionId)
+            put("snoozed_until", until)
+        }
+        check(db.insertWithOnConflict("maintenance_snoozes", null, values, SQLiteDatabase.CONFLICT_REPLACE) != -1L)
+    }
+
+    fun cancelSnooze(carId: String, scheduleId: String, expectedCycle: String) = write {
+        val detail = detail(carId, archived(carId), schedule(carId, scheduleId), currentKm(carId), currentDate())
+        check(detail.plan.enabled && !detail.archived) { "This schedule is unavailable or disabled." }
+        check(reminderCycle(detail) == expectedCycle) { "This maintenance cycle changed. Open it again." }
+        db.delete("maintenance_snoozes", "schedule_id=?", arrayOf(scheduleId))
+    }
+
+    private fun snoozedUntil(scheduleId: String, completionId: String?): Long? = db.rawQuery(
+        "SELECT baseline_event_id, snoozed_until FROM maintenance_snoozes WHERE schedule_id=?", arrayOf(scheduleId)
+    ).use { c ->
+        if (c.moveToFirst() && c.getString(0) == completionId && c.getLong(1) > now()) c.getLong(1) else null
     }
 
     private fun archived(carId: String): Boolean = db.rawQuery("SELECT archived_at FROM vehicles WHERE id=?",

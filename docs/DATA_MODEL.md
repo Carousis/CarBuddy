@@ -81,3 +81,6 @@ Phase 2.5.3 native .04: read history by explicit vehicle ID, deterministic date/
 
 
 Native .06 reminder global preferences are stored in private SharedPreferences (reminder_settings), not independently mutable schedule status or due fields; SQLite remains v5. The existing cycle-bound snooze table is unchanged. Persist notification delivery state only when actual scheduling is implemented; backup/restore will need to include local preferences in Phase 5.
+
+
+Native .07/.08: private reminder_delivery preferences contain tag → current cycle/status identity and last successful local notification date (delivery state, not calculated due/status source); remove obsolete metadata during reconciliation. Existing SQLite maintenance_snoozes row (schedule_id, baseline_event_id nullable, snoozed_until UTC seconds) supports snooze/change/cancel. Expired or stale baseline ignored; existing transactional cycle cleanup clears on relevant edits/completion. No schema migration or destructive reset; SQLite v5 stays unchanged.
