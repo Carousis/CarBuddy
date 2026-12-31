@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.3.05-kotlin (Phase 3.4–3.6 combined candidate). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.3.06-kotlin (Phase 3.7 final regression candidate). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -16,13 +16,20 @@ Canonical QA test plan and runnable checklist for **native Kotlin / Android View
 - .02 expected APK: car_buddy_kotlin_test_0.0.3.02_universal_release.apk; install over .10 without uninstall. All device checkboxes below remain unmarked.
 
 ## QA run — 2026-12-31, combined .05 host regression
-- PASS host portions: 8 SQLite tests including v7→v8 nullable link preservation/FK/delete protection; byte-identical generated v4 schema. All previously implemented host regression passes. Android tests (including new report/link/drill-down), lint, signed build/bytes, and real device NOT RUN: no SDK/Gradle/ADB. .02/.05 owner acceptance pending; no CI polling.
+- PASS host portions: 8 SQLite tests including v7→v8 nullable link preservation/FK/delete protection; byte-identical generated v4 schema. All previously implemented host regression passes. Android tests (including new report/link/drill-down), lint, signed build/bytes, and real device NOT RUN: no SDK/Gradle/ADB. .02/.05 owner acceptance pending at implementation; no CI polling. Owner subsequently reported .05 installed and safe; separate .02 and individual device results not reported.
 - Expected APK: car_buddy_kotlin_test_0.0.3.05_universal_release.apk; install after .02 without uninstall. Also verify direct upgrade from .10 in a separate synthetic fixture; do not clear user's device. All real-device checkboxes remain unchecked.
+
+## QA run — 2026-12-31, .06 final regression candidate
+- Baseline GitHub commit `29e76166bd228b509988a7f109247be2208d4e97`; 41 source/schema/test/document blobs matched the local files before edits. No app behavior change in .06.
+- **PASS (host only):** `python3 -m unittest discover -s test/kotlin_migration -v` — 10 tests, including all existing checks and two new tests covering direct v4/v5/v6/v7→v8 preserving original rows (including two cars, photo path, settings, mileage, service, maintenance and snooze; fuel/manual expenses where present) and atomic rollback of a late migration failure (REG-007). Photo files and Android SharedPreferences not exercised by SQL tests.
+- **PASS (schema only):** `python3 scripts/generate_native_schema.py` — 14 tables, 11 indexes, 10 templates; regenerated v4 blob `c712eaa61e9b610b896149cadad91daaa3b0f6b7` unchanged.
+- **NOT RUN:** Kotlin/Robolectric, lint, signed APK, APK bytes/delta, Android device/head-unit, notification timing and report performance (no Gradle/SDK/ADB). No CI polling. No full-case checkboxes marked on partial evidence.
+- Owner reported .05 installed and safe on phone; not per-case acceptance. .06 gate remains open pending CI and owner device verification. Expected artifact: car_buddy_kotlin_test_0.0.3.06_universal_release.apk. Install in-place over .05.
 
 ## How to run and report
 
 - Copy this checklist for each build or record a separate QA run; keep permanent IDs and expected results unchanged unless requirements change. Mark only cases actually executed and passed. Record **PASS / FAIL / BLOCKED / NOT RUN / N/A**, observed result, reproduction steps, build/commit and device. A general owner approval is not an individual case result.
-- Use fake vehicles, notes and service data. Never uninstall or clear the user's working app to test clean install; use a separate test device/emulator/profile. No real data until Phase 5 backup/restore is implemented and verified. Consent to destructive actions only on disposable fixtures.
+- Use fake vehicles, notes and service data. Never uninstall or clear the user's working app to test clean install; use a separate test device/emulator/profile. No real data until Phase 4 backup/restore is implemented and verified. Consent to destructive actions only on disposable fixtures.
 - Run smoke first (S); run the full applicable regression before accepting .10 and subsequent phase checkpoints. A = automated/host or Android regression; D = manual real-device; S = priority smoke. Automated fixtures are not substitutes for actual notification delivery, compatibility, performance and Android lifecycle tests.
 - Record phone OS/API, device model, orientation, font scale, notification permissions/channels, battery saver, local timezone, build/versionCode, signed APK bytes and CI run URL. Use airplane mode for offline tests (local media only). Record head-unit separately: Android API >=24, orientation, available memory, startup/PSS; owner currently prefers phone first.
 - Defects: record ID, severity (blocker/data loss, major, minor), steps, actual vs expected, screenshot/log (no personal data). Stop on data loss, cross-car mutation, unexpected schema reset, crash preventing use, signing/upgrade failure, or repeated notification spam. No CI polling; inspect when explicitly requested or review user-provided result.
@@ -197,20 +204,19 @@ Do not retroactively mark all cases PASS on the basis of general approval. This 
 - [ ] **EXP-STAT-001 (D/A)** Native category and monthly bars show labeled exact known IDR, same filters, empty period no invented numbers; latest 12 months with recorded costs if longer; Home month total and estimated fuel efficiency update, archived car/source drill-down read-only.
 - [ ] **REG-006 (A/D/S)** .02→.05 native v7→v8 migration preserves service items and existing sources; fresh and direct .10 upgrades also pass. No dependencies/permissions/signing changes. Signed APK size, previous feature regression and device performance verified before .06/Phase 3.7 closure. Host subset PASS, Android/device pending.
 
+- [ ] **REG-007 (A/D/S)** Upgrade directly from each supported native schema (v4–v7) to v8 in a synthetic fixture; all pre-existing records preserved, no foreign-key or integrity errors; inject late upgrade failure and verify original schema, rows and version restored. Host SQL portion PASS (.06); Android helper, versioned APK and real-device portion NOT RUN.
+- [ ] **REG-008 (D/S)** In-place .05→.06 (v8 unchanged); restart offline, switch cars, verify history, report drill-down, mileage/reminders and prior purchase totals. Repeat UI-006 diagnostic startup/PSS on identical device and test report with a large synthetic history (e.g. 1000 records), scroll/filter and return without crash. Record actual timing/PSS, never invent measurements.
+
 ## 11. Future features — NOT RUN / NOT IMPLEMENTED (planning only)
 
-Keep these legacy planned acceptance criteria for later phases, not part of the .10 gate. Repair tasks, catalog, tax, workshop bookmarks, utilities/PDF, backup/restore, production release and read-only OBD remain outside current native implementation. Historical Flutter-only or schema-only functionality is not an available native UI. New feature checklists must be added here as each is implemented.
+Keep these planned acceptance criteria for later phases, not part of the .06 gate. Quick Tools, tax/workshop and OBD require separate scope approval. Repair tasks, catalog, tax, workshop bookmarks, utilities/PDF, backup/restore, production release and read-only OBD remain outside current native implementation. Historical Flutter-only or schema-only functionality is not an available native UI. New feature checklists must be added here as each is implemented.
 
 - [ ] **FUT-RPR-001** Repair issue open → monitoring → resolved with linked service, estimate not treated as expenditure.
 - [ ] **FUT-CAT-001** Own part catalog/shared categories/compatibility and snapshot service item references; edit/archive/delete with no history corruption, no duplicate cost.
 - [ ] **FUT-MNT-001** One-time schedule adjustment UI, only if later authorized; original due preserved and normal interval resumes on completion.
 - [ ] **FUT-SVC-001** Optional historical unknown mileage entry, workshop/catalog associations and purchase links only if authorized later; never fabricate reading or duplicate expense.
 
-### Fuel & expenses (P3)
-| ID | Scenario | Expected |
-|---|---|---|
-
-### Tax & places (P4)
+### Tax & places (P7)
 | ID | Scenario | Expected |
 |---|---|---|
 | TAX-001 | One manually entered payment linked to annual and five-year schedules | One expense; user-confirmed next dates for both |
@@ -221,7 +227,7 @@ Keep these legacy planned acceptance criteria for later phases, not part of the 
 | PLC-002 | Tap Google Maps link, offline/no handler/invalid URL | External launch if available, graceful error otherwise (device) |
 | PLC-003 | Link workshop to service, then archive/remove | Service history retained; no unintended cascade |
 
-### Utilities and release (P5/6)
+### Utilities and release (P4/5)
 | ID | Scenario | Expected |
 |---|---|---|
 | CLN-001 | Stationary zero calibration, known orientation/tilt | Pitch/roll direction and calibration consistent (device) |
@@ -237,7 +243,7 @@ Keep these legacy planned acceptance criteria for later phases, not part of the 
 | REL-002 | Permission denial, restart, small screen, light/dark | No blocking crash, usable error/empty states and no clipped critical labels |
 | REL-003 | Signed APK CI and owner acceptance | Installable/update-compatible APK with artifact/tag/known limitations; owner explicitly approves |
 
-### Deferred OBD2 (P7)
+### Deferred OBD2 (P6)
 | ID | Scenario | Expected |
 |---|---|---|
 | OBD-001 | Actual Classic ELM327 and target ECU | Pair/connect/init, protocol and PID support verified (device/car) |

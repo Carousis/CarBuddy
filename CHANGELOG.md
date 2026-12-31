@@ -2,6 +2,12 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.3.06 — Kotlin Phase 3.7 final regression (test)
+- Owner reported .05 installed and safe, then authorized .06. Separate .02 acceptance and individual phone test results not reported.
+- Add host regression for direct v4/v5/v6/v7→v8 upgrade and late migration rollback. Ten host SQLite tests pass, generated schema unchanged. No runtime behavior, SQLite schema, permission, signing or dependency changes; bump version and artifact name only.
+- Android tests/lint/signed APK size/device performance NOT RUN locally; no SDK/Gradle/ADB or CI polling. Updated canonical QA checklist; final acceptance pending.
+- Record owner-approved future roadmap reorder: Phase 4 Quick Tools/utilities/backup, 5 core finalization, 6 OBD2, 7 deferred Tax & Workshop. No future feature implementation.
+
 ## 0.0.3.05 — Kotlin Phase 3.4–3.6 (combined test)
 - Owner authorized while .02 testing pending; unified expense report with direct source query, car/all-car, period/custom dates and source/manual category filters; drill-down to source. Unknown service costs remain incomplete, no duplicate ledger.
 - Add native v7→v8 nullable prior-expense FK/index to service items. Price-backed Part links count payment once at manual purchase date; allocated line costs cannot exceed purchase, same-car/date validation, linked purchase deletion or invalid edits blocked. Service value vs already paid vs payable.

@@ -13,7 +13,7 @@ Bottom navigation (available features only):
 - Places: shared workshop/parts directory and filters.
 - More: Vehicle Tax, Clinometer, PDF Reports, Backup & Restore, Settings, later OBD2.
 
-Dashboard shows active profile, current odometer/date, due maintenance, estimated fuel efficiency, monthly expenses, annual tax. No fabricated placeholder values when real data absent. Quick Add offers implemented actions (odometer, service, fuel, other expense, repair, bookmark, tax). Hide deferred features; do not show inert controls. OBD2 added only in Phase 7.
+Dashboard shows active profile, current odometer/date, due maintenance, estimated fuel efficiency, monthly expenses, annual tax when implemented (Phase 7). No fabricated placeholder values when real data absent. Quick Add offers implemented actions (odometer, service, fuel, other expense, repair, bookmark, tax). Hide deferred features; do not show inert controls. OBD2 added only in Phase 6.
 
 All vehicle-specific lists observe active vehicle; report supports all vehicles, including archived history as explicitly selected. Directory and catalog are shared, catalog can filter compatible cars. Capture vehicle ID when form opens and show it; do not change saved target on active vehicle switch. If leaving dirty form, offer discard/cancel. Double submit must not create duplicated transactions.
 
@@ -43,7 +43,7 @@ Places -> add personal bookmark with name, categories (multiple/custom), region,
 ### Utilities and release
 Clinometer -> explain indicative measurement -> calibrate stationary -> show pitch/roll, orientation handling -> session max/reset. Reports -> select vehicle/date range/inclusions -> preview -> export/print/share; cancellation harmless. Backup -> choose destination -> warn about private contents -> generate validated versioned archive; restore -> select file -> validate format/version/contents -> preview overwrite warning -> confirm -> replace only after safe staging, rebuild settings/notifications -> report success/failure. Never delete active data on invalid backup.
 
-### OBD2 (Phase 7 only)
+### OBD2 (Phase 6 only)
 Open diagnostics -> choose paired adapter/request Bluetooth permission -> connect/init -> discover supported protocol/PIDs -> show supported values or unavailable/disconnected -> select sensors and record -> stop/save session or scan DTC -> link to service if desired -> CSV export. Read-only; never clear DTC or send vehicle-control commands in initial scope. Reconnect/stop gracefully; core app remains usable.
 
 ## Phase 2.3 incremental flow

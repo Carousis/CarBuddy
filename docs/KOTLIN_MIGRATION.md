@@ -168,7 +168,7 @@ Owner subsequently reported .13 installed and safe on phone. See [final migratio
 
 ## Phase 2.4 — 0.0.2.00
 
-Owner accepted .13 and authorized Quick Complete with simple correction; backup/restore stays Phase 5, persistent drafts intentionally omitted. See [Phase 2.4 scope and verification](PHASE_2_4_SCOPE.md). Source implemented, Android CI and phone acceptance pending; no CI polling.
+Owner accepted .13 and authorized Quick Complete with simple correction; backup/restore now Phase 4, persistent drafts intentionally omitted. See [Phase 2.4 scope and verification](PHASE_2_4_SCOPE.md). Source implemented, Android CI and phone acceptance pending; no CI polling.
 
 Owner installed .00 on phone and requested mandatory odometer for Quick Complete. 0.0.2.01 blocks blank mileage in new completion and correction; see [revised scope](PHASE_2_4_SCOPE.md). Existing nullable records and v4 schema retained. No CI polling.
 
@@ -207,4 +207,4 @@ Owner authorized .09 while testing .08. Native per-vehicle groups, targeted Acti
 Owner accepted .08/.09 on phone and authorized final regression. Minimal reconciliation hardening: cancel explicit test notification when master disabled or maintenance channel blocked. Add alarm replacement/cancellation and local DST/midnight regression coverage. No new dependencies/schema/permissions/package/signing/assets. Four host SQLite checks and byte-identical generated schema passed; Android SDK/Gradle absent locally; .10 CI tests/lint/build/size and phone acceptance pending, no polling. Canonical [QAChecklist.md](QAChecklist.md) includes every implemented native feature and future planned cases; keep it current with each checkpoint. Phase 2.6 closure and next phase await owner acceptance.
 
 
-Native Phase 3.1–3.3: combined 0.0.3.02 candidate, see [phase scope and verification](PHASE_3_SCOPE.md). Owner explicitly authorized .05 while testing .02; .05 combined 3.4–3.6 implemented, both phone acceptance/CI pending, Phase 3.7 not started.
+Native Phase 3.1–3.3: combined 0.0.3.02 candidate, see [phase scope and verification](PHASE_3_SCOPE.md). Owner reported .05 installed and safe on phone on 2026-12-31; separate .02 acceptance and individual cases not reported. Owner authorized Phase 3.7 (.06) final regression. Host checks passed; Android CI/device gates and .06 owner acceptance pending. Do not begin Phase 4 without approval.

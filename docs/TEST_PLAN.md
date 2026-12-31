@@ -67,7 +67,7 @@ Phase 0 implementation and test results are tracked in PHASE_0_REPORT.md. Phase 
 | EXP-005 | Dates/category/vehicle filters and all-car report | Exact sums matched to source, historical edits reflect without duplicated ledger |
 | EXP-006 | Repair estimated cost or free maintenance | Not expense |
 
-## Tax & places (P4)
+## Tax & places (P7)
 | ID | Scenario | Expected |
 |---|---|---|
 | TAX-001 | One manually entered payment linked to annual and five-year schedules | One expense; user-confirmed next dates for both |
@@ -78,7 +78,7 @@ Phase 0 implementation and test results are tracked in PHASE_0_REPORT.md. Phase 
 | PLC-002 | Tap Google Maps link, offline/no handler/invalid URL | External launch if available, graceful error otherwise (device) |
 | PLC-003 | Link workshop to service, then archive/remove | Service history retained; no unintended cascade |
 
-## Utilities and release (P5/6)
+## Utilities and release (P4/5)
 | ID | Scenario | Expected |
 |---|---|---|
 | CLN-001 | Stationary zero calibration, known orientation/tilt | Pitch/roll direction and calibration consistent (device) |
@@ -94,7 +94,7 @@ Phase 0 implementation and test results are tracked in PHASE_0_REPORT.md. Phase 
 | REL-002 | Permission denial, restart, small screen, light/dark | No blocking crash, usable error/empty states and no clipped critical labels |
 | REL-003 | Signed APK CI and owner acceptance | Installable/update-compatible APK with artifact/tag/known limitations; owner explicitly approves |
 
-## Deferred OBD2 (P7)
+## Deferred OBD2 (P6)
 | ID | Scenario | Expected |
 |---|---|---|
 | OBD-001 | Actual Classic ELM327 and target ECU | Pair/connect/init, protocol and PID support verified (device/car) |

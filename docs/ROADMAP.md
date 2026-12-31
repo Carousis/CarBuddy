@@ -1,6 +1,6 @@
 # Development roadmap
 
-**Kotlin migration decision:** owner selected Android-native Kotlin. Before Phase 2.4, review the existing .05 feature baseline against native Kotlin and resolve agreed parity gaps. Owner approved the [native UI direction](NATIVE_UI_DIRECTION.md) and accepted .09–.13 on phone. .13 adaptive landscape/lifecycle/performance is accepted by owner on phone; CI details were not independently inspected. Owner reviewed remaining risks and authorized [Phase 2.4 Quick Complete](PHASE_2_4_SCOPE.md), including simple completion correction. Owner installed 0.0.2.00 on phone and requested mandatory actual odometer. 0.0.2.01 implements this revision and was accepted by owner on phone on 2026-12-31; Android CI not independently inspected. Phase 2.4 complete. Phase 2.5.1 .02 implemented; owner explicitly authorized Phase 2.5.2 .03 maintenance integration. .03 implemented; owner authorized .04 Service History while testing .03. .04 accepted on owner phone; .05 full-page Service editor UI revision accepted on owner phone. Phase 2.6.1 (.06) notification foundation: owner accepted .05 on phone and authorized Phase 2.6. Settings, Android permission/channels and explicit test notification implemented; no automatic scheduling yet. Owner accepted .06 on phone and authorized .07 automatic reminders and .08 snooze together. Both implemented in combined build 0.0.2.08; no separate .07 APK checkpoint. .08 Android CI tests/lint/build passed ([run 52913073612](https://github.com/Carousis/CarBuddy/actions/runs/52913073612)). Owner reported .08 and .09 safe on phone on 2026-12-31 and authorized .10 final regression; individual device test outcomes were not reported. .09 CI not independently inspected. .10 accepted as safe by owner on 2026-12-31; individual device/CI results not reported. Owner approved Phase 3 and authorized combined 3.1–3.3 (.02), then 3.4–3.6 (.05) while testing .02. Backup/restore stays Phase 5; no persistent draft recovery. Quick Tools are future ideas only. Owner chose a fresh Kotlin database and does not want Flutter data transferred. Safe Kotlin updates and eventual backup/restore remain separate requirements. The future product phase order below remains intact. See [native migration plan](KOTLIN_MIGRATION.md).
+**Kotlin migration decision:** owner selected Android-native Kotlin. Before Phase 2.4, review the existing .05 feature baseline against native Kotlin and resolve agreed parity gaps. Owner approved the [native UI direction](NATIVE_UI_DIRECTION.md) and accepted .09–.13 on phone. .13 adaptive landscape/lifecycle/performance is accepted by owner on phone; CI details were not independently inspected. Owner reviewed remaining risks and authorized [Phase 2.4 Quick Complete](PHASE_2_4_SCOPE.md), including simple completion correction. Owner installed 0.0.2.00 on phone and requested mandatory actual odometer. 0.0.2.01 implements this revision and was accepted by owner on phone on 2026-12-31; Android CI not independently inspected. Phase 2.4 complete. Phase 2.5.1 .02 implemented; owner explicitly authorized Phase 2.5.2 .03 maintenance integration. .03 implemented; owner authorized .04 Service History while testing .03. .04 accepted on owner phone; .05 full-page Service editor UI revision accepted on owner phone. Phase 2.6.1 (.06) notification foundation: owner accepted .05 on phone and authorized Phase 2.6. Settings, Android permission/channels and explicit test notification implemented; no automatic scheduling yet. Owner accepted .06 on phone and authorized .07 automatic reminders and .08 snooze together. Both implemented in combined build 0.0.2.08; no separate .07 APK checkpoint. .08 Android CI tests/lint/build passed ([run 52913073612](https://github.com/Carousis/CarBuddy/actions/runs/52913073612)). Owner reported .08 and .09 safe on phone on 2026-12-31 and authorized .10 final regression; individual device test outcomes were not reported. .09 CI not independently inspected. .10 accepted as safe by owner on 2026-12-31; individual device/CI results not reported. Owner approved Phase 3 and authorized combined 3.1–3.3 (.02), then 3.4–3.6 (.05) while testing .02. Backup/restore stays Phase 4; no persistent draft recovery. Quick Tools are planned in Phase 4, not implemented. Owner chose a fresh Kotlin database and does not want Flutter data transferred. Safe Kotlin updates and eventual backup/restore remain separate requirements. Owner reordered the future phases: Utilities/Quick Tools (4), core finalization (5), OBD2 (6), Tax & Workshop (7). No extra feature implementation authorized. See [native migration plan](KOTLIN_MIGRATION.md).
 
 Status: Phase 0 and Phase 1 accepted by owner on 2026-12-30; Phase 2.1 database and signing CI passed. Phase 2.2 accepted by owner; Phase 2.3.1 accepted by owner (.02); Phase 2.3.2 accepted by owner (.03 installed, no crash); Phase 2.3.3 installed successfully by owner (.04, no crash); baseline micro update .05 authorized and implemented, verification pending. Owner authorizes each phase individually. Each phase ends with a tested APK, actual test report, changelog and review. No dates/effort commitments yet. Deliver incrementally and never expose unfinished controls.
 
@@ -10,10 +10,10 @@ Status: Phase 0 and Phase 1 accepted by owner on 2026-12-30; Phase 2.1 database 
 | 1 | Garage prototype | Phase 0 accepted |
 | 2 | Maintenance alpha | Phase 1 accepted |
 | 3 | Ownership alpha | Phase 2 accepted |
-| 4 | Management beta | Phase 3 accepted |
-| 5 | Feature-complete beta | Phase 4 accepted |
-| 6 | CarBuddy 1.0 core release | Phase 5 accepted |
-| 7 | CarBuddy 1.1 diagnostic update | Phase 6 accepted |
+| 4 | Quick Tools, utilities & recovery | Phase 3 accepted |
+| 5 | CarBuddy 1.0 core release | Phase 4 accepted |
+| 6 | CarBuddy 1.1 diagnostic update | Phase 5 accepted |
+| 7 | Deferred Tax & Workshop | Phase 6 accepted |
 
 ## 0 — Project Foundation
 Flutter Android bootstrap (no existing source assumed), application ID, compatible/pinned SDK/package versions, folder conventions, theme/navigation shell, Riverpod, SQLite/Drift database/migration foundation/settings, basic validation and error patterns, GitHub Actions format/analyze/test/build/artifact; ARM64 release-mode APK with enforced 25 MB Phase 0 size budget and size analysis. Configure signing continuity and basic safe backup/recovery approach before real data entry; test owner-device installation. No OBD work.
@@ -26,7 +26,7 @@ Multi-car CRUD (archive only), active selector, current/historical manual odomet
 Gate: two cars created/edited/switched/archived, correct historical chronology/current reading after backdating, no cross-car leakage, restart persistence, primary flows usable offline and tests pass.
 
 ## 2 — Maintenance & Service
-Editable default/custom time/mileage/both templates, due and warning thresholds, completion, snooze, one-time adjustment, recurring interval edits; service record and flexible invoice/custom items, snapshots, free task completion, linked repair issues; shared spare-part catalog/compatibilities and optional receipt images. Use transaction coordinator; notifications: permission/denial, reconciliation, reboot test. Introduce prior-purchase/workshop minimal reference schema if needed; full expense linking UI Phase 3 and workshop UI Phase 4.
+Editable default/custom time/mileage/both templates, due and warning thresholds, completion, snooze, one-time adjustment, recurring interval edits; service record and flexible invoice/custom items, snapshots, free task completion, linked repair issues; shared spare-part catalog/compatibilities and optional receipt images. Use transaction coordinator; notifications: permission/denial, reconciliation, reboot test. Introduce prior-purchase/workshop minimal reference schema if needed; full expense linking UI Phase 3 and workshop UI Phase 7.
 
 Gate: schedule statuses and combined basis correct; service completes only selected tasks; no-cost completion no expense; historical no mileage valid; edits/deletes recompute; snooze/adjustment distinct; repair and catalog references function; owner tests actual notification; rollback verified.
 
@@ -37,29 +37,31 @@ See [Phase 2.3 scope, flow, acceptance criteria and incremental roadmap](PHASE_2
 See [Phase 2.5 Service Record scope](PHASE_2_5_SCOPE.md) for the approved flexible item and unknown-cost rules; .02 provides standalone records; .03 manual maintenance selection with recommendations and atomic multi-task corrections implemented. .04 Service History/detail/edit/delete accepted on phone; .05 full-page form revision accepted on phone. See [Phase 2.6 Notification & Snooze](PHASE_2_6_SCOPE.md) for .06 foundation and later gated reminders/snooze. .06 accepted on phone; .07/.08 authorized, combined .08 implemented; .08 and .09 accepted on phone; .10 final regression candidate accepted as safe by owner; individual device/CI results not reported. New service completion requires actual odometer; legacy historical records without mileage remain readable.
 
 ## 3 — Fuel & Expense
-Manual fuel log (no full/partial), local date, actual odometer, price/volume and clearly labeled approximate efficiency/cost per km; manual expense categories; unified service/fuel/manual aggregation and query filters, prior-purchase references and double-count prevention; charts/statistics. Tax expense added Phase 4.
+Manual fuel log (no full/partial), local date, actual odometer, price/volume and clearly labeled approximate efficiency/cost per km; manual expense categories; unified service/fuel/manual aggregation and query filters, prior-purchase references and double-count prevention; charts/statistics. Tax expense deferred to Phase 7.
 
 Gate: create/edit/delete fuel, correct price/liter/estimation/insufficient-data handling and mileage update, aggregate totals correct, no duplicated payment, all-car/date/category reports, previous phases pass.
 
-## 4 — Tax & Workshop
-Manual annual/five-year due dates and payment/breakdown, confirmation of next dates, tax reminders and report integration; shared personal workshop directory, categories/location filters, hyperlink external launch, optional service association.
-
-Gate: one payment can update two obligations without duplicate expense; reminder tests pass; manual tax amounts only; workshop save/edit/archive or safe removal and multi-category filters; external map link works or shows graceful failure; offline bookmarks; links survive appropriately in service history.
-
-## 5 — Utilities & Reports
-Clinometer with zero calibration and pitch/roll, orientation and sensor absence handling; local PDF service book, range filter, print/share; full versioned .carbuddy backup/restore with DB/settings/photos, integrity and invalid archive protection.
+## 4 — Quick Tools, Utilities & Reports
+Quick Tools entry points only for implemented utilities; scope to be reviewed before implementation. Clinometer with zero calibration and pitch/roll, orientation and sensor absence handling; local PDF service book, range filter, print/share; full versioned .carbuddy backup/restore with DB/settings/photos, integrity and invalid archive protection.
 
 Gate: sensor verified on real device stationary, PDF opens/prints/shares, complete backup restores on another device or fresh test installation, corrupt/incompatible archive rejected without touching active data, settings/photos/notifications consistent.
 
-## 6 — Core release (1.0)
+## 5 — Core release (1.0)
 Integration, accessibility/layout polish, performance, permission handling, backup and migration/upgrade regression, stable signed APK release. Verify offline core including reports and reminders; external Maps may require network. Owner approval and known limitations documented.
 
-Gate: all earlier gates and test plan pass; no known blocking crashes/data loss; app update preserves records, signed install-compatible release succeeds, owner approves physical-device testing. No OBD dependencies or permissions; distribute free APK using approved release mechanism.
+Core release excludes deferred Tax & Workshop; no new feature scope by default. Repair to-do/catalog remain unimplemented future ideas pending explicit scope review.
 
-## 7 — OBD2 diagnostics (1.1)
+Gate: all applicable earlier gates and test plan pass; no known blocking crashes/data loss; app update preserves records, signed install-compatible release succeeds, owner approves physical-device testing. No OBD dependencies or permissions; distribute free APK using approved release mechanism.
+
+## 6 — OBD2 diagnostics (1.1)
 Only after stable 1.0. Verify Classic ELM327 protocol and physical adapter/ECU; separate transport/protocol, simulator, supported PID detection, read-only gauges/DTC/freeze frame, data logger/graphs/CSV, alert thresholds and service linkage. No performance dyno, vehicle commands or clearing codes.
 
 Gate: real adapter connects and verified ECU data read; unsupported/stale PIDs identified, DTC/freeze frame correctly handled, session save and CSV, reconnect/error/permission handling tested; no fake data, no regression offline/non-OBD features; release APK and owner signoff. If hardware incompatibility blocks it, report honestly and retain stable 1.0.
+
+## 7 — Tax & Workshop (deferred)
+Manual annual/five-year due dates and payment/breakdown, confirmation of next dates, tax reminders and report integration; shared personal workshop directory, categories/location filters, hyperlink external launch, optional service association.
+
+Gate: one payment can update two obligations without duplicate expense; reminder tests pass; manual tax amounts only; workshop save/edit/archive or safe removal and multi-category filters; external map link works or shows graceful failure; offline bookmarks; links survive appropriately in service history.
 
 ## Exit-gate process
 Run relevant tests in TEST_PLAN.md, format/analyze, CI build and owner manual tests. Document pass/fail/not-run with evidence and artifact, known limitations, migration notes and next phase proposal. Review APK size and asset changes per [APK optimization](APK_OPTIMIZATION.md). Update changelog; tag accepted milestone. Never mark tests passed based solely on code inspection; obtain approval before advancing.
@@ -67,4 +69,4 @@ Run relevant tests in TEST_PLAN.md, format/analyze, CI build and owner manual te
 Maintain [QAChecklist.md](QAChecklist.md) as the canonical QA checklist for every implemented feature and future phase test plan. Record each run's actual outcome, device, APK/commit and owner decision; general past acceptance is not proof of individual cases. Owner accepted .10 as safe and authorized Phase 3. Continue to record actual regression outcomes rather than implying all cases passed.
 
 
-Native Phase 3.1–3.3: combined 0.0.3.02 candidate, see [phase scope and verification](PHASE_3_SCOPE.md). Owner explicitly authorized .05 while testing .02; .05 combined 3.4–3.6 implemented, both phone acceptance/CI pending, Phase 3.7 not started.
+Native Phase 3.1–3.3: combined 0.0.3.02 candidate, see [phase scope and verification](PHASE_3_SCOPE.md). Owner reported .05 installed and safe on phone on 2026-12-31; separate .02 acceptance and individual cases not reported. Owner authorized Phase 3.7 (.06) final regression. Host checks passed; Android CI/device gates and .06 owner acceptance pending. Do not begin Phase 4 without approval.

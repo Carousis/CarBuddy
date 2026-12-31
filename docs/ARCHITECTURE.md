@@ -35,7 +35,7 @@ Create directories/packages only as necessary; no premature OBD module, dependen
 | IDs | uuid |
 | Build | GitHub Actions |
 
-Check actual package compatibility and license before adding; pin SDK/dependency versions and lockfile. Bluetooth Classic transport/package deferred to Phase 7; distinguish Bluetooth Classic vs BLE, verify adapter and platform permissions.
+Check actual package compatibility and license before adding; pin SDK/dependency versions and lockfile. Bluetooth Classic transport/package deferred to Phase 6; distinguish Bluetooth Classic vs BLE, verify adapter and platform permissions.
 
 ## Critical systems
 - Active vehicle provider persists selected ID; all reads are scoped explicitly except shared lists or all-car report. Before commits validate relationships' vehicle IDs; the captured form ID is immutable. Disable double-submit.

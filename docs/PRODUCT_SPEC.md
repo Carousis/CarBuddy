@@ -29,23 +29,24 @@ A free personal vehicle ownership and maintenance assistant, useful without OBD2
 - Expense report is a read model of service costs, fuel purchases, tax payments, and other manual expenses, not a duplicated ledger. Other expenses may be added for toll, parking, wash, accessories, insurance, parts, custom categories. Filter by period/category/vehicle or all vehicles; monthly/annual totals, trends. Editing a source updates reports. No double counting linked purchase.
 - All transaction dates default to local today at form open; editable for historical data.
 
-### Tax and places
+### Tax and places (deferred Phase 7)
 - Manual annual tax due date and five-year registration renewal date, customizable reminders and payment history. User manually enters amounts and confirms next dates; optional user-entered breakdown summed locally. No automatic legal/regulatory, penalty or official Samsat calculation/integration. One payment can satisfy both schedules while contributing one actual expense.
 - Personal workshop directory shared across vehicles; name, multiple editable service categories, city/regency, province, optional address, Google Maps URL, phone/WhatsApp, personal rating, notes. Include spare-part stores. Filter by category and location; link visits to entries; open stored hyperlink externally. No map SDK or location permission. All saved details work offline; map availability/navigation depends on external app. No sharing/community directory.
 
-### Utilities
+### Quick Tools and utilities (Phase 4)
+- Quick Tools: simple entry points to implemented utilities; details gated by Phase 4 scope approval.
 - Clinometer: phone-derived pitch/roll, stationary zero calibration, smoothing, portrait/landscape, fullscreen and max angle within current session as practical. Indicative only, not a vehicle safety/rollover threshold; movement affects readings.
 - Service book PDF generated locally: vehicle profile, odometer history, service records and items, expenses and upcoming maintenance; range filter or full history. Optional vehicle photo and service receipt attachments. Print/share using Android platform. No document vault; user controls exported private information.
-- Local versioned backup/restore of database, settings, vehicle photos, receipts and later OBD logs. Proposed .carbuddy ZIP archive, manifest/schema version; user selects destination. Validate before replacement, preserve existing data on failure. Warn of sensitive contents; no automatic cloud backup. Basic recoverability must be established before entering real data; full UI Phase 5.
+- Local versioned backup/restore of database, settings, vehicle photos, receipts and later OBD logs. Proposed .carbuddy ZIP archive, manifest/schema version; user selects destination. Validate before replacement, preserve existing data on failure. Warn of sensitive contents; no automatic cloud backup. Basic recoverability must be established before entering real data; full UI Phase 4.
 
-### Deferred diagnostic update (Phase 7)
-- Target ELM327 Bluetooth Classic inexpensive adapter and actual ECU test (Suzuki Aerio 2004 as initial test target); support cannot be claimed until tested. No Bluetooth change before Phase 7.
+### Deferred diagnostic update (Phase 6)
+- Target ELM327 Bluetooth Classic inexpensive adapter and actual ECU test (Suzuki Aerio 2004 as initial test target); support cannot be claimed until tested. No Bluetooth change before Phase 6.
 - Pair/connect/disconnect/reconnect, protocol and supported PID discovery; read-only live values (RPM, coolant, speed, voltage, load, throttle, intake air, fuel trim where supported); selected sensors, session graphs/statistics, user-configured warnings, stored diagnostics, DTC descriptions from local appropriately licensed data, freeze frame if available, CSV export and optional linkage to service history. Simulator/fixtures for tests. No fabricated values for unavailable PIDs, ECU write/reset/clear DTC in initial scope; no automatic odometer sourcing.
 
 Native Phase 2.5 owner revision (.02/.03): use Service Record terminology, no receipt number/photo, one optional flexible Part/Labor/Combined item list with explicit unknown prices, mandatory actual odometer for new service/correction, optional workshop/notes. Manual maintenance selection is independent of costs; recommend current Overdue/Due/Due Soon without auto-selection. Full history/detail polish remains .04. Earlier broader product descriptions are historical or future scope.
 
-Native Phase 2.5.3 .04 completes Service History/detail, compatible-record confirmed deletion and archived read-only history; no new navigation tab or receipt photos. Backup/restore remains Phase 5.
+Native Phase 2.5.3 .04 completes Service History/detail, compatible-record confirmed deletion and archived read-only history; no new navigation tab or receipt photos. Backup/restore now Phase 4.
 
 Native .02 implements Fuel CRUD/period statistics and Manual Expense CRUD/custom reusable categories; prior purchase links and unified expense reporting not yet implemented. Fuel input is liters and total IDR with derived price/L; no alternate entry mode. No vehicle purchase cost in this checkpoint.
 
-Native .05 implements unified source-based report and filtered expense statistics, per-line previously paid part references, and Home integration. Whole priced part line may link; split if partly paid. User confirms the prior purchase explicitly, no automated matching or duplicate expense. Purchase cost of vehicle excluded (operating costs only), tax remains Phase 4.
+Native .05 implements unified source-based report and filtered expense statistics, per-line previously paid part references, and Home integration. Whole priced part line may link; split if partly paid. User confirms the prior purchase explicitly, no automated matching or duplicate expense. Purchase cost of vehicle excluded (operating costs only), tax now deferred to Phase 7.
