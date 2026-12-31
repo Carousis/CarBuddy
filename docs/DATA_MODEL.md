@@ -84,3 +84,5 @@ Native .06 reminder global preferences are stored in private SharedPreferences (
 
 
 Native .07/.08: private reminder_delivery preferences contain tag → current cycle/status identity and last successful local notification date (delivery state, not calculated due/status source); remove obsolete metadata during reconciliation. Existing SQLite maintenance_snoozes row (schedule_id, baseline_event_id nullable, snoozed_until UTC seconds) supports snooze/change/cancel. Expired or stale baseline ignored; existing transactional cycle cleanup clears on relevant edits/completion. No schema migration or destructive reset; SQLite v5 stays unchanged.
+
+Native .09: grouping/routes use existing stable vehicle/schedule IDs, not new database fields. The same delivery metadata is retained across reboot/update; if a same-identity delivery date is in the future after clock rollback, normalize it to current local date. Snooze UTC expiration is unchanged. No migration; SQLite v5 remains unchanged.

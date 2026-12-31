@@ -508,6 +508,39 @@ class MaintenanceScreenTest {
         }
     }
 
+    @Test fun notificationRoutesSelectTheCorrectVehicleAndRejectCrossVehicleSchedule() {
+        val context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("carbuddy.sqlite")
+        try {
+            val (a, b, oil) = Store(context).use { store ->
+                store.addCar(VehicleDetails("A", "One", 2004), 1000L, today())
+                val a = store.activeId()!!
+                val oil = store.maintenance.saveSchedule(a, MaintenancePlan("Oil", intervalKm = 1000L, initialKm = 0L))
+                store.addCar(VehicleDetails("B", "Two", 2010), 1000L, today())
+                Triple(a, store.activeId()!!, oil)
+            }
+            val controller = Robolectric.buildActivity(MainActivity::class.java, ReminderRoute(a, oil).intent(context)).setup()
+            try {
+                val root = controller.get().window.decorView
+                assertTrue(hasText(root, "Mark as completed"))
+                Store(context).use { assertEquals(a, it.activeId()) }
+                controller.newIntent(ReminderRoute(b, oil).intent(context))
+                idle()
+                assertTrue(hasText(root, "No schedules yet. Add one to start tracking maintenance."))
+                Store(context).use { assertEquals(b, it.activeId()) }
+                controller.newIntent(ReminderRoute(a, odometer = true).intent(context))
+                idle()
+                assertTrue(latestDialog().isShowing)
+                assertTrue(hasText(latestDialog().window!!.decorView, "Last recorded: 1000 km"))
+                Store(context).use { assertEquals(a, it.activeId()) }
+            } finally {
+                controller.pause().stop().destroy()
+            }
+        } finally {
+            context.deleteDatabase("carbuddy.sqlite")
+        }
+    }
+
     private fun latestDialog(): AlertDialog = ShadowAlertDialog.getLatestAlertDialog()
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 

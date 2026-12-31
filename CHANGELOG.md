@@ -2,9 +2,14 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.2.09 — Kotlin Phase 2.6.4 grouping and recovery (test)
+- Owner authorized .09 while testing .08. Add native vehicle groups, targeted schedule/odometer and summary navigation with vehicle validation and unsaved-form confirmation. Preserve stable tags and delivery deduplication.
+- Reconcile/reinstall inexact local alarm on reboot, manual time/timezone changes and package replacement; normalize future delivery dates after backward clock correction. New normal boot permission only. No database, app ID, signing, assets or dependency change.
+- .08 CI passed; owner phone acceptance pending. Four host SQLite tests and byte-identical schema validation passed; new Android regression tests not run locally. .09 lint/tests/build/size and device acceptance pending; no CI polling. .10 remains gated.
+
 ## 0.0.2.08 — Kotlin Phase 2.6.2/.3 scheduling and snooze (test)
 - Owner accepted .06 and authorized .07/.08 together. Combined .08 release candidate: inexact daily date/odometer check, immediate mileage eligibility after committed changes, deduplication/repeat/cancellation, per-task cycle-bound snooze/change/cancel with list/detail indicators.
-- No runtime dependency, assets, exact alarm permission, database schema, package ID or signing change. Grouping/deep link and reboot/time-change handling still .09. Four host SQLite tests and byte-identical schema validation passed. Android tests/lint/build, size and phone acceptance pending; no CI polling.
+- No runtime dependency, assets, exact alarm permission, database schema, package ID or signing change. Grouping/deep link and reboot/time-change handling still .09. Four host SQLite tests and byte-identical schema validation passed. Subsequent one-time CI verification passed Android tests/lint/build; phone acceptance pending; no polling.
 
 ## 0.0.2.06 — Kotlin Phase 2.6.1 notification foundation (test)
 - Owner accepted .05 on phone and authorized Phase 2.6. Add local notification preferences, permission opt-in/status, Android channels, system settings link and manual replaceable test notification. Master defaults off; no actual scheduled alarms/reminders or snooze yet.

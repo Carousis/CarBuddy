@@ -12,7 +12,7 @@ Owner accepted 0.0.2.05 on phone and authorized Phase 2.6 on 2026-12-31. Native 
 | .09 | Grouping per vehicle, maintenance deep links, reboot/time changes and edge cases |
 | .10 | Final regression, device acceptance and documentation |
 
-Owner confirmed .06 installed and safe on phone; explicitly authorized .07 and .08 together. Deliver a combined .08 APK; separate .07 artifact is not required. .09 and later checkpoints require owner review. No Firebase/server, dependencies, exact alarms, continuous background service, notification history, live OBD, new expense/fuel/tax functionality or backup implementation.
+Owner confirmed .06 installed and safe on phone; explicitly authorized .07 and .08 together. Deliver a combined .08 APK; separate .07 artifact is not required. Owner later authorized .09 while .08 phone testing is pending; .10 requires owner review. No Firebase/server, dependencies, exact alarms, continuous background service, notification history, live OBD, new expense/fuel/tax functionality or backup implementation.
 
 ## .06 implemented behavior
 
@@ -54,7 +54,7 @@ No claim of successful signed build or device behavior until verified. Owner sub
 
 ## Verification .07/.08
 
-Host: python3 -m unittest discover -s test/kotlin_migration -v — 4 passed; python3 scripts/generate_native_schema.py — 14 tables, 11 indexes, 10 templates; schema-v4.sql byte-identical. Android SDK/Gradle absent locally; Android unit/repository/Robolectric tests and lint/build require CI. New tests cover date/mileage lead separation, combined priority, missing/disabled/archived/snoozed cases, repeat/deduplication and local daily timing, stale odometer, real repository snooze/cancel/expiry/cycle cleanup and callback-on-success, scheduler reconciliation after completed/snoozed/canceled tasks and master disable. Actual signed APK size and owner phone acceptance pending. No CI polling.
+Host: python3 -m unittest discover -s test/kotlin_migration -v — 4 passed; python3 scripts/generate_native_schema.py — 14 tables, 11 indexes, 10 templates; schema-v4.sql byte-identical. Android SDK/Gradle absent locally; Android unit/repository/Robolectric tests and lint/build require CI. New tests cover date/mileage lead separation, combined priority, missing/disabled/archived/snoozed cases, repeat/deduplication and local daily timing, stale odometer, real repository snooze/cancel/expiry/cycle cleanup and callback-on-success, scheduler reconciliation after completed/snoozed/canceled tasks and master disable. Subsequent owner-requested one-time verification: [run 52913073612](https://github.com/Carousis/CarBuddy/actions/runs/52913073612) passed Android tests, lint and signed build. Owner .08 phone acceptance pending. No CI polling.
 
 Expected APK: car_buddy_kotlin_test_0.0.2.08_universal_release.apk. [Native CI](https://github.com/Carousis/CarBuddy/actions/workflows/kotlin-prototype.yml?query=branch%3Amigration%2Fkotlin-native).
 
@@ -64,3 +64,21 @@ Phone checklist (install over .06 without uninstall; synthetic data):
 3. Open due/overdue maintenance detail; choose Snooze reminders → Tomorrow; verify list/detail still show unchanged due/status plus snooze date, notification disappears. Restart app and verify snooze persists. Change snooze to a custom future date, cancel it and verify normal eligibility returns.
 4. Snooze one of two tasks; verify unrelated task still eligible. Complete/correct latest service or edit interval/disable the snoozed task; check old snooze removed. Repeat overdue and stale odometer intervals across days; no duplicate on app resume.
 5. Master off cancels automatic notifications and alarm; app stays usable if permission denied or revoked. Re-enable and verify eligibility rebuilt. Grouping/reboot/time-change and deep links are still .09.
+
+## .09 implementation — 0.0.2.09
+
+- Owner explicitly authorized implementation while .08 phone testing is pending. Android native groups use stable vehicle IDs, one summary per vehicle and individual task/odometer children. Each reconciliation alerts at most once per vehicle for newly eligible deliveries (subject to channel/system settings); changes to visible existing children/summaries are quiet. Reconciliation removes obsolete groups, respects permission/channel/master switches and preserves deduplication even when a child has been dismissed. Existing visible .08 alerts are rebound on reconciliation without a fresh alert.
+- Explicit immutable PendingIntents have distinct route data (vehicle and schedule IDs). A maintenance child opens its schedule; a stale-odometer child opens the actual reading form for that vehicle; multi-child summary opens Maintenance for that vehicle. A single-child summary opens that child. Works on cold launch and existing Activity. Verify the non-archived vehicle and same-vehicle schedule before navigating; a missing schedule falls back to that vehicle's Maintenance list, missing/archived vehicle is rejected. If a form is open, ask before discarding it. No new exported deep-link component.
+- Receive BOOT_COMPLETED, TIME_SET, TIMEZONE_CHANGED and MY_PACKAGE_REPLACED through the existing non-exported receiver. Normal RECEIVE_BOOT_COMPLETED permission; no runtime prompt. Reinstall the one local daily inexact alarm and reconcile after each event; no polling/service and no exact alarm. A stored delivery date in the future after a backward clock correction is normalized to today for the same identity. Already-delivered alerts need not reappear after reboot; do not reset deduplication. Snoozes retain their stored UTC expiration even if time zone changes.
+- Boot recovery is after normal Android boot/unlock; OS restrictions can delay background delivery. Force-stop can prevent broadcasts/alarms until manually launching the app again. Real device tests are required. No schema, dependencies, assets, app ID or signing change.
+
+### .09 verification
+
+Host SQLite migration tests and generated schema validation: passed (4 tests, byte-identical schema). Added Robolectric tests for isolated vehicle groups, individual/summary route, dismissed-child deduplication, archive cleanup, accepted system events, backward-clock delivery metadata and cold/warm cross-vehicle routes. Android SDK/Gradle unavailable locally; .09 unit tests/lint/build and signed APK size pending CI, no polling.
+
+Expected APK: car_buddy_kotlin_test_0.0.2.09_universal_release.apk. Install over .08 without uninstalling, use synthetic data.
+
+1. Repeat .08 checklist. Enable notifications; create two immediately eligible tasks on vehicle A and one on B; expect two vehicle groups with independent children. Check no duplicates on repeated resume, snooze or complete one task and confirm only its child is removed. Dismiss a child then resume; it should not reappear until a normal new delivery is eligible.
+2. While B is active, tap A's schedule notification (cold and warm launch): correct vehicle and task detail. Tap A's multi-task summary: correct Maintenance list. Stale odometer child opens blank actual reading for its car. Test a stale link to an archived car or removed task if possible; no cross-car edits. Open an unsaved form, tap a reminder, choose Keep editing; draft remains. Open reminder only after explicit confirmation.
+3. Set a reminder time shortly ahead with a date-only task eligible and not yet delivered; reboot, unlock, and leave app closed without force-stopping it. Verify background alert eventually arrives. Repeat with changed time zone/manual clock and test device time restored afterwards; next alarm follows current local configured time, no same-cycle duplicate. Test a future reminder, rather than expecting an already delivered notification to be replayed after reboot.
+4. Disable master or block one channel; confirm applicable groups/children removed after reconciliation and core features remain usable. Repeat offline. Owner acceptance, on-device behavior and Phase 2.6 final .10 regression remain pending.

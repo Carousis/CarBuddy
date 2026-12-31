@@ -64,6 +64,7 @@ class MainActivity : Activity() {
         serviceScreen.restoreState(savedInstanceState)
         render()
         restoreHistory(savedInstanceState?.getString("historyCarId"))
+        if (savedInstanceState == null) ReminderRoute.from(intent)?.let(::openReminder)
         if (savedInstanceState?.getBoolean("formOpen") == true) {
             Toast.makeText(this, "An unsaved form was closed. Saved records are unchanged.", Toast.LENGTH_LONG).show()
         }
@@ -83,6 +84,50 @@ class MainActivity : Activity() {
                 }
             }
         })
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val route = ReminderRoute.from(intent) ?: return
+        openReminder(route)
+    }
+
+    private fun openReminder(route: ReminderRoute) {
+        // Never replay a consumed notification link after a configuration recreation.
+        setIntent(Intent(this, MainActivity::class.java))
+        if (activeForm != null || serviceScreen.isEditing || maintenanceScreen.hasDialog) {
+            AlertDialog.Builder(this).setTitle("Open reminder?")
+                .setMessage("Your current form and any unsaved changes will be closed.")
+                .setNegativeButton("Keep editing", null)
+                .setPositiveButton("Open reminder") { _, _ -> navigateReminder(route) }.show()
+        } else navigateReminder(route)
+    }
+
+    private fun navigateReminder(route: ReminderRoute) = attempt {
+        val db = store ?: Store(this) { ReminderScheduler.request(applicationContext) }.also { store = it }
+        val car = db.cars().firstOrNull { it.id == route.vehicleId && !it.archived }
+        if (car == null) {
+            Toast.makeText(this, "Vehicle unavailable or archived.", Toast.LENGTH_LONG).show()
+            return@attempt
+        }
+        val schedule = route.scheduleId?.takeIf { id -> db.maintenance.schedules(car.id).any { it.id == id } }
+        if (route.scheduleId != null && schedule == null) {
+            Toast.makeText(this, "Schedule unavailable. Showing maintenance for this vehicle.", Toast.LENGTH_LONG).show()
+        }
+        activeForm?.dismiss()
+        maintenanceScreen.dismissDialogs()
+        serviceScreen.dismissEditor()
+        serviceScreen.clear()
+        if (db.activeId() != car.id) db.selectCar(car.id)
+        if (route.odometer) {
+            page = Page.HOME
+            render()
+            readingForm(db, car, null)
+        } else {
+            page = Page.MAINTENANCE
+            maintenanceScreen.openReminder(car.id, schedule)
+            render()
+        }
     }
 
     override fun onResume() {

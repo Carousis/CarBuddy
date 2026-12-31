@@ -161,4 +161,8 @@ See [Phase 2.6 scope](PHASE_2_6_SCOPE.md). Verify opt-in, native channels and pe
 
 
 ## Native .07/.08 — combined reminder scheduling and snooze
-See [Phase 2.6 scope and phone checklist](PHASE_2_6_SCOPE.md). Test date/mileage independently and combined, status switches, reminder time and deduplication/overdue repeat, stale odometer, permission, master off, edits/archives/completion/correction and per-cycle snooze/change/cancel/expiry. Existing maintenance status and data unchanged by snooze. Real devices verify inexact background delivery; reboot/time-change/grouping/deep links remain .09. Android tests, lint, build, and actual APK size pending CI; no polling.
+See [Phase 2.6 scope and phone checklist](PHASE_2_6_SCOPE.md). Test date/mileage independently and combined, status switches, reminder time and deduplication/overdue repeat, stale odometer, permission, master off, edits/archives/completion/correction and per-cycle snooze/change/cancel/expiry. Existing maintenance status and data unchanged by snooze. Real devices verify inexact background delivery; reboot/time-change/grouping/deep links remain .09. .08 Android tests, lint and build passed in owner-requested one-time CI verification; phone acceptance pending; no polling.
+
+## Native .09 — notification grouping, routing and recovery
+
+See [Phase 2.6 phone checklist](PHASE_2_6_SCOPE.md#09-verification). New Robolectric cases cover two vehicle groups, distinct child/summary PendingIntents, dismissal and archive cleanup, accepted receiver actions, clock rollback, cold/warm Activity routing and same-car schedule validation. On-device test reboot/unlock without launching app, time and timezone changes, channel/master switches, stale routes and unsaved-form confirmation. Inexact OS delivery may be delayed; force-stop recovery requires app launch. Android tests/lint/build and device acceptance pending; no CI polling.

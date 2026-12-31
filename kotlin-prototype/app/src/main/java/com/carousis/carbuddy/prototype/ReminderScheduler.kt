@@ -56,31 +56,52 @@ internal object ReminderScheduler {
         // when a task becomes ineligible (completion, disable, archive, snooze, etc.).
         val old = delivery.all
         val edit = delivery.edit()
-        for (tag in old.keys + notifications.automaticTags()) {
+        val active = notifications.activeChildren().toMutableMap()
+        val visible = active.keys.toMutableSet()
+        val newlyPosted = mutableSetOf<String>()
+        for (tag in old.keys + active.keys) {
             if (tag !in candidates) {
                 notifications.cancel(tag)
+                visible.remove(tag)
                 edit.remove(tag)
             }
         }
         for ((tag, candidate) in candidates) {
-            val previous = ReminderDelivery.decode(old[tag] as? String)
-            if (previous != null && previous.identity != candidate.identity) {
+            var previous = ReminderDelivery.decode(old[tag] as? String)
+            // A clock correction backwards must not postpone repeats until the old future date.
+            if (previous != null && previous.identity == candidate.identity && previous.date > date) {
+                previous = previous.copy(date = date)
+                edit.putString(tag, previous.encode())
+            }
+            if (previous == null || previous.identity != candidate.identity) {
                 notifications.cancel(tag)
+                visible.remove(tag)
                 edit.remove(tag)
             }
             val shouldPost = previous?.shouldPost(candidate, date) ?: candidate.ready
             if (shouldPost && notifications.post(candidate)) {
                 edit.putString(tag, ReminderDelivery(candidate.identity, date).encode())
+                visible.add(tag)
+                newlyPosted.add(tag)
+            } else if (tag in visible && active[tag]?.let { notifications.needsUpdate(candidate, it) } == true) {
+                notifications.post(candidate)
             }
         }
         edit.apply()
+        notifications.syncGroups(candidates.values.filter { it.tag in visible }, newlyPosted)
     }
 }
 
-// Only the explicit, immutable application alarm can invoke this receiver.
+// The explicit alarm and allowed system lifecycle broadcasts share one reconciliation path.
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (!acceptsReminderBroadcast(intent.action)) return
         val pending = goAsync()
         ReminderScheduler.request(context) { pending.finish() }
     }
 }
+
+internal fun acceptsReminderBroadcast(action: String?): Boolean = action == null || action in setOf(
+    Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
+    Intent.ACTION_MY_PACKAGE_REPLACED
+)

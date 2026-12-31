@@ -46,6 +46,12 @@ internal class MaintenanceScreen(
             ?: DashboardFilter.ALL
     }
 
+    fun openReminder(vehicleId: String, scheduleId: String?) {
+        carId = vehicleId
+        detailId = scheduleId
+        filter = DashboardFilter.ALL
+    }
+
     fun back(): Boolean {
         if (detailId == null) return false
         detailId = null

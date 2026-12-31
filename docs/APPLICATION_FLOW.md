@@ -66,3 +66,5 @@ Native .06: Settings → Notifications → explicitly enable → Android permiss
 
 
 Native .07/.08: global settings activate date/mileage and optional stale odometer reminders. Local daily alarm + after-write/reopen reconciliation; notification tap opens app. Maintenance detail → Snooze reminders → preset or custom date → see active snooze in details/list; Change snooze or Cancel snooze; due/status unchanged. Cycle changes clear old snooze. Combined .08 checkpoint; group/deep-link/reboot recovery .09.
+
+Native .09: notification shade groups by vehicle. Tap a task to select its vehicle and open schedule detail; stale odometer opens actual reading form; multi-child summary opens vehicle Maintenance. Missing schedule falls back to list; archived/missing vehicle does not change selection. Open form requires confirmation before navigation. Reboot/time/timezone events restore daily inexact reminder scheduling, retaining delivery history.

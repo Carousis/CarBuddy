@@ -6,6 +6,7 @@ import java.util.Locale
 
 internal data class ReminderCandidate(
     val tag: String, val channel: String, val identity: String,
+    val vehicleId: String, val vehicleLabel: String, val scheduleId: String?,
     val title: String, val message: String, val repeatDays: Int? = null,
     val ready: Boolean = true, val repeatReady: Boolean = ready
 )
@@ -40,7 +41,8 @@ internal fun maintenanceReminder(car: Car, detail: ScheduleDetail, date: String,
     }
     val target = listOfNotNull(due.dueDate, due.dueKm?.let { "$it km" }).joinToString(" · ")
     return ReminderCandidate("maintenance:" + detail.entry.id, ReminderNotifications.MAINTENANCE_CHANNEL,
-        reminderCycle(detail) + "|" + stage.name, car.details.label + " — " + label,
+        reminderCycle(detail) + "|" + stage.name, car.id, car.details.label, detail.entry.id,
+        car.details.label + " — " + label,
         detail.entry.name + " · " + target,
         if (stage == MaintenanceStatus.OVERDUE) settings.overdueRepeatDays else null,
         timeReached || byKm == stage, timeReached)
@@ -51,7 +53,7 @@ internal fun odometerReminder(car: Car, latestDate: String?, date: String,
     if (!settings.enabled || !settings.odometer || car.archived || latestDate == null) return null
     val days = reminderDaysBetween(latestDate, date)
     if (days < settings.odometerDays) return null
-    return ReminderCandidate("odometer:" + car.id, ReminderNotifications.ODOMETER_CHANNEL, latestDate,
+    return ReminderCandidate("odometer:" + car.id, ReminderNotifications.ODOMETER_CHANNEL, latestDate, car.id, car.details.label, null,
         car.details.label + " — Update odometer", "Last recorded: $latestDate ($days days ago).",
         settings.odometerDays, timeReached)
 }
