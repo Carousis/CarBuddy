@@ -11,8 +11,8 @@ Status: Phase 0 and Phase 1 accepted by owner on 2026-12-30; Phase 2.1 database 
 | 2 | Maintenance alpha | Phase 1 accepted |
 | 3 | Ownership alpha | Phase 2 accepted |
 | 4 | Quick Tools, utilities & recovery | Phase 3 accepted |
-| 5 | CarBuddy 1.0 core release | Phase 4 accepted |
-| 6 | CarBuddy 1.1 diagnostic update | Phase 5 accepted |
+| 5 | Personal-use core stabilization | Phase 4 general phone acceptance; targeted cases continue in Phase 5 |
+| 6 | OBD2 diagnostic update | Phase 5 accepted |
 | 7 | Deferred Tax & Workshop | Phase 6 accepted |
 
 ## 0 — Project Foundation
@@ -46,12 +46,13 @@ Quick Tools entry points only for implemented utilities. See [approved 4.1 and p
 
 Gate: sensor verified on real device stationary, PDF opens/prints/shares, complete backup restores on another device or fresh test installation, corrupt/incompatible archive rejected without touching active data, settings/photos/notifications consistent.
 
-## 5 — Core release (1.0)
-Integration, accessibility/layout polish, performance, permission handling, backup and migration/upgrade regression, stable signed APK release. Verify offline core including reports and reminders; external Maps may require network. Owner approval and known limitations documented.
+## 5 — Personal-use stabilization
 
-Core release excludes deferred Tax & Workshop; no new feature scope by default. Repair to-do/catalog remain unimplemented future ideas pending explicit scope review.
+Owner selected personal use, approved the six-step breakdown and requested audit/documentation only in 5.1. See [Phase 5.1 audit and 5.2–5.6 plan](PHASE_5_AUDIT.md). Preserve existing Kotlin application ID/signing. A 1.0 label or public distribution is not an automatic phase outcome.
 
-Gate: all applicable earlier gates and test plan pass; no known blocking crashes/data loss; app update preserves records, signed install-compatible release succeeds, owner approves physical-device testing. No OBD dependencies or permissions; distribute free APK using approved release mechanism.
+5.1 audit; 5.2 integration/correctness; 5.3 layout/usability; 5.4 measured performance and stability; 5.5 normal backup/restore and in-place updates; 5.6 relevant regression and owner review. Address evidenced daily-use problems first. Emergency restore when active DB cannot open is deferred by owner, not a Phase 5 implementation gate. OBD remains Phase 6; Tax/Workshop Phase 7, repair/catalog remain deferred pending review.
+
+Gate: relevant automated and practical owner-device checks reported honestly; individual case outcomes are not inferred from general .06 acceptance. Backup/restore normal workflow verified with disposable data, updates preserve records, real-device/head-unit measurements recorded when available. No public-release or app-ID migration requirement.
 
 ## 6 — OBD2 diagnostics (1.1)
 Only after stable 1.0. Verify Classic ELM327 protocol and physical adapter/ECU; separate transport/protocol, simulator, supported PID detection, read-only gauges/DTC/freeze frame, data logger/graphs/CSV, alert thresholds and service linkage. No performance dyno, vehicle commands or clearing codes.

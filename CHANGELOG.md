@@ -2,6 +2,10 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## Phase 5.1 — personal-use audit (documentation only)
+- Owner reported .06 installed/tried safely on phone, selected personal-use stabilization and authorized audit/documentation only. Added Phase 5.1–5.6 scope and evidence-based findings; deferred special corrupt-database recovery entry. No app code, APK version or dependency changes.
+- Host: 14 fixture/script/asset blobs matched baseline, 10 SQLite tests passed and generated v4 schema unchanged. Android/.06 CI and device-specific results not independently verified; no CI polling.
+
 ## 0.0.4.06 — Kotlin Phase 4.4–4.5 PDF service book & final regression (test)
 - Owner authorized combined Phase 4.4 PDF service book and Phase 4.5 final regression on 2027-01-01 after reviewing .04 automated QA. No separate .05 APK; combined candidate 0.0.4.06. .04 automated CI passed but actual phone/head-unit backup/restore acceptance not reported; do not claim release or advance next phase until accepted.
 - Settings and Garage PDF report for explicitly selected car (including archived), full history/range, optional sections/photo, native A4 paginated preview, save/open/share/print. Current profile/maintenance snapshot and existing service/expense calculations without double counting or false known costs.

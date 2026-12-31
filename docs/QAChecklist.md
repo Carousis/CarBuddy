@@ -66,6 +66,12 @@ Canonical QA test plan and runnable checklist for **native Kotlin / Android View
 ## QA follow-up — .06 CI fix
 - CI attempt #36 ([run 53044734403](https://github.com/Carousis/CarBuddy/actions/runs/53044734403)) failed at `:app:compileDebugUnitTestKotlin`: provider test nested `apply` shadowed the non-null test context with nullable ContentProvider.context. Fixed by explicitly capturing the test application context and setting ProviderInfo; read-only test checks actual fixture bytes. No runtime code or versionName change; original .06 signed APK was never built. Synthetic SQL fixture verified locally (integrity OK, no FK violations, Rp150,000 selected-car total); full Android tests/build pending next CI.
 
+## QA audit — 2027-01-01, Phase 5.1
+- Source baseline `0c25afadb03e463550b90ca4383757714292bc64`; 0.0.4.06 installed and tried by owner on phone, generally safe; no individual case outcomes or device details supplied. Owner approved personal-use 5.1 audit/documentation only.
+- **PASS (host only):** 14 fixture/script/asset blobs matched exact baseline; `python3 -m unittest discover -s test/kotlin_migration -v` 10/10; `python3 scripts/generate_native_schema.py` generated v4 blob `c712eaa61e9b610b896149cadad91daaa3b0f6b7`, unchanged.
+- **NOT RUN in this audit:** Kotlin/Robolectric, Android lint/build, current .06 CI verification, signed APK size, backup/restore/PDF/inclinometer case-by-case and head-unit measurements. No CI polling. Prior .04 CI and earlier user general acceptance are not current per-case proof.
+- See [Phase 5 audit](PHASE_5_AUDIT.md) A5-01–06; print-page handling is an investigation, not a confirmed bug. Existing REG/BKP/PDF/CLN cases retain their checkboxes.
+
 ## How to run and report
 
 - Copy this checklist for each build or record a separate QA run; keep permanent IDs and expected results unchanged unless requirements change. Mark only cases actually executed and passed. Record **PASS / FAIL / BLOCKED / NOT RUN / N/A**, observed result, reproduction steps, build/commit and device. A general owner approval is not an individual case result.
