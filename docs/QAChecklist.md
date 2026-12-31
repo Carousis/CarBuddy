@@ -2,6 +2,15 @@
 
 Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.2.10-kotlin (Phase 2.6 final regression candidate). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
+## QA run — 2026-12-31, host regression
+
+- Tested commit: `444dbfa5627847e4001f34112ab1cf6ad60b0d7a` (0.0.2.10 source); synthetic SQLite fixtures on host.
+- **PASS — REG-002, host portion only:** four tests passed: v4→v5 migration preserves history/unknown prices; failed transaction rolls back; online snapshot includes committed WAL; snapshot remains independent of later changes.
+- **PASS — schema portion of REG-002 / FND-001:** generator verified 14 tables, 11 indexes and 10 templates. Generated schema Git blob `c712eaa61e9b610b896149cadad91daaa3b0f6b7` matches the .10 repository tree.
+- **NOT RUN — remaining FND-001 / REG-002:** Kotlin/Robolectric, Android compatibility, lint and signed build require Android SDK and Gradle, unavailable in this environment.
+- **NOT RUN — device cases:** no ADB or Android emulator/device available. No claim of .10 phone acceptance, reboot behavior, performance or notification delivery. Owner previously reported .08/.09 safe, without individual case results.
+- CI was not polled. Full-case checkboxes remain unchecked because the host checks cover only portions of those cases.
+
 ## How to run and report
 
 - Copy this checklist for each build or record a separate QA run; keep permanent IDs and expected results unchanged unless requirements change. Mark only cases actually executed and passed. Record **PASS / FAIL / BLOCKED / NOT RUN / N/A**, observed result, reproduction steps, build/commit and device. A general owner approval is not an individual case result.
