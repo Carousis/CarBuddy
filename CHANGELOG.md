@@ -2,6 +2,11 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.4.00 — Kotlin Phase 4.1 Quick Tools & Inclinometer (test)
+- Owner reported 0.0.3.06 installed and safe; authorized 4.1 and explicit disabled-tool hardware message. Quick Tools Home card works without active vehicle.
+- Native dedicated Inclinometer screen: gravity preferred or filtered accelerometer fallback; display-relative pitch/roll, stationary zero/reset calibration, portrait/landscape, unavailable/invalid/stale state. No listener on Home or while paused; no new permissions, runtime dependencies, assets, database schema or signing/package changes.
+- Ten host SQLite checks passed, generated baseline schema unchanged. Tilt/UI/lifecycle tests added, Kotlin/Robolectric/lint/build/APK size and actual sensor tests not run locally. No CI polling. 4.2 not started.
+
 ## 0.0.3.06 — Kotlin Phase 3.7 final regression (test)
 - Owner reported .05 installed and safe, then authorized .06. Separate .02 acceptance and individual phone test results not reported.
 - Add host regression for direct v4/v5/v6/v7→v8 upgrade and late migration rollback. Ten host SQLite tests pass, generated schema unchanged. No runtime behavior, SQLite schema, permission, signing or dependency changes; bump version and artifact name only.

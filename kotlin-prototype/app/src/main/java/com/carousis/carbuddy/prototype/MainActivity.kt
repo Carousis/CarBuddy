@@ -292,6 +292,7 @@ class MainActivity : Activity() {
             ui.label(card, "Add or select a car to get started.", color = ui.muted)
             ui.action(card, "Add car", primary = true) { attempt { vehicleForm(db, null) } }
             ui.action(card, "My garage") { page = Page.GARAGE; render() }
+            quickTools(body)
             return
         }
 
@@ -415,8 +416,24 @@ class MainActivity : Activity() {
         ui.label(service, "Service", 20f, medium = true)
         serviceScreen.actions(service, db.services, active)
 
+        quickTools(actions)
+
         val switch = ui.card(actions)
         ui.action(switch, "Switch car") { page = Page.GARAGE; render() }
+    }
+
+    private fun quickTools(parent: LinearLayout) {
+        val card = ui.card(parent)
+        ui.label(card, "Quick Tools", 20f, medium = true)
+        val available = inclinometerSensor(sensorManager(this)) != null
+        ui.action(card, "Inclinometer") {
+            startActivity(Intent(this, InclinometerActivity::class.java)
+                .putExtra("dark", ui.dark))
+        }.apply {
+            isEnabled = available
+            if (!available) setTextColor(ui.muted)
+        }
+        if (!available) ui.label(card, SENSOR_UNAVAILABLE, 14f, ui.muted)
     }
 
     private fun garage(db: Store) {

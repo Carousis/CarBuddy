@@ -10,6 +10,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name="com.carousis.carbuddy.prototype.InclinometerActivity" android:exported="false"/>
         <receiver android:name="com.carousis.carbuddy.prototype.ReminderReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

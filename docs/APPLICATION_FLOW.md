@@ -13,7 +13,7 @@ Bottom navigation (available features only):
 - Places: shared workshop/parts directory and filters.
 - More: Vehicle Tax, Clinometer, PDF Reports, Backup & Restore, Settings, later OBD2.
 
-Dashboard shows active profile, current odometer/date, due maintenance, estimated fuel efficiency, monthly expenses, annual tax when implemented (Phase 7). No fabricated placeholder values when real data absent. Quick Add offers implemented actions (odometer, service, fuel, other expense, repair, bookmark, tax). Hide deferred features; do not show inert controls. OBD2 added only in Phase 6.
+Dashboard shows active profile, current odometer/date, due maintenance, estimated fuel efficiency, monthly expenses, annual tax when implemented (Phase 7). No fabricated placeholder values when real data absent. Quick Add offers implemented actions (odometer, service, fuel, other expense, repair, bookmark, tax). Hide deferred features; do not show inert controls. Exception: implemented Quick Tools can be disabled with a clear hardware-unavailability message. Home → Quick Tools → Inclinometer opens a dedicated screen even without a car; unavailable sensors disable entry, Back returns to Home. OBD2 added only in Phase 6.
 
 All vehicle-specific lists observe active vehicle; report supports all vehicles, including archived history as explicitly selected. Directory and catalog are shared, catalog can filter compatible cars. Capture vehicle ID when form opens and show it; do not change saved target on active vehicle switch. If leaving dirty form, offer discard/cancel. Double submit must not create duplicated transactions.
 

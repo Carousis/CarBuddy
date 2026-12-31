@@ -76,3 +76,6 @@ Native .09: ReminderNotifications groups stable tagged children by vehicle ID an
 Native .02: FuelRepository and ExpenseRepository on system SQLite, separate simple native screens; FuelStatsAccumulator streams chronological fuel records for the selected period, integer/decimal computations, no persistent aggregates or chart library. Fuel shared reading transaction and post-commit reminder callback reuse existing logic.
 
 Native .05: ExpenseReport read model derives source totals (BigInteger aggregate, half-up per service line), no persisted transactions/summary. Report materializes filtered entries, then groups/pages Views; Home uses only current month. Native bars use weighted layout, labels with actual IDR. PriorPurchase validation runs inside service/manual expense transaction alongside v8 FK; no external dependencies.
+
+### Native Quick Tools (Phase 4.1)
+A non-exported InclinometerActivity owns the SensorManager listener; Home only checks sensor presence and never subscribes. Gravity is preferred, accelerometer fallback is low-pass filtered, orientation and calibration are pure math in Inclinometer.kt. Listener registration on resume, unregistration and stale callback cancellation on pause. No database writes, permission, dependency, sensor service or persisted calibration.

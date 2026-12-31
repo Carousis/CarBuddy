@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.3.06-kotlin (Phase 3.7 final regression candidate). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.4.00-kotlin (Phase 4.1 Quick Tools & Inclinometer candidate). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -25,6 +25,13 @@ Canonical QA test plan and runnable checklist for **native Kotlin / Android View
 - **PASS (schema only):** `python3 scripts/generate_native_schema.py` — 14 tables, 11 indexes, 10 templates; regenerated v4 blob `c712eaa61e9b610b896149cadad91daaa3b0f6b7` unchanged.
 - **NOT RUN:** Kotlin/Robolectric, lint, signed APK, APK bytes/delta, Android device/head-unit, notification timing and report performance (no Gradle/SDK/ADB). No CI polling. No full-case checkboxes marked on partial evidence.
 - Owner reported .05 installed and safe on phone; not per-case acceptance. .06 gate remains open pending CI and owner device verification. Expected artifact: car_buddy_kotlin_test_0.0.3.06_universal_release.apk. Install in-place over .05.
+
+## QA run — 2027-01-01, .00 Quick Tools / Inclinometer
+- Owner reported 0.0.3.06 installed and safe on phone; Phase 3.7 general acceptance only. Individual device outcomes and independent CI verification not reported.
+- Verified baseline GitHub commit `af3b3d2b62ba71b09a57f044e2ea2f150951a222`; 31 relevant local files matched GitHub blobs before editing.
+- **PASS (host only):** `python3 -m unittest discover -s test/kotlin_migration -v` — 10 SQLite regression tests. **PASS (schema only):** generated v4 schema unchanged; 14 tables, 11 indexes, 10 templates. No v8 schema changes.
+- **NOT RUN:** InclinometerTest / InclinometerScreenTest, full Kotlin/Robolectric, Android lint/build, signed APK bytes/delta, device/head-unit tilt and lifecycle/performance; Gradle, SDK, Kotlin compiler and ADB absent. CI not polled.
+- Expected artifact: car_buddy_kotlin_test_0.0.4.00_universal_release.apk. Install in place over 0.0.3.06; use synthetic data until backup/restore accepted.
 
 ## How to run and report
 
@@ -207,9 +214,16 @@ Do not retroactively mark all cases PASS on the basis of general approval. This 
 - [ ] **REG-007 (A/D/S)** Upgrade directly from each supported native schema (v4–v7) to v8 in a synthetic fixture; all pre-existing records preserved, no foreign-key or integrity errors; inject late upgrade failure and verify original schema, rows and version restored. Host SQL portion PASS (.06); Android helper, versioned APK and real-device portion NOT RUN.
 - [ ] **REG-008 (D/S)** In-place .05→.06 (v8 unchanged); restart offline, switch cars, verify history, report drill-down, mileage/reminders and prior purchase totals. Repeat UI-006 diagnostic startup/PSS on identical device and test report with a large synthetic history (e.g. 1000 records), scroll/filter and return without crash. Record actual timing/PSS, never invent measurements.
 
+## Quick Tools & Inclinometer (Phase 4.1)
+- [ ] **CLN-001 (A/D/S)** With a gravity sensor (or accelerometer fallback), Home → Quick Tools → Inclinometer. Initial values are unavailable until valid samples, calibrated stationary reference yields near zero; known upward screen-top/right tilt gives positive pitch/roll respectively. Reset returns to horizontal reference; verify known tilt, negative and mounted vertical orientation. Degenerate orientation rejected; no claim of vehicle-safe angles.
+- [ ] **CLN-002 (A/D/S)** No gravity or accelerometer: action visible, muted/disabled, exact text “Required sensor not available on this device.” No sensor listener, no fake data. On supported device rotate portrait/landscape; remap axes and recalibrate after rotation.
+- [ ] **CLN-003 (A/D)** Registration fails or sensor reports invalid/stale data: clear values, disable calibration. Valid samples restore values; stale readings clear after approximately two seconds. Close/reopen to retry a failed registration. Do not simulate real readings on unsupported device.
+- [ ] **CLN-004 (A/D/S)** No listener on Home; while resumed only, Back or background unregisters and cancels stale callback, resume starts fresh readings. Reopening resets calibration. No service or background polling.
+- [ ] **CLN-005 (A/D/S)** Quick Tools available with or without active car; verify light/dark, large fonts and landscape on phone/head unit where supported. In-place .06→.00 preserves existing data, settings and prior regression; APK size/signing and no new permissions/dependencies checked.
+
 ## 11. Future features — NOT RUN / NOT IMPLEMENTED (planning only)
 
-Keep these planned acceptance criteria for later phases, not part of the .06 gate. Quick Tools, tax/workshop and OBD require separate scope approval. Repair tasks, catalog, tax, workshop bookmarks, utilities/PDF, backup/restore, production release and read-only OBD remain outside current native implementation. Historical Flutter-only or schema-only functionality is not an available native UI. New feature checklists must be added here as each is implemented.
+Keep these planned acceptance criteria for later phases, not part of the 4.1 gate. Backup/restore, PDF, tax/workshop and OBD require separate scope approval. Repair tasks, catalog, tax, workshop bookmarks, utilities/PDF, backup/restore, production release and read-only OBD remain outside current native implementation. Historical Flutter-only or schema-only functionality is not an available native UI. New feature checklists must be added here as each is implemented.
 
 - [ ] **FUT-RPR-001** Repair issue open → monitoring → resolved with linked service, estimate not treated as expenditure.
 - [ ] **FUT-CAT-001** Own part catalog/shared categories/compatibility and snapshot service item references; edit/archive/delete with no history corruption, no duplicate cost.
@@ -230,8 +244,6 @@ Keep these planned acceptance criteria for later phases, not part of the .06 gat
 ### Utilities and release (P4/5)
 | ID | Scenario | Expected |
 |---|---|---|
-| CLN-001 | Stationary zero calibration, known orientation/tilt | Pitch/roll direction and calibration consistent (device) |
-| CLN-002 | Portrait/landscape, unsupported sensor | Correct axes or clear unavailable; no misleading safety claim (device) |
 | PDF-001 | Export selected car/range and full service book | Accurate profile/items/costs/dates; PDF opens with readable pages, no other car leakage |
 | PDF-002 | Share/print/cancel and optional photo/receipts | System integration works, cancellation harmless (device) |
 | BKP-001 | Corrupt/truncated backup | Rejected without changing active DB/files |

@@ -11,7 +11,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 // Small shared native style helpers. No business state or extra UI framework.
-internal class UiStyle(private val context: Context, dark: Boolean) {
+internal class UiStyle(private val context: Context, val dark: Boolean) {
     private fun color(dark: Boolean, darkId: Int, lightId: Int) =
         context.getColor(if (dark) darkId else lightId)
 

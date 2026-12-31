@@ -82,7 +82,10 @@ Phase 0 implementation and test results are tracked in PHASE_0_REPORT.md. Phase 
 | ID | Scenario | Expected |
 |---|---|---|
 | CLN-001 | Stationary zero calibration, known orientation/tilt | Pitch/roll direction and calibration consistent (device) |
-| CLN-002 | Portrait/landscape, unsupported sensor | Correct axes or clear unavailable; no misleading safety claim (device) |
+| CLN-002 | Portrait/landscape, unsupported sensor | Correct axes or disabled tool + hardware message; no misleading safety claim (device) |
+| CLN-003 | Registration failure, missing/invalid/stale sample | No fabricated values; calibration disabled until valid data |
+| CLN-004 | Open/Back/background/resume | Listener active only while tool resumed; no sensor polling on Home |
+| CLN-005 | Home with/without vehicle, light/dark, upgrade | Quick Tools available independent of selected car; no change to saved data |
 | PDF-001 | Export selected car/range and full service book | Accurate profile/items/costs/dates; PDF opens with readable pages, no other car leakage |
 | PDF-002 | Share/print/cancel and optional photo/receipts | System integration works, cancellation harmless (device) |
 | BKP-001 | Corrupt/truncated backup | Rejected without changing active DB/files |
