@@ -136,3 +136,5 @@ Phone first; head-unit testing deferred. CI not polled. .13 owner acceptance req
 ## Phase 2.4 native — 0.0.2.00
 
 Repository tests cover MNT-001/003/004/005/009, SVC-003/004/005/007 as applicable to simple linked completion; same-date/km reuse, unknown/backdated completion, guards, duplicate rejection, correction and removal, shared reading preservation, cycle retention/cleanup and rollback on insert/correction failure. Native UI regression covers opening, cancelling, saving, correcting and removing a completion. Tests added, Android execution pending CI. Full invoice, notifications and multi-task service cases remain future phases. See PHASE_2_4_SCOPE.md for manual phone checks and actual host verification.
+
+0.0.2.01: new completion and correction must reject blank actual odometer without changing completed history, service records or readings. Old nullable records still readable. Verify inline error and form retention, then save valid mileage; Android tests pending CI.

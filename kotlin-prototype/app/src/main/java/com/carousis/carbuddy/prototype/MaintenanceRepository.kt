@@ -104,14 +104,15 @@ internal class MaintenanceRepository(
         }
     }
 
-    // One service and one completion; both reference the same actual reading, if known.
+    // Quick Complete requires an actual reading; older nullable history remains readable.
     fun saveCompletion(carId: String, scheduleId: String, date: String, km: Long?,
                        notes: String?, completionId: String? = null): String = db.inTransaction {
         check(!archived(carId)) { "This car is archived." }
         val plan = schedule(carId, scheduleId).plan
         check(completionId != null || plan.enabled) { "This schedule is disabled." }
         validateHistoryDate(date, currentDate())
-        require(km == null || km in 0..999999999) { "Enter a valid nonnegative odometer reading." }
+        val actualKm = requireNotNull(km) { "Enter the actual odometer reading." }
+        require(actualKm in 0..999999999) { "Enter a valid nonnegative odometer reading." }
         val history = completionHistory(carId, scheduleId)
         val previous = completionId?.let { id ->
             history.singleOrNull { it.id == id && it.correctable } ?: error("This completion cannot be changed.")
@@ -129,7 +130,7 @@ internal class MaintenanceRepository(
             check(db.update("service_records", detach, "id=?", arrayOf(serviceId)) == 1)
             removeUnusedServiceReading(carId, previous.readingId)
         }
-        val readingId = if (unchangedReading) previous!!.readingId else km?.let { serviceReading(carId, date, it, timestamp) }
+        val readingId = if (unchangedReading) previous!!.readingId else serviceReading(carId, date, actualKm, timestamp)
         val service = ContentValues().apply {
             put("service_date", date); put("odometer_reading_id", readingId)
             put("notes", notes?.trim()?.ifEmpty { null }); put("updated_at", timestamp)

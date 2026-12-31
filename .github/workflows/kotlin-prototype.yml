@@ -92,11 +92,11 @@ jobs:
           PY
           echo "Signed Kotlin universal APK: $size bytes" | tee "$report/size.txt" >> "$GITHUB_STEP_SUMMARY"
           sha256sum "$apk" | tee "$report/sha256.txt"
-          cp "$apk" "$RUNNER_TEMP/car_buddy_kotlin_test_0.0.2.00_universal_release.apk"
+          cp "$apk" "$RUNNER_TEMP/car_buddy_kotlin_test_0.0.2.01_universal_release.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: car_buddy_kotlin_test_0.0.2.00_universal_release
-          path: ${{ runner.temp }}/car_buddy_kotlin_test_0.0.2.00_universal_release.apk
+          name: car_buddy_kotlin_test_0.0.2.01_universal_release
+          path: ${{ runner.temp }}/car_buddy_kotlin_test_0.0.2.01_universal_release.apk
           if-no-files-found: error
           retention-days: 14
           compression-level: 6

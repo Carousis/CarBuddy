@@ -334,6 +334,13 @@ class MaintenanceScreenTest {
                 click(root(), "Mark as completed")
                 val form = latestDialog()
                 val fields = views(form.window!!.decorView).filterIsInstance<EditText>().toList()
+                click(form.window!!.decorView, "Complete maintenance")
+                assertTrue(form.isShowing)
+                assertEquals("Enter the actual odometer reading.", fields[1].error.toString())
+                Store(context).use {
+                    assertTrue(it.maintenance.completionHistory(carId, scheduleId).isEmpty())
+                    assertEquals(1, it.readings(carId).size)
+                }
                 fields[1].setText("185100")
                 fields[2].setText("Oil replaced")
                 click(form.window!!.decorView, "Complete maintenance")
@@ -345,7 +352,13 @@ class MaintenanceScreenTest {
                 }
                 click(root(), "Correct completion")
                 val correction = latestDialog()
-                views(correction.window!!.decorView).filterIsInstance<EditText>().toList()[1].setText("185200")
+                val correctionKm = views(correction.window!!.decorView).filterIsInstance<EditText>().toList()[1]
+                correctionKm.setText("")
+                click(correction.window!!.decorView, "Save correction")
+                assertTrue(correction.isShowing)
+                assertEquals("Enter the actual odometer reading.", correctionKm.error.toString())
+                Store(context).use { assertEquals(190100L, it.maintenance.due(carId, scheduleId).dueKm!!) }
+                correctionKm.setText("185200")
                 click(correction.window!!.decorView, "Save correction")
                 Store(context).use { assertEquals(190200L, it.maintenance.due(carId, scheduleId).dueKm!!) }
                 click(root(), "Remove completion")

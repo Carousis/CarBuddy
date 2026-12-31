@@ -19,7 +19,7 @@ Flutter .05 source in this branch is the reference for feature parity. Owner cho
 | UI .11 | Garage/forms/history | Accepted by owner on phone |
 | UI .12 | Maintenance/Settings | Accepted by owner on phone |
 | UI .13 | Adaptive landscape/lifecycle/performance review | Accepted by owner on phone; CI details not inspected |
-| Next | Review .13 and remaining risks with owner | No Quick Tools; Phase 2.4 not authorized |
+| Phase 2.4 | Quick Complete and simple correction | .00 installed; .01 mandatory mileage revision, phone and CI verification pending |
 
 ## K1 implementation
 
@@ -165,3 +165,5 @@ Owner subsequently reported .13 installed and safe on phone. See [final migratio
 ## Phase 2.4 — 0.0.2.00
 
 Owner accepted .13 and authorized Quick Complete with simple correction; backup/restore stays Phase 5, persistent drafts intentionally omitted. See [Phase 2.4 scope and verification](PHASE_2_4_SCOPE.md). Source implemented, Android CI and phone acceptance pending; no CI polling.
+
+Owner installed .00 on phone and requested mandatory odometer for Quick Complete. 0.0.2.01 blocks blank mileage in new completion and correction; see [revised scope](PHASE_2_4_SCOPE.md). Existing nullable records and v4 schema retained. No CI polling.

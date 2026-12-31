@@ -171,9 +171,8 @@ internal class MaintenanceScreen(
         ui.label(content, car.details.label, 22f, medium = true)
         ui.label(content, detail.entry.name, 18f, medium = true)
         val date = dateField(content, "Date completed", previous?.date ?: today())
-        val km = field(content, "Actual odometer (km, optional)", previous?.km?.toString(), true)
+        val km = field(content, "Actual odometer (km, required)", previous?.km?.toString(), true)
         ui.label(content, "Last recorded: ${mileage(car.km)}", 14f, ui.muted)
-        ui.label(content, "Leave blank if the actual mileage is unknown.", 14f, ui.muted)
         val notes = field(content, "Notes (optional)", previous?.notes)
         val previewCard = ui.card(content)
         ui.label(previewCard, "Next regular interval from this completion", 16f, medium = true)
@@ -182,7 +181,7 @@ internal class MaintenanceScreen(
         fun readDate() = (date.raw() ?: error("Enter the completion date.")).also {
             validateHistoryDate(it, today())
         }
-        fun readKm() = km.number("actual mileage")?.also {
+        fun readKm() = (km.number("actual mileage") ?: error("Enter the actual odometer reading.")).also {
             require(it in 0..999999999) { "Enter a valid nonnegative odometer reading." }
         }
         fun updatePreview() {
@@ -216,6 +215,11 @@ internal class MaintenanceScreen(
             val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
             save.setOnClickListener {
                 if (!dialog.isShowing || !save.isEnabled) return@setOnClickListener
+                if (km.raw() == null) {
+                    km.error = "Enter the actual odometer reading."
+                    km.requestFocus()
+                    return@setOnClickListener
+                }
                 save.isEnabled = false
                 try {
                     attempt {

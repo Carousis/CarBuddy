@@ -2,6 +2,11 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.2.01 — Quick Complete requires odometer
+
+- Owner installed .00 and requested that a blank odometer block Quick Complete. Mandatory actual mileage for completion/correction, inline error and repository validation. Last reading remains only a reference; existing unknown history retained. No schema, runtime dependency, signing or package changes.
+- Host schema/WAL checks passed; Android regression tests updated, CI and phone acceptance pending. No CI polling. Phase 2.5 remains paused.
+
 ## 0.0.2.00 — Native Quick Complete (Phase 2.4 test)
 
 - Complete a single actual maintenance task with date, optional actual mileage and notes; preview next regular interval, store linked simple service/event atomically, reuse exact odometer observation or create service reading. Show completion history, correct and confirm removal of simple service records; retain manual/shared readings and reconcile current due/cycle. No cost items, schema/signing/package/runtime dependency changes.

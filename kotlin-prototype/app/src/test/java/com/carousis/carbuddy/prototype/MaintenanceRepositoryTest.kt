@@ -162,10 +162,17 @@ class MaintenanceRepositoryTest {
         it.moveToFirst(); it.getInt(0)
     }
 
-    @Test fun quickCompleteReusesReadingAndAllowsUnknownMileage() {
+    @Test fun quickCompleteRequiresMileageAndReusesReading() {
         val schedule = repo.saveSchedule("a", plan)
         val other = repo.saveSchedule("a", plan.copy(name = "Other"))
         db.execSQL("INSERT INTO maintenance_adjustments(schedule_id,original_due_date,original_due_km,adjusted_due_km,created_at) VALUES (?,'2025-04-01',185000,186000,1)", arrayOf(schedule))
+        assertThrows(IllegalArgumentException::class.java) {
+            repo.saveCompletion("a", schedule, "2024-12-30", null, null)
+        }
+        assertEquals(0, count("maintenance_events"))
+        assertEquals(0, count("service_records"))
+        assertEquals(2, count("odometer_readings"))
+        assertEquals(186000L, repo.due("a", schedule).dueKm!!)
         val first = repo.saveCompletion("a", schedule, "2024-12-30", 185000, "Oil")
         assertEquals(0, count("maintenance_adjustments"))
         assertEquals("ra", repo.completionHistory("a", schedule).single().readingId)
@@ -181,15 +188,31 @@ class MaintenanceRepositoryTest {
         assertThrows(IllegalArgumentException::class.java) {
             repo.saveCompletion("a", schedule, "2024-12-30", 185000, null)
         }
-        repo.saveCompletion("a", schedule, "2024-12-30", null, "Unknown", first)
-        assertNull(repo.due("a", schedule).dueKm)
-        assertTrue(repo.due("a", schedule).missingKm)
+        assertThrows(IllegalArgumentException::class.java) {
+            repo.saveCompletion("a", schedule, "2024-12-30", null, "Unknown", first)
+        }
+        assertEquals(190000L, repo.due("a", schedule).dueKm!!)
+        assertEquals("ra", repo.completionHistory("a", schedule).single().readingId)
         assertEquals("2025-06-30", repo.due("a", schedule).dueDate)
         assertEquals(2, count("odometer_readings"))
         repo.removeCompletion("a", schedule, first)
         assertEquals(185000L, repo.due("a", schedule).dueKm!!)
         assertEquals(2, count("odometer_readings"))
         assertEquals(0, count("service_records"))
+    }
+
+    @Test fun legacyCompletionWithUnknownMileageRemainsReadableAndCanBeCorrected() {
+        val schedule = repo.saveSchedule("a", plan)
+        // A simple completion saved by .00 before mileage was required.
+        db.execSQL("INSERT INTO service_records(id,vehicle_id,service_date,created_at,updated_at) VALUES ('old-service','a','2024-12-30',1,1)")
+        db.execSQL("INSERT INTO maintenance_events(id,schedule_id,service_record_id,completed_date,created_at,updated_at) VALUES ('old-event',?,'old-service','2024-12-30',1,1)", arrayOf(schedule))
+        assertNull(repo.completionHistory("a", schedule).single().km)
+        assertTrue(repo.due("a", schedule).missingKm)
+        repo.saveCompletion("a", schedule, "2024-12-30", 185000, null, "old-event")
+        assertEquals("old-service", repo.completionHistory("a", schedule).single().serviceId)
+        assertEquals("ra", repo.completionHistory("a", schedule).single().readingId)
+        assertEquals(190000L, repo.due("a", schedule).dueKm!!)
+        assertEquals(2, count("odometer_readings"))
     }
 
     @Test fun correctionPreservesSharedAndManualReadingsAndRecalculatesLatestCycle() {
@@ -203,7 +226,7 @@ class MaintenanceRepositoryTest {
         assertEquals(oldReading, repo.completionHistory("a", other).single().readingId)
         db.execSQL("INSERT INTO maintenance_adjustments(schedule_id,baseline_event_id,original_due_date,original_due_km,adjusted_due_km,created_at) VALUES (?,?,'2025-06-30',190100,191100,1)", arrayOf(schedule, latest))
         db.execSQL("INSERT INTO maintenance_snoozes(schedule_id,baseline_event_id,snoozed_until) VALUES (?,?,1000)", arrayOf(schedule, latest))
-        val backdated = repo.saveCompletion("a", schedule, "2024-10-30", null, "Older historical")
+        val backdated = repo.saveCompletion("a", schedule, "2024-10-30", 180000, "Older historical")
         assertEquals(latest, repo.completionHistory("a", schedule).first().id)
         assertEquals(191100L, repo.due("a", schedule).dueKm!!)
         repo.removeCompletion("a", schedule, backdated)
@@ -233,7 +256,7 @@ class MaintenanceRepositoryTest {
             repo.saveCompletion("b", schedule, "2024-12-30", 1000, null)
         }
         assertThrows(IllegalArgumentException::class.java) {
-            repo.saveCompletion("a", schedule, "2024-12-31", null, null)
+            repo.saveCompletion("a", schedule, "2024-12-31", 185100, null)
         }
         assertThrows(IllegalArgumentException::class.java) {
             repo.saveCompletion("a", schedule, "2024-12-30", 184999, null)
@@ -258,7 +281,7 @@ class MaintenanceRepositoryTest {
         assertThrows(IllegalStateException::class.java) { repo.removeCompletion("a", schedule, id) }
         repo.setScheduleEnabled("a", schedule, false)
         assertThrows(IllegalStateException::class.java) {
-            repo.saveCompletion("a", schedule, "2024-12-30", null, null)
+            repo.saveCompletion("a", schedule, "2024-12-30", 185100, null)
         }
         db.execSQL("UPDATE vehicles SET archived_at=1 WHERE id='a'")
         assertThrows(IllegalStateException::class.java) { repo.removeCompletion("a", schedule, id) }
