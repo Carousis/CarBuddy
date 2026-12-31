@@ -61,3 +61,5 @@ Android test coverage added for blank mileage, cancel/keep/discard, latest/sourc
 
 
 **.10 update:** Owner reported .09 installed and safe on phone and approved native UI modernization. .10 covers theme/navigation/Home and real active-car maintenance summary; remaining screens, draft lifecycle and performance verification are still gated. See [native UI direction](NATIVE_UI_DIRECTION.md).
+
+**.13 update:** Owner accepted .10–.12 on phone. Adaptive rail and Home width handling, retained dialogs/photo callback through layout-only configuration changes, restored page/history/maintenance selection and limited latest-date SQL query address part of the remaining UX/lifecycle/performance risks. True Activity/process destruction still loses uncommitted drafts or picker results; actual RAM, startup and large-list responsiveness remain unmeasured. No Phase 2.4, backup/restore or Quick Tools implemented. See [migration verification](KOTLIN_MIGRATION.md).

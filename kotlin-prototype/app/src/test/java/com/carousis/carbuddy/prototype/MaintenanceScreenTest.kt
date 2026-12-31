@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import org.junit.Assert.*
@@ -250,6 +251,58 @@ class MaintenanceScreenTest {
                 latestDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
                 idle()
                 Store(context).use { assertTrue(it.cars().isEmpty()) }
+            } finally {
+                controller.pause().stop().destroy()
+            }
+        } finally {
+            context.deleteDatabase("carbuddy.sqlite")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w1024dp-h600dp-land")
+    fun wideNavigationAndRotationKeepReadingDraftAndHistory() {
+        val context: Context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("carbuddy.sqlite")
+        try {
+            val id = Store(context).use {
+                it.addCar(VehicleDetails("A", "One", 2004), 1000, "2020-01-01")
+                val id = it.activeId()!!
+                it.addReading(id, 2000, "2021-01-01", null)
+                it.addReading(id, 1500, "2020-06-01", null)
+                assertEquals("2021-01-01", it.latestReadingDate(id))
+                id
+            }
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                val activity = controller.get()
+                fun root() = activity.window.decorView
+                fun navOrientation(): Int {
+                    val home = views(root()).filterIsInstance<Button>().single { it.text.toString() == "Home" }
+                    return (home.parent as LinearLayout).orientation
+                }
+                assertEquals(LinearLayout.VERTICAL, navOrientation())
+                assertTrue(hasText(root(), "Recorded 2021-01-01"))
+                click(root(), "Add odometer reading")
+                val form = latestDialog()
+                val mileage = views(form.window!!.decorView).filterIsInstance<EditText>().first()
+                mileage.setText("2100")
+                RuntimeEnvironment.setQualifiers("w400dp-h800dp-port")
+                activity.onConfigurationChanged(activity.resources.configuration)
+                idle()
+                assertEquals(LinearLayout.HORIZONTAL, navOrientation())
+                assertTrue(form.isShowing)
+                assertEquals("2100", mileage.text.toString())
+                Store(context).use { assertEquals(3, it.readings(id).size) }
+                click(form.window!!.decorView, "Save")
+                assertTrue(hasText(root(), "Odometer history"))
+                RuntimeEnvironment.setQualifiers("w1024dp-h600dp-land")
+                activity.onConfigurationChanged(activity.resources.configuration)
+                idle()
+                assertTrue(hasText(root(), "Odometer history"))
+                click(root(), "Back")
+                assertEquals(LinearLayout.VERTICAL, navOrientation())
+                Store(context).use { assertEquals(2100L, it.readings(id).first().km) }
             } finally {
                 controller.pause().stop().destroy()
             }

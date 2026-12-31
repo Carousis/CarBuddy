@@ -2,21 +2,27 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.1.13 — Kotlin UI modernization: adaptive navigation and lifecycle (test)
+
+- Owner accepted .12 on phone. Scrollable landscape navigation rail for wide layouts; adjust Home columns to remaining width; preserve form inputs and picker callback on layout-only configuration changes. Restore page/history/maintenance selection on recreation; warn if an unsaved form was closed. Process-death drafts remain unsupported.
+- Home latest reading date uses a limited query; maintenance detail status colors consistent. No changes to thumbnail size, schema, signing, application ID or runtime dependencies.
+- Host SQL/SQLite and source checks; Android compilation, tests, lint, signed APK bytes and phone acceptance pending. No polling; Quick Tools and Phase 2.4 paused.
+
 ## 0.0.1.12 — Kotlin UI modernization: Maintenance and Settings (test)
 
 - Owner accepted .11 with thumbnail trade-off. Style maintenance status, schedule cards, detail and form preview, plus Settings sections using existing UiStyle. No business rule or dependency changes.
-- Source checks only; Android build/tests and phone acceptance pending. No CI polling; .13 and Phase 2.4 gated.
+- Owner subsequently accepted .12 on phone; CI details not inspected. No CI polling; Phase 2.4 gated.
 
 ## 0.0.1.11 — Kotlin UI modernization: Garage and odometer (test)
 
 - Owner accepted .10 on phone. Reuse UiStyle for garage cards, active vehicle indicator, archived cars, odometer history and form labels. Preserve existing validation, photo handling, dirty guards and persistence.
-- No schema, signing, package or dependency changes. Android build/tests and phone acceptance pending; no CI polling. Phase 2.4 and .12 remain gated.
+- No schema, signing, package or dependency changes. Owner subsequently accepted .11 on phone; CI details not inspected. Phase 2.4 gated.
 
 ## 0.0.1.10 — Kotlin UI modernization: Home (test)
 
 - Owner accepted .09 on phone and approved Modern Automotive Minimalist. Add native UiStyle helper, explicit light/dark resource themes, flat cards, vector icon navigation and responsive Home cards.
 - Show actual active-car mileage/date/photo and maintenance summary via existing repository, preserve existing actions and empty states. No Quick Tools, Phase 2.4, schema, signing, package ID or runtime dependency changes.
-- Added native Home regression tests; host schema/SQLite checks passed. Android compilation/tests/lint, signed APK bytes and phone acceptance pending; no CI polling. .11+ remains gated.
+- Added native Home regression tests; host schema/SQLite checks passed. Owner subsequently accepted .10 on phone; CI details not inspected.
 
 ## 0.0.1.09 — Kotlin functional parity (test)
 

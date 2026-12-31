@@ -15,8 +15,11 @@ Flutter .05 source in this branch is the reference for feature parity. Owner cho
 | K3 | Port maintenance dashboard/filter, starter/custom schedule creation, editing and initial basis .05 | Accepted by owner on phone |
 | K4 | Flutter-to-Kotlin data transfer | Cancelled by owner: Kotlin starts with its own database; no Flutter data import. Synthetic WAL checks remain useful but do not provide backup/restore. |
 | Parity .09 | Fix functional gaps; discuss modern native UI | Owner reported installed and safe on phone; CI details not independently checked. |
-| UI .10 | Native shared styles, icon navigation, Home | Implemented in source; Android CI and owner phone acceptance pending. |
-| Next | .11 Garage/forms/history; .12 Maintenance/Settings; .13 adaptive landscape/lifecycle/performance | Gated on preceding owner acceptance. No Quick Tools; Phase 2.4 not authorized. |
+| UI .10 | Native shared styles, icon navigation, Home | Accepted by owner on phone |
+| UI .11 | Garage/forms/history | Accepted by owner on phone |
+| UI .12 | Maintenance/Settings | Accepted by owner on phone |
+| UI .13 | Adaptive landscape/lifecycle/performance review | Implemented in source; CI and phone acceptance pending |
+| Next | Review .13 and remaining risks with owner | No Quick Tools; Phase 2.4 not authorized |
 
 ## K1 implementation
 
@@ -143,12 +146,16 @@ Owner accepted .09 on phone and authorized .10. Implement [approved UI direction
 - Expected artifact: `car_buddy_kotlin_test_0.0.1.10_universal_release.apk`. [Native CI](https://github.com/Carousis/CarBuddy/actions/workflows/kotlin-prototype.yml?query=branch%3Amigration%2Fkotlin-native).
 - Phone acceptance: update .09 without uninstall, verify data/photo/theme retained. Confirm empty and populated Home, actual km/date, reading form/dirty guard and history, switch cars and compare summary with Maintenance, schedule edits, archive behavior, all four nav destinations and Back. Toggle explicit Light/Dark/System, rotate phone and test long labels/large fonts. Compare .09 and .10 PSS/startup on same device when possible; head-unit testing can wait. Use synthetic data until backup/recovery exists. No .11 until owner acceptance. Draft recreation, UI-thread DB work and full adaptive navigation remain outstanding.
 
+## UI modernization — .11 and .12
 
-### .11 modernization update
+Owner accepted both checkpoints on phone. .11 reused UiStyle for Garage and odometer forms/history, .12 for Maintenance and Settings. Existing validation, dirty guards, preview/review/save, filters and persistence retained. Owner accepted low-resolution thumbnails for memory efficiency. CI results and APK bytes were not independently inspected.
 
-Owner accepted .10 on phone and authorized .11 only. Garage and archived vehicle cards, active indicator, odometer history cards and vehicle/reading form labels reuse UiStyle. Existing actions, validation and dirty guards retained. No database, signing, package or dependency changes. Android compilation, lint, tests, APK size and device acceptance pending; no CI polling. Await .11 phone acceptance before .12; Quick Tools and Phase 2.4 remain paused.
+## UI modernization — 0.0.1.13-kotlin
 
+Owner accepted .12 on phone and authorized .13. See [UI direction](NATIVE_UI_DIRECTION.md) for layout rules. Preserve all prior functionality, native Views, unchanged SQLite v4, ID, signing, permissions and zero additional runtime dependencies. No Quick Tools or Phase 2.4.
 
-### .12 modernization update
-
-Owner accepted .11 on phone and authorized .12. Maintenance dashboard/status cards, detail, form headings and preview, and Settings appearance/system cards use existing UiStyle. Existing filters, review/save, validation and dirty guards retained. Thumbnail quality unchanged pending .13 review. No schema, signing, application ID or dependency changes. Source checks only; Android build/tests/lint and device acceptance pending. No CI polling. .13, Quick Tools and Phase 2.4 not started.
+- Adaptive landscape rail, responsive Home width after rail, rotation/resize keeps dialogs and picker callback in memory. Restore page/history/filter/detail after Activity recreation; show a notice if an open form was lost. Actual process death, other configuration recreation and photo picker with OS eviction can still lose uncommitted drafts; orphan staged photo risk remains on abrupt termination. Saved data is not modified by recreation.
+- Home latest reading date uses a single limited SQL query with the same chronological ordering as history. Maintenance detail status uses the semantic status color. No changes to due calculations, photo encoding/thumbnail bounds or database schema. Large list performance and UI-thread DB latency still require measurement.
+- Local validation: schema generator, three host SQLite WAL/rollback tests, XML validation, diff check. Added Robolectric regression for wide/narrow navigation, unsaved reading on layout change, history after rotation, latest date with a backdated reading and saved mileage. Android SDK/Gradle unavailable locally: compilation, lint, Android tests, signed APK bytes and RAM/startup not verified. No CI polling.
+- Expected APK: `car_buddy_kotlin_test_0.0.1.13_universal_release.apk`. [Native CI](https://github.com/Carousis/CarBuddy/actions/workflows/kotlin-prototype.yml?query=branch%3Amigration%2Fkotlin-native).
+- Phone acceptance: install over .12, without uninstalling. Verify all existing test records and photos, rotate Home/Garage/Maintenance/Settings, test large text, rotate while editing a car/reading/schedule and while choosing a photo, verify draft retained on normal rotation and Save/Cancel still correct. Open history and schedule detail/filter before rotation; verify target retained. Try narrow landscape (bottom nav), wider landscape (rail), Light/Dark, background/return. Actual process-death drafts are not supported. Compare settled PSS and cold first-draw timings in Settings on same device/settings/data; report median/range and actual APK size. Head-unit testing deferred until owner is ready; no real data before recovery. Await owner approval before choosing next scope.

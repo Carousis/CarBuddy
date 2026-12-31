@@ -37,7 +37,12 @@ class MainActivity : Activity() {
     private lateinit var body: LinearLayout
     internal lateinit var ui: UiStyle
         private set
-    private var showingHistory = false
+    private var historyCarId: String? = null
+    private val railWidth = 120
+    private val wideNavigation: Boolean
+        get() = resources.configuration.run {
+            orientation == Configuration.ORIENTATION_LANDSCAPE && screenWidthDp >= 720 && fontScale <= 1.3f
+        }
     private var resumedOnce = false
     private val maintenanceScreen: MaintenanceScreen by lazy { MaintenanceScreen(this, ::render) { page = Page.GARAGE; render() } }
     private val photos by lazy { PhotoStore(applicationContext) }
@@ -53,13 +58,18 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         ui = UiStyle(this, dark)
         page = Page.entries.firstOrNull { it.name == savedInstanceState?.getString("page") } ?: Page.HOME
+        maintenanceScreen.restoreState(savedInstanceState)
         render()
+        restoreHistory(savedInstanceState?.getString("historyCarId"))
+        if (savedInstanceState?.getBoolean("formOpen") == true) {
+            Toast.makeText(this, "An unsaved form was closed. Saved records are unchanged.", Toast.LENGTH_LONG).show()
+        }
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
                 if (!goBack()) finish()
             }
         }
-        val root = body
+        val root = window.decorView
         val observer = root.viewTreeObserver
         observer.addOnDrawListener(object : ViewTreeObserver.OnDrawListener {
             override fun onDraw() {
@@ -74,14 +84,34 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (resumedOnce && (page == Page.MAINTENANCE ||
-                (page == Page.HOME && !showingHistory && activeForm == null))) render()
+        if (resumedOnce && activeForm == null && historyCarId == null &&
+            (page == Page.HOME || (page == Page.MAINTENANCE && !maintenanceScreen.hasDialog))) render()
         resumedOnce = true
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("page", page.name)
+        outState.putString("historyCarId", historyCarId)
+        outState.putBoolean("formOpen", activeForm?.isShowing == true || maintenanceScreen.hasDialog)
+        maintenanceScreen.saveState(outState)
         super.onSaveInstanceState(outState)
+    }
+
+    // Layout-only configuration changes keep the Activity, dialog inputs and
+    // pending document-picker callback alive. Other changes retain normal recreation.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val previousHistory = historyCarId
+        render()
+        restoreHistory(previousHistory)
+    }
+
+    private fun restoreHistory(id: String?) {
+        if (id == null) return
+        attempt {
+            val db = store ?: return@attempt
+            db.cars().firstOrNull { it.id == id }?.let { history(db, it) }
+        }
     }
 
     private fun dp(value: Int) = ui.dp(value)
@@ -95,14 +125,15 @@ class MainActivity : Activity() {
     internal fun scroll(content: View) = ScrollView(this).apply { addView(content) }
 
     private fun render() {
-        showingHistory = false
+        historyCarId = null
         body = column()
+        val rail = wideNavigation
         val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = if (rail) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             fitsSystemWindows = true
             setBackgroundColor(ui.background)
-            addView(scroll(body).apply { isFillViewport = true }, LinearLayout.LayoutParams(-1, 0, 1f))
             val nav = LinearLayout(this@MainActivity).apply {
+                orientation = if (rail) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
                 setBackgroundColor(ui.surface)
                 setPadding(dp(4), dp(4), dp(4), dp(4))
             }
@@ -111,9 +142,16 @@ class MainActivity : Activity() {
                     if (page == Page.MAINTENANCE) maintenanceScreen.back()
                     page = destination
                     render()
-                }, LinearLayout.LayoutParams(0, -2, 1f))
+                }, if (rail) LinearLayout.LayoutParams(-1, -2) else LinearLayout.LayoutParams(0, -2, 1f))
             }
-            addView(nav, LinearLayout.LayoutParams(-1, -2))
+            val content = scroll(body).apply { isFillViewport = true }
+            if (rail) {
+                addView(scroll(nav).apply { setBackgroundColor(ui.surface) }, LinearLayout.LayoutParams(dp(railWidth), -1))
+                addView(content, LinearLayout.LayoutParams(0, -1, 1f))
+            } else {
+                addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+                addView(nav, LinearLayout.LayoutParams(-1, -2))
+            }
         }
         setContentView(root)
         ui.label(body, "CarBuddy", 28f, medium = true).apply { setPadding(0, 0, 0, dp(16)) }
@@ -146,7 +184,8 @@ class MainActivity : Activity() {
 
         // Independent card columns leave room for real future shortcuts, without
         // creating placeholder tools or adding a framework. Narrow screens stack.
-        val wide = resources.configuration.screenWidthDp >= 720 && resources.configuration.fontScale <= 1.3f
+        val contentWidth = resources.configuration.screenWidthDp - (if (wideNavigation) railWidth else 0)
+        val wide = contentWidth >= 720 && resources.configuration.fontScale <= 1.3f
         val sections = LinearLayout(this).apply {
             orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         }
@@ -191,7 +230,7 @@ class MainActivity : Activity() {
         ui.label(vehicle, "Current odometer", 14f, ui.muted).apply { setPadding(0, dp(20), 0, 0) }
         ui.label(vehicle, active.km?.let { String.format(Locale.US, "%,d km", it) } ?: "Unknown",
             34f, medium = true)
-        db.readings(active.id).firstOrNull()?.let { ui.label(vehicle, "Recorded ${it.date}", 14f, ui.muted) }
+        db.latestReadingDate(active.id)?.let { ui.label(vehicle, "Recorded $it", 14f, ui.muted) }
         ui.action(vehicle, "Add odometer reading", primary = true) { attempt { readingForm(db, active, null) } }
         ui.action(vehicle, "Odometer history") { attempt { history(db, active) } }
 
@@ -320,7 +359,7 @@ class MainActivity : Activity() {
 
     private fun history(db: Store, previous: Car) {
         val car = db.cars().single { it.id == previous.id }
-        showingHistory = true
+        historyCarId = car.id
         val root = column()
         root.setBackgroundColor(ui.background)
         ui.label(root, "Odometer history", 26f, medium = true)
@@ -524,7 +563,7 @@ class MainActivity : Activity() {
     }
 
     private fun goBack(): Boolean {
-        if (showingHistory) { render(); return true }
+        if (historyCarId != null) { render(); return true }
         if (page == Page.MAINTENANCE && maintenanceScreen.back()) { render(); return true }
         if (page != Page.HOME) { page = Page.HOME; render(); return true }
         return false

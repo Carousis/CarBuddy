@@ -90,6 +90,11 @@ internal class Store(context: Context) : AutoCloseable {
         if (activeId() == id) setActive(cars().firstOrNull { !it.archived }?.id)
     }
 
+    fun latestReadingDate(carId: String): String? = db.rawQuery("""
+        SELECT reading_date FROM odometer_readings WHERE vehicle_id=?
+        ORDER BY reading_date DESC, sequence DESC, id DESC LIMIT 1
+    """.trimIndent(), arrayOf(carId)).use { if (it.moveToFirst()) it.getString(0) else null }
+
     fun readings(carId: String): List<Reading> = db.rawQuery("""
         SELECT id, reading_date, reading_km, sequence, source, notes FROM odometer_readings
         WHERE vehicle_id=? ORDER BY reading_date DESC, sequence DESC, id DESC

@@ -17,7 +17,7 @@ Owner approved the modern automotive minimalist direction on 2026-12-31, reporte
 | Maintenance | Status summary, filter, urgency-sorted tasks | Status strip above a task list; detail can occupy its own pane if needed |
 | Settings | Plain sections: appearance, diagnostics | Same sections with constrained reading width |
 
-Home summary and basic two-column layout are implemented in .10; other proposed layouts and the landscape navigation rail remain later checkpoints. Preserve all existing workflows and labels necessary for operation. Avoid distracting visuals; interact with forms when parked.
+Home summary and basic two-column layout were implemented in .10, with the landscape navigation rail added in .13. Garage and Maintenance remain scrolling single-column lists; no extra panes or placeholders. Preserve all existing workflows and labels necessary for operation. Avoid distracting visuals; interact with forms when parked.
 
 ## Keep the implementation small
 
@@ -35,10 +35,10 @@ Owner approved the general look and accepted .09 on phone; evaluate each styled 
 
 | APK | Scope | Status |
 |---|---|---|
-| .10 | Shared UiStyle, dark/light themes, icons, bottom navigation, Home | Implemented in source; Android CI and owner device acceptance pending |
-| .11 | Garage, vehicle and odometer forms/history | Await .10 acceptance |
-| .12 | Maintenance dashboard/detail/form and Settings | Not started |
-| .13 | Adaptive landscape navigation, lifecycle and performance review | Not started |
+| .10 | Shared UiStyle, dark/light themes, icons, bottom navigation, Home | Accepted by owner on phone |
+| .11 | Garage, vehicle and odometer forms/history | Accepted by owner on phone |
+| .12 | Maintenance dashboard/detail/form and Settings | Accepted by owner on phone |
+| .13 | Adaptive landscape navigation, lifecycle and performance review | Implemented in source; CI and phone acceptance pending |
 
 ### .10 implementation decisions
 
@@ -48,12 +48,10 @@ Owner approved the general look and accepted .09 on phone; evaluate each styled 
 - The existing Home screen is organized into separate cards/columns; future optional Quick Tools can be inserted when their features exist. No sensor discovery, permission, polling, GPS, OBD or tool-manager code in .10. Inclinometer remains Phase 5 (subject to supported sensors/calibration) and live engine remains Phase 7 OBD2 (supported ECU PIDs). GPS trip feature remains outside current product scope; other ideas are not commitments.
 - Keep .09 as performance reference. Actual RAM, startup and signed APK delta remain unmeasured. The aspirational APK size is below 1 MB; existing enforced 25 MB CI limit remains unchanged. New Home maintenance snapshot is synchronous and adds repository work; benchmark on low-RAM head unit before claiming it is as fast as .09. No lifecycle/draft changes in this checkpoint.
 
+### .11–.13 implementation decisions
 
-### .11 modernization update
-
-Owner accepted .10 on phone and authorized .11 only. Garage and archived vehicle cards, active indicator, odometer history cards and vehicle/reading form labels reuse UiStyle. Existing actions, validation and dirty guards retained. No database, signing, package or dependency changes. Android compilation, lint, tests, APK size and device acceptance pending; no CI polling. Await .11 phone acceptance before .12; Quick Tools and Phase 2.4 remain paused.
-
-
-### .12 modernization update
-
-Owner accepted .11 on phone and authorized .12. Maintenance dashboard/status cards, detail, form headings and preview, and Settings appearance/system cards use existing UiStyle. Existing filters, review/save, validation and dirty guards retained. Thumbnail quality unchanged pending .13 review. No schema, signing, application ID or dependency changes. Source checks only; Android build/tests/lint and device acceptance pending. No CI polling. .13, Quick Tools and Phase 2.4 not started.
+- .11 and .12 reuse UiStyle for Garage, archived cars, vehicle/reading forms, history, Maintenance dashboard/detail/form preview and Settings. Owner accepted both on phone, including the existing low-memory thumbnail quality trade-off.
+- .13 uses a 120 dp scrollable left navigation rail for landscape widths of at least 720 dp and font scale up to 1.3. Home uses two columns only when the remaining content width is at least 720 dp (840 dp total with rail); otherwise stack. Below the rail threshold or at larger font scale, retain bottom navigation. No new runtime dependency.
+- Layout configuration changes (orientation, window size/layout, keyboard visibility) keep the same Activity and open dialogs, including form values, review and pending photo callback. Saved instance state restores page, history vehicle and maintenance filter/detail. Full Activity/process destruction (e.g. system theme change, process eviction) still loses drafts and pending photo picker; show a notice on recreation when a form was open. No silently saved drafts. Test rotation, picker return and backgrounding on phone before acceptance.
+- Home retrieves only the latest reading date, not the entire history. Keep current synchronous repository and photo bounds (1200 px saved, 216 px thumbnail); no unmeasured cache, worker or higher-resolution asset. Actual signed APK size, PSS and startup delta need CI/device measurement.
+- No Phase 2.4 or Quick Tools until separately approved. See [migration verification](KOTLIN_MIGRATION.md).

@@ -1,6 +1,7 @@
 package com.carousis.carbuddy.prototype
 
 import android.app.AlertDialog
+import android.os.Bundle
 import android.view.View
 import android.text.Editable
 import android.text.TextWatcher
@@ -23,6 +24,22 @@ internal class MaintenanceScreen(
     private var detailId: String? = null
     private var formDialog: AlertDialog? = null
     private var reviewDialog: AlertDialog? = null
+
+    val hasDialog: Boolean
+        get() = formDialog?.isShowing == true || reviewDialog?.isShowing == true
+
+    fun saveState(state: Bundle) {
+        state.putString("maintenanceCarId", carId)
+        state.putString("maintenanceDetailId", detailId)
+        state.putString("maintenanceFilter", filter.name)
+    }
+
+    fun restoreState(state: Bundle?) {
+        carId = state?.getString("maintenanceCarId")
+        detailId = state?.getString("maintenanceDetailId")
+        filter = DashboardFilter.entries.firstOrNull { it.name == state?.getString("maintenanceFilter") }
+            ?: DashboardFilter.ALL
+    }
 
     fun back(): Boolean {
         if (detailId == null) return false
@@ -99,7 +116,12 @@ internal class MaintenanceScreen(
         val entry = detail.entry
         val card = ui.card(parent)
         ui.label(card, entry.name, 24f, medium = true)
-        ui.label(card, entry.status.label, 18f, ui.accentText)
+        ui.label(card, entry.status.label, 18f, when (entry.status) {
+            DashboardStatus.OVERDUE -> ui.overdue
+            DashboardStatus.DUE, DashboardStatus.DUE_SOON -> ui.due
+            DashboardStatus.UP_TO_DATE -> ui.accentText
+            else -> ui.muted
+        })
         ui.label(card, intervalLabel(plan))
         ui.label(card, dueLabel(entry.due))
         text(parent, "Original due: ${entry.due.originalDate ?: "—"} · ${mileage(entry.due.originalKm)}")

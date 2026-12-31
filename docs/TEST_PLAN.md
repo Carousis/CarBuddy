@@ -118,3 +118,17 @@ Phase 2.3.3: verify detail uses current engine status and actual basis, edit pre
 
 
 0.0.1.05: automatic baseline preview and persistence, manual date/mileage overrides, blank add mileage fallback, edit initial basis, actual completion precedence, no synthetic completion or odometer rows, .04→.05 signed upgrade and retained records. Existing gates unchanged.
+
+## Native UI .13 acceptance (before Phase 2.4)
+
+| ID | Scenario | Expected |
+|---|---|---|
+| UI-013-01 | Wide landscape (>=720 dp), narrow portrait/landscape, large text | Scrollable rail only at supported width/font scale; bottom nav otherwise; Home columns fit remaining width |
+| UI-013-02 | Rotate while vehicle, reading or maintenance form/review is open | In-memory form values preserved; Save/Cancel/dirty guard remain correct |
+| UI-013-03 | Rotate while choosing vehicle photo; return from picker or cancel | Callback and form survive ordinary layout changes; original gallery image untouched |
+| UI-013-04 | Rotate history and filtered schedule/detail; recreate without open form | Same saved selection; no cross-car writes |
+| UI-013-05 | Force Activity/process destruction with unsaved form | No unintended writes; draft can be lost, notice on state restoration. Full draft recovery is deferred. |
+| UI-013-06 | Repeat cold launch and settled PSS with identical data/device/settings | Record actual median/range and units; no assumed improvement; compare .12/.13 |
+| UI-013-07 | Same-ID signed update .12 to .13, no uninstall | Data, photos and theme retained; existing CI checks pass |
+
+Phone first; head-unit testing deferred. CI not polled. .13 owner acceptance required.

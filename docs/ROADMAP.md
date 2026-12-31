@@ -1,6 +1,6 @@
 # Development roadmap
 
-**Kotlin migration decision:** owner selected Android-native Kotlin. Before Phase 2.4, review the existing .05 feature baseline against native Kotlin and resolve agreed parity gaps. Owner accepted .09 on phone, approved the [native UI direction](NATIVE_UI_DIRECTION.md) and authorized .10 (shared styles, navigation, Home). Await .10 acceptance before .11 Garage/form/history, .12 Maintenance/Settings, .13 adaptive landscape/lifecycle/performance; Quick Tools are future ideas only; Phase 2.4 remains paused. Owner chose a fresh Kotlin database and does not want Flutter data transferred. Safe Kotlin updates and eventual backup/restore remain separate requirements. The future product phase order below remains intact. See [native migration plan](KOTLIN_MIGRATION.md).
+**Kotlin migration decision:** owner selected Android-native Kotlin. Before Phase 2.4, review the existing .05 feature baseline against native Kotlin and resolve agreed parity gaps. Owner approved the [native UI direction](NATIVE_UI_DIRECTION.md) and accepted .09–.12 on phone. .13 adaptive landscape/lifecycle/performance is implemented in source; CI and owner acceptance pending. After .13 acceptance review remaining risks and agree the next scope; Quick Tools are future ideas only; Phase 2.4 remains paused. Owner chose a fresh Kotlin database and does not want Flutter data transferred. Safe Kotlin updates and eventual backup/restore remain separate requirements. The future product phase order below remains intact. See [native migration plan](KOTLIN_MIGRATION.md).
 
 Status: Phase 0 and Phase 1 accepted by owner on 2026-12-30; Phase 2.1 database and signing CI passed. Phase 2.2 accepted by owner; Phase 2.3.1 accepted by owner (.02); Phase 2.3.2 accepted by owner (.03 installed, no crash); Phase 2.3.3 installed successfully by owner (.04, no crash); baseline micro update .05 authorized and implemented, verification pending. Owner authorizes each phase individually. Each phase ends with a tested APK, actual test report, changelog and review. No dates/effort commitments yet. Deliver incrementally and never expose unfinished controls.
 
@@ -61,13 +61,3 @@ Gate: real adapter connects and verified ECU data read; unsupported/stale PIDs i
 
 ## Exit-gate process
 Run relevant tests in TEST_PLAN.md, format/analyze, CI build and owner manual tests. Document pass/fail/not-run with evidence and artifact, known limitations, migration notes and next phase proposal. Review APK size and asset changes per [APK optimization](APK_OPTIMIZATION.md). Update changelog; tag accepted milestone. Never mark tests passed based solely on code inspection; obtain approval before advancing.
-
-
-### .11 modernization update
-
-Owner accepted .10 on phone and authorized .11 only. Garage and archived vehicle cards, active indicator, odometer history cards and vehicle/reading form labels reuse UiStyle. Existing actions, validation and dirty guards retained. No database, signing, package or dependency changes. Android compilation, lint, tests, APK size and device acceptance pending; no CI polling. Await .11 phone acceptance before .12; Quick Tools and Phase 2.4 remain paused.
-
-
-### .12 modernization update
-
-Owner accepted .11 on phone and authorized .12. Maintenance dashboard/status cards, detail, form headings and preview, and Settings appearance/system cards use existing UiStyle. Existing filters, review/save, validation and dirty guards retained. Thumbnail quality unchanged pending .13 review. No schema, signing, application ID or dependency changes. Source checks only; Android build/tests/lint and device acceptance pending. No CI polling. .13, Quick Tools and Phase 2.4 not started.
