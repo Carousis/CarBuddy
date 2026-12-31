@@ -10,7 +10,7 @@ android {
         minSdk = 24
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.0.1.11-kotlin"
+        versionName = "0.0.1.12-kotlin"
     }
     testOptions {
         unitTests {

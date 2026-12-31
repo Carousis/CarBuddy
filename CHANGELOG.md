@@ -2,6 +2,11 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.1.12 — Kotlin UI modernization: Maintenance and Settings (test)
+
+- Owner accepted .11 with thumbnail trade-off. Style maintenance status, schedule cards, detail and form preview, plus Settings sections using existing UiStyle. No business rule or dependency changes.
+- Source checks only; Android build/tests and phone acceptance pending. No CI polling; .13 and Phase 2.4 gated.
+
 ## 0.0.1.11 — Kotlin UI modernization: Garage and odometer (test)
 
 - Owner accepted .10 on phone. Reuse UiStyle for garage cards, active vehicle indicator, archived cars, odometer history and form labels. Preserve existing validation, photo handling, dirty guards and persistence.

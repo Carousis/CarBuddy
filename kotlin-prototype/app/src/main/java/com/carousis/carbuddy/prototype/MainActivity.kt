@@ -35,7 +35,8 @@ class MainActivity : Activity() {
     private var page = Page.HOME
     private var store: Store? = null
     private lateinit var body: LinearLayout
-    private lateinit var ui: UiStyle
+    internal lateinit var ui: UiStyle
+        private set
     private var showingHistory = false
     private var resumedOnce = false
     private val maintenanceScreen: MaintenanceScreen by lazy { MaintenanceScreen(this, ::render) { page = Page.GARAGE; render() } }
@@ -299,10 +300,11 @@ class MainActivity : Activity() {
     }
 
     private fun settings(db: Store) {
-        text(body, "Appearance", 18f)
+        val appearance = ui.card(body)
+        ui.label(appearance, "Appearance", 20f, medium = true)
         val choices = listOf("system", "light", "dark")
         val selected = choices.indexOf(db.theme()).coerceAtLeast(0)
-        button(body, "Theme: ${choices[selected].replaceFirstChar { it.titlecase(Locale.US) }}") {
+        ui.action(appearance, "Theme: ${choices[selected].replaceFirstChar { it.titlecase(Locale.US) }}") {
             AlertDialog.Builder(this).setTitle("Theme").setSingleChoiceItems(
                 arrayOf("System", "Light", "Dark"), selected
             ) { dialog, choice ->
@@ -310,8 +312,10 @@ class MainActivity : Activity() {
                 attempt { db.setTheme(choices[choice]); recreate() }
             }.setNegativeButton("Cancel", null).show()
         }
-        text(body, "Offline by design · Kotlin migration K3", 14f)
-        button(body, "Device diagnostics") { DeviceDiagnostics.show(this, "Android first draw callback") }
+        val system = ui.card(body)
+        ui.label(system, "System", 20f, medium = true)
+        ui.label(system, "Offline by design", 14f, ui.muted)
+        ui.action(system, "Device diagnostics") { attempt { DeviceDiagnostics.show(this, "Android first draw callback") } }
     }
 
     private fun history(db: Store, previous: Car) {

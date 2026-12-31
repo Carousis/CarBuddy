@@ -49,19 +49,22 @@ internal class MaintenanceScreen(
             return@with
         }
         val repo = store.maintenance
-        text(parent, car.details.label, 22f)
-        text(parent, "Current odometer: ${mileage(car.km)}")
+        val vehicle = ui.card(parent)
+        ui.label(vehicle, car.details.label, 22f, medium = true)
+        ui.label(vehicle, "Current odometer: ${mileage(car.km)}", 16f, ui.muted)
         val selected = detailId
         if (selected != null) {
             button(parent, "Back to schedules") { back(); refresh() }
             showDetail(parent, repo, car, repo.scheduleDetail(car.id, selected))
         } else {
             val dashboard = repo.dashboard(car.id)
-            text(parent, "Overdue: ${dashboard.count(DashboardStatus.OVERDUE)}")
-            text(parent, "Due or due soon: ${dashboard.count(DashboardStatus.DUE) + dashboard.count(DashboardStatus.DUE_SOON)}")
-            text(parent, "Up to date: ${dashboard.count(DashboardStatus.UP_TO_DATE)}")
-            button(parent, "Add schedule") { chooseTemplate(repo, car) }
-            button(parent, "Filter: ${filter.label}") {
+            val summary = ui.card(parent)
+            ui.label(summary, "Maintenance status", 20f, medium = true)
+            ui.label(summary, "Overdue: ${dashboard.count(DashboardStatus.OVERDUE)}", 18f, ui.overdue)
+            ui.label(summary, "Due or due soon: ${dashboard.count(DashboardStatus.DUE) + dashboard.count(DashboardStatus.DUE_SOON)}", 18f, ui.due)
+            ui.label(summary, "Up to date: ${dashboard.count(DashboardStatus.UP_TO_DATE)}", 18f, ui.accentText)
+            ui.action(summary, "Add schedule", primary = true) { attempt { chooseTemplate(repo, car) } }
+            ui.action(summary, "Filter: ${filter.label}") {
                 AlertDialog.Builder(this).setTitle("Filter schedules").setSingleChoiceItems(
                     DashboardFilter.entries.map { it.label }.toTypedArray(), filter.ordinal
                 ) { dialog, index ->
@@ -74,11 +77,19 @@ internal class MaintenanceScreen(
             if (dashboard.entries.isEmpty()) text(parent, "No schedules yet. Add one to start tracking maintenance.")
             else if (entries.isEmpty()) text(parent, "No schedules match this filter.")
             for (entry in entries) {
-                button(parent, "${entry.name} · ${entry.status.label}") {
+                val card = ui.card(parent)
+                val statusColor = when (entry.status) {
+                    DashboardStatus.OVERDUE -> ui.overdue
+                    DashboardStatus.DUE, DashboardStatus.DUE_SOON -> ui.due
+                    DashboardStatus.UP_TO_DATE -> ui.accentText
+                    else -> ui.muted
+                }
+                ui.label(card, entry.status.label, 14f, statusColor, medium = true)
+                ui.action(card, "${entry.name} · ${entry.status.label}") {
                     detailId = entry.id
                     refresh()
                 }
-                text(parent, dueLabel(entry.due), 14f)
+                ui.label(card, dueLabel(entry.due), 14f, ui.muted)
             }
         }
     }
@@ -86,10 +97,11 @@ internal class MaintenanceScreen(
     private fun showDetail(parent: LinearLayout, repo: MaintenanceRepository, car: Car, detail: ScheduleDetail) = with(activity) {
         val plan = detail.plan
         val entry = detail.entry
-        text(parent, entry.name, 22f)
-        text(parent, entry.status.label, 18f)
-        text(parent, intervalLabel(plan))
-        text(parent, dueLabel(entry.due))
+        val card = ui.card(parent)
+        ui.label(card, entry.name, 24f, medium = true)
+        ui.label(card, entry.status.label, 18f, ui.accentText)
+        ui.label(card, intervalLabel(plan))
+        ui.label(card, dueLabel(entry.due))
         text(parent, "Original due: ${entry.due.originalDate ?: "—"} · ${mileage(entry.due.originalKm)}")
         text(parent, if (detail.completedDate == null) "Initial basis" else "Latest recorded completion", 18f)
         text(parent, "${detail.baselineDate ?: "Date unknown"} · ${mileage(detail.baselineKm)}")
@@ -97,7 +109,7 @@ internal class MaintenanceScreen(
             text(parent, "Stored initial basis: ${plan.initialDate ?: "Date unknown"} · ${mileage(plan.initialKm)}", 14f)
         }
         text(parent, "Warning: ${plan.warningKm} km · ${plan.warningDays} days")
-        button(parent, "Edit schedule") { scheduleForm(repo, car, detail = detail) }
+        ui.action(parent, "Edit schedule", primary = true) { attempt { scheduleForm(repo, car, detail = detail) } }
         val action = if (plan.enabled) "Disable" else "Enable"
         button(parent, "$action schedule") {
             confirm("$action schedule?", "History and template identity will be kept. Any current one-time adjustment or snooze will be cleared.") {
@@ -109,7 +121,7 @@ internal class MaintenanceScreen(
 
     private fun chooseTemplate(repo: MaintenanceRepository, car: Car) = with(activity) {
         val content = column()
-        text(content, car.details.label, 18f)
+        ui.label(content, car.details.label, 22f, medium = true)
         text(content, "Starter intervals are examples. Adjust them for your vehicle.")
         val picker = AlertDialog.Builder(this).setTitle("Add schedule")
             .setView(scroll(content)).setNegativeButton("Cancel", null).create()
@@ -139,7 +151,7 @@ internal class MaintenanceScreen(
         val currentKm = car.km
         val editing = detail != null
         val content = column()
-        text(content, car.details.label, 18f)
+        ui.label(content, car.details.label, 22f, medium = true)
         val name = field(content, "Task name", old.name)
         text(content, "Interval mode")
         val mode = Spinner(this).apply {
@@ -166,7 +178,7 @@ internal class MaintenanceScreen(
             setSelection(units.indexOf(old.intervalUnit ?: "month").coerceAtLeast(0))
         }
         timeGroup.addView(unit, -1, -2)
-        text(content, "Initial tracking basis", 18f)
+        ui.label(content, "Initial tracking basis", 20f, medium = true)
         val automatic = CheckBox(this).apply {
             text = "Use current date & mileage"
             isChecked = !editing
@@ -180,13 +192,13 @@ internal class MaintenanceScreen(
         val initialKm = field(manual, "Initial mileage (km)", (if (editing) old.initialKm else currentKm)?.toString(), true)
         manual.visibility = if (editing) View.VISIBLE else View.GONE
         if (detail?.completedDate != null) text(content, "Recorded completion takes priority over the initial basis.", 14f)
-        text(content, "Warning thresholds", 18f)
+        ui.label(content, "Warning thresholds", 20f, medium = true)
         val kmWarningGroup = group()
         val warningKm = field(kmWarningGroup, "Warn before (km)", old.warningKm.toString(), true)
         val timeWarningGroup = group()
         val warningDays = field(timeWarningGroup, "Warn before (days)", old.warningDays.toString(), true)
-        val preview = TextView(this).apply { textSize = 16f }
-        content.addView(preview)
+        val previewCard = ui.card(content)
+        val preview = ui.label(previewCard, "", 16f)
 
         fun readPlan(): MaintenancePlan {
             val byKm = mode.selectedItemPosition != 1

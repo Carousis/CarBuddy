@@ -53,3 +53,8 @@ The existing [license](LICENSE) is retained. No license changes are made by this
 ### .11 modernization update
 
 Owner accepted .10 on phone and authorized .11 only. Garage and archived vehicle cards, active indicator, odometer history cards and vehicle/reading form labels reuse UiStyle. Existing actions, validation and dirty guards retained. No database, signing, package or dependency changes. Android compilation, lint, tests, APK size and device acceptance pending; no CI polling. Await .11 phone acceptance before .12; Quick Tools and Phase 2.4 remain paused.
+
+
+### .12 modernization update
+
+Owner accepted .11 on phone and authorized .12. Maintenance dashboard/status cards, detail, form headings and preview, and Settings appearance/system cards use existing UiStyle. Existing filters, review/save, validation and dirty guards retained. Thumbnail quality unchanged pending .13 review. No schema, signing, application ID or dependency changes. Source checks only; Android build/tests/lint and device acceptance pending. No CI polling. .13, Quick Tools and Phase 2.4 not started.
