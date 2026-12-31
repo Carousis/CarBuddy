@@ -430,6 +430,12 @@ class MaintenanceScreenTest {
                 assertTrue(hasText(root, "Record Service"))
                 click(root, "Oil · Up to date")
                 click(root, "Open Service Record")
+                assertTrue(hasText(root, "Combined service"))
+                assertTrue(hasText(root, "Total unknown · No priced items"))
+                assertTrue(hasText(root, "Oil"))
+                assertTrue(hasText(root, "Filter"))
+                assertTrue(views(root).none { it is EditText })
+                click(root, "Edit Service")
                 val edit = latestDialog().window!!.decorView
                 val editOptions = views(edit).filterIsInstance<CheckBox>().toList()
                 assertEquals(2, editOptions.count { it.isChecked })
@@ -440,6 +446,23 @@ class MaintenanceScreenTest {
                     val oil = it.maintenance.schedules(carId).single { schedule -> schedule.plan.name == "Oil" }
                     assertEquals(setOf(oil.id), record.scheduleIds)
                     assertNull(record.items.single().unitPrice)
+                }
+                click(root, "Back")
+                click(root, "Service History")
+                assertTrue(hasText(root, "1 item · 1 maintenance task"))
+                click(root, "View Service Record")
+                assertTrue(hasText(root, "Subtotal: Unknown"))
+                click(root, "Delete Service")
+                latestDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+                idle()
+                Store(context).use { assertEquals(1, it.services.records(carId).size) }
+                click(root, "Delete Service")
+                latestDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                idle()
+                assertTrue(hasText(root, "No service records yet."))
+                Store(context).use {
+                    assertTrue(it.services.records(carId).isEmpty())
+                    assertEquals(185000L, it.cars().single().km!!)
                 }
             } finally {
                 controller.pause().stop().destroy()

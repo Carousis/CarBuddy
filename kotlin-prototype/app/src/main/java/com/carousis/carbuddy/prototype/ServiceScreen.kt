@@ -1,6 +1,6 @@
 package com.carousis.carbuddy.prototype
 
-import android.app.AlertDialog
+import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -16,44 +16,145 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
     private data class ItemFields(
         val name: EditText, val category: Spinner, val quantity: EditText, val price: EditText
     ) {
-        fun read() = ServiceItem(name.raw().orEmpty(), ItemCategory.entries[category.selectedItemPosition],
+        fun read() = ServiceItem(name.raw().orEmpty(), editableCategories[category.selectedItemPosition],
             parseQuantity(quantity.raw().orEmpty()), price.raw()?.let {
                 it.toLongOrNull() ?: error("Enter a valid whole IDR price.")
             })
     }
 
+    private var historyCarId: String? = null
+    private var detailId: String? = null
+    private var fromHistory = true
+    private var offset = 0
+    val isOpen get() = historyCarId != null
+
+    fun saveState(state: Bundle) {
+        state.putString("serviceCarId", historyCarId)
+        state.putString("serviceDetailId", detailId)
+        state.putBoolean("serviceFromHistory", fromHistory)
+        state.putInt("serviceOffset", offset)
+    }
+
+    fun restoreState(state: Bundle?) {
+        historyCarId = state?.getString("serviceCarId")
+        detailId = state?.getString("serviceDetailId")
+        fromHistory = state?.getBoolean("serviceFromHistory", true) ?: true
+        offset = state?.getInt("serviceOffset", 0)?.coerceAtLeast(0) ?: 0
+    }
+
+    fun clear() {
+        historyCarId = null
+        detailId = null
+        offset = 0
+        fromHistory = true
+    }
+
+    fun back(): Boolean {
+        if (!isOpen) return false
+        if (detailId != null && fromHistory) detailId = null else clear()
+        return true
+    }
+
+    fun showHistory(car: Car) {
+        clear()
+        historyCarId = car.id
+        refresh()
+    }
+
+    // Maintenance completion history opens the same read-only detail first.
+    fun open(car: Car, id: String) {
+        clear()
+        historyCarId = car.id
+        detailId = id
+        fromHistory = false
+        refresh()
+    }
+
     fun actions(parent: LinearLayout, repo: ServiceRepository, car: Car) = with(activity) {
         ui.action(parent, "Record Service", primary = true) { attempt { form(repo, car, null) } }
-        ui.action(parent, "Service records") { attempt { picker(repo, car) } }
+        ui.action(parent, "Service History") { showHistory(car) }
     }
 
-    private fun picker(repo: ServiceRepository, car: Car) = with(activity) {
-        val records = repo.records(car.id)
-        if (records.isEmpty()) {
-            AlertDialog.Builder(this).setTitle("Service records").setMessage("No service records yet.")
-                .setPositiveButton("OK", null).show()
+    fun render(parent: LinearLayout, store: Store): Boolean = with(activity) {
+        val id = historyCarId ?: return@with false
+        val car = store.cars().singleOrNull { it.id == id }
+        val selectedId = detailId
+        ui.label(parent, if (selectedId == null) "Service History" else "Service Record", 26f, medium = true)
+        ui.action(parent, "Back") { back(); refresh() }
+        if (car == null) {
+            ui.label(parent, "Vehicle unavailable.", color = ui.muted)
+            return@with true
+        }
+        ui.label(parent, car.details.label + if (car.archived) " · Archived" else "", 16f, ui.muted)
+        if (selectedId == null) history(parent, store.services, car)
+        else detail(parent, store.services, car, selectedId)
+        true
+    }
+
+    private fun history(parent: LinearLayout, repo: ServiceRepository, car: Car): Unit = with(activity) {
+        if (!car.archived) ui.action(parent, "Record Service", primary = true) { attempt { form(repo, car, null) } }
+        // Fetch only one screenful (+1 to know whether older records exist).
+        var records = repo.history(car.id, offset, PAGE_SIZE + 1)
+        if (records.isEmpty() && offset > 0) {
+            offset = 0
+            records = repo.history(car.id, offset, PAGE_SIZE + 1)
+        }
+        if (records.isEmpty()) ui.label(parent, "No service records yet.", color = ui.muted)
+        for (record in records.take(PAGE_SIZE)) {
+            val card = ui.card(parent)
+            ui.label(card, "${record.date} · ${mileage(record.km)}", 18f, medium = true)
+            record.workshop?.let { ui.label(card, it, 16f) }
+            ui.label(card, safeTotal(record.items), 18f, medium = true)
+            ui.label(card, "${countLabel(record.items.size, "item")} · ${countLabel(record.scheduleIds.size, "maintenance task")}", 14f, ui.muted)
+            if (!record.editable) ui.label(card, "Protected record", 14f, ui.muted)
+            ui.action(card, "View Service Record") { detailId = record.id; fromHistory = true; refresh() }
+        }
+        if (offset > 0) ui.action(parent, "Newer records") { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }
+        if (records.size > PAGE_SIZE) ui.action(parent, "Older records") { offset += PAGE_SIZE; refresh() }
+    }
+
+    private fun detail(parent: LinearLayout, repo: ServiceRepository, car: Car, id: String): Unit = with(activity) {
+        val record = repo.record(car.id, id)
+        if (record == null) {
+            ui.label(parent, "Service record unavailable.", color = ui.muted)
             return@with
         }
-        val labels = records.map {
-            val summary = if (it.editable) totalLabel(serviceTotal(it.items)) else "Protected record"
-            listOfNotNull(it.date, it.km?.let { km -> "$km km" } ?: "Mileage unknown", it.workshop,
-                summary, if (it.scheduleIds.isNotEmpty()) "${it.scheduleIds.size} maintenance" else null)
-                .joinToString(" · ")
-        }
-        AlertDialog.Builder(this).setTitle("Service records").setItems(labels.toTypedArray()) { _, index ->
-            val record = records[index]
-            attempt {
-                if (record.editable) form(repo, car, record)
-                else AlertDialog.Builder(this).setMessage("This record has additional or inconsistent links and cannot be changed safely.")
-                    .setPositiveButton("OK", null).show()
-            }
-        }.setNegativeButton("Close", null).show()
-    }
+        val header = ui.card(parent)
+        ui.label(header, record.date, 22f, medium = true)
+        ui.label(header, mileage(record.km), 18f)
+        record.workshop?.let { ui.label(header, "Workshop: $it") }
+        record.notes?.let { ui.label(header, it) }
+        ui.label(header, safeTotal(record.items), 22f, medium = true)
 
-    fun open(repo: ServiceRepository, car: Car, id: String) = with(activity) {
-        val record = repo.records(car.id).singleOrNull { it.id == id && it.editable }
-            ?: error("This service record cannot be changed safely.")
-        form(repo, car, record)
+        ui.label(parent, "Service Items", 20f, medium = true)
+        if (record.items.isEmpty()) ui.label(parent, "No items recorded.", color = ui.muted)
+        for (item in record.items) {
+            val card = ui.card(parent)
+            ui.label(card, item.name, 18f, medium = true)
+            ui.label(card, item.category.label, 14f, ui.muted)
+            val quantity = BigDecimal.valueOf(item.quantityMilli, 3).stripTrailingZeros().toPlainString()
+            ui.label(card, "Quantity: $quantity · Unit price: ${item.unitPrice?.let { money(it) } ?: "Unknown"}", 15f)
+            val subtotal = runCatching { item.subtotal()?.let { money(it) } ?: "Unknown" }.getOrDefault("Unavailable")
+            ui.label(card, "Subtotal: $subtotal", 16f, medium = true)
+        }
+        val tasks = ui.card(parent)
+        ui.label(tasks, "Completed maintenance", 20f, medium = true)
+        val names = repo.scheduleNames(car.id)
+        val completed = record.scheduleIds.map { names[it] ?: "Unavailable maintenance link" }.sorted()
+        if (completed.isEmpty()) ui.label(tasks, "No maintenance linked.", color = ui.muted)
+        else completed.forEach { ui.label(tasks, it) }
+
+        if (record.editable && !car.archived) {
+            ui.action(parent, "Edit Service", primary = true) { attempt { form(repo, car, record) } }
+            ui.action(parent, "Delete Service") {
+                confirm("Delete service?", "Remove this service, its items and linked completions? Maintenance schedules will be recalculated. Manual and shared odometer readings are kept.") {
+                    repo.delete(car.id, record.id)
+                    back()
+                    refresh()
+                }
+            }
+        } else ui.label(parent, if (car.archived) "Archived vehicle · Read only" else
+            "Protected record · Additional or inconsistent historical data cannot be changed safely.", 14f, ui.muted)
     }
 
     private fun form(repo: ServiceRepository, car: Car, record: ServiceRecord?) = with(activity) {
@@ -61,6 +162,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
         ui.label(content, car.details.label, 18f, medium = true)
         val date = dateField(content, "Service date", record?.date ?: today())
         val km = field(content, "Actual odometer (km) *", record?.km?.toString(), true)
+        ui.label(content, "Last recorded: ${mileage(car.km)}", 14f, ui.muted)
         val workshop = field(content, "Workshop (optional)", record?.workshop)
         val notes = field(content, "Notes (optional)", record?.notes)
         ui.label(content, "Service Items", 20f, medium = true)
@@ -71,7 +173,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
         val total = ui.label(content, "", 18f, medium = true)
 
         fun showTotal() {
-            total.text = try { totalLabel(serviceTotal(fields.map { it.read() })) }
+            total.text = try { totalLabel(fields.map { it.read() }) }
             catch (_: Exception) { "Complete valid item details to calculate total." }
         }
         val watcher = object : TextWatcher {
@@ -85,10 +187,10 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
             ui.label(card, "Category", 14f, medium = true)
             val category = Spinner(this).apply {
                 adapter = ArrayAdapter(this@ServiceScreen.activity, android.R.layout.simple_spinner_item,
-                    ItemCategory.entries.map { it.label }).apply {
+                    editableCategories.map { it.label }).apply {
                     setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
                 }
-                setSelection(item?.category?.ordinal ?: 0)
+                setSelection(item?.let { editableCategories.indexOf(it.category) } ?: 0)
                 minimumHeight = ui.dp(48)
             }
             card.addView(category)
@@ -104,7 +206,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
             ui.action(card, "Remove item") { fields.remove(row); rows.removeView(card); showTotal() }
             showTotal()
         }
-        button(content, "Add item") { addItem(null) }
+        ui.action(content, "Add item") { addItem(null) }
         record?.items?.forEach { addItem(it) }
         showTotal()
 
@@ -163,6 +265,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
                 rawKm.toLongOrNull() ?: error("Enter a valid odometer reading."),
                 workshop.raw(), notes.raw(), fields.map { it.read() }, record?.id,
                 checks.filterValues { it.isChecked }.keys.map { it.schedule.id }.toSet())
+            if (record == null && isOpen) offset = 0
             refresh()
         }
         Unit
@@ -170,9 +273,20 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
 
     companion object {
         private fun EditText.raw() = text.toString().trim().ifEmpty { null }
-        private fun totalLabel(total: ServiceTotal): String {
-            val amount = String.format(Locale.US, "Rp%,d", total.known)
-            return if (total.incomplete) "Known subtotal: $amount · Total unknown" else "Total: $amount"
+        private const val PAGE_SIZE = 20
+        private val editableCategories = ItemCategory.entries.filter { it != ItemCategory.OTHER }
+        private fun countLabel(count: Int, label: String) = "$count $label" + if (count == 1) "" else "s"
+        private fun mileage(km: Long?) = km?.let { String.format(Locale.US, "%,d km", it) } ?: "Mileage unknown"
+        private fun money(idr: Long) = String.format(Locale.US, "Rp%,d", idr)
+        private fun totalLabel(items: List<ServiceItem>): String {
+            val total = serviceTotal(items)
+            return when {
+                items.none { it.unitPrice != null } -> "Total unknown · No priced items"
+                total.incomplete -> "Known subtotal: ${money(total.known)} · Total unknown"
+                else -> "Total: ${money(total.known)}"
+            }
         }
+        private fun safeTotal(items: List<ServiceItem>) =
+            runCatching { totalLabel(items) }.getOrDefault("Total unavailable")
     }
 }

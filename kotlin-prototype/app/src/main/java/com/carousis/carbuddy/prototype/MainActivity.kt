@@ -60,6 +60,7 @@ class MainActivity : Activity() {
         ui = UiStyle(this, dark)
         page = Page.entries.firstOrNull { it.name == savedInstanceState?.getString("page") } ?: Page.HOME
         maintenanceScreen.restoreState(savedInstanceState)
+        serviceScreen.restoreState(savedInstanceState)
         render()
         restoreHistory(savedInstanceState?.getString("historyCarId"))
         if (savedInstanceState?.getBoolean("formOpen") == true) {
@@ -86,7 +87,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (resumedOnce && activeForm == null && historyCarId == null &&
-            (page == Page.HOME || (page == Page.MAINTENANCE && !maintenanceScreen.hasDialog))) render()
+            (serviceScreen.isOpen || page == Page.HOME || (page == Page.MAINTENANCE && !maintenanceScreen.hasDialog))) render()
         resumedOnce = true
     }
 
@@ -95,6 +96,7 @@ class MainActivity : Activity() {
         outState.putString("historyCarId", historyCarId)
         outState.putBoolean("formOpen", activeForm?.isShowing == true || maintenanceScreen.hasDialog)
         maintenanceScreen.saveState(outState)
+        serviceScreen.saveState(outState)
         super.onSaveInstanceState(outState)
     }
 
@@ -140,6 +142,7 @@ class MainActivity : Activity() {
             }
             for (destination in Page.entries) {
                 nav.addView(ui.navigation(destination.label, destination.icon, page == destination) {
+                    serviceScreen.clear()
                     if (page == Page.MAINTENANCE) maintenanceScreen.back()
                     page = destination
                     render()
@@ -156,9 +159,10 @@ class MainActivity : Activity() {
         }
         setContentView(root)
         ui.label(body, "CarBuddy", 28f, medium = true).apply { setPadding(0, 0, 0, dp(16)) }
-        if (page != Page.HOME) text(body, page.label, 20f)
+        if (page != Page.HOME && !serviceScreen.isOpen) text(body, page.label, 20f)
         try {
             val db = store ?: Store(this).also { store = it }
+            if (serviceScreen.render(body, db)) return
             when (page) {
                 Page.HOME -> home(db)
                 Page.GARAGE -> garage(db)
@@ -305,6 +309,7 @@ class MainActivity : Activity() {
                 setOnClickListener {
                     PopupMenu(this@MainActivity, this).apply {
                         menu.add("History").setOnMenuItemClickListener { attempt { history(db, car) }; true }
+                        menu.add("Service History").setOnMenuItemClickListener { serviceScreen.showHistory(car); true }
                         menu.add("Edit car").setOnMenuItemClickListener { attempt { vehicleForm(db, car) }; true }
                         menu.add("Archive").setOnMenuItemClickListener {
                             confirm("Archive car?", "${car.details.label} and its history will be kept.") {
@@ -322,6 +327,7 @@ class MainActivity : Activity() {
             val card = ui.card(body)
             carHeader(card, car, false)
             ui.action(card, "View ${car.details.label} history") { attempt { history(db, car) } }
+            ui.action(card, "Service History") { serviceScreen.showHistory(car) }
         }
     }
 
@@ -568,6 +574,7 @@ class MainActivity : Activity() {
     }
 
     private fun goBack(): Boolean {
+        if (serviceScreen.back()) { render(); return true }
         if (historyCarId != null) { render(); return true }
         if (page == Page.MAINTENANCE && maintenanceScreen.back()) { render(); return true }
         if (page != Page.HOME) { page = Page.HOME; render(); return true }

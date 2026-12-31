@@ -165,6 +165,62 @@ class ServiceRepositoryTest {
         assertEquals(setOf(oil), repo.records("a").single().scheduleIds)
     }
 
+    @Test fun historyIsScopedOrderedAndPagedAndProtectedItemsRemainReadable() {
+        val oldest = repo.save("a", "2024-12-01", 100, null, null, emptyList())
+        val middle = repo.save("a", "2024-12-02", 120, "Shop", null, mixed)
+        val newest = repo.save("a", "2024-12-03", 130, null, null, mixed)
+        repo.save("b", "2024-12-03", 200, null, null, emptyList())
+        assertEquals(listOf(newest, middle), repo.history("a", 0, 2).map { it.id })
+        assertEquals(listOf(oldest), repo.history("a", 2, 2).map { it.id })
+        assertNull(repo.record("b", newest))
+        db.execSQL("INSERT INTO service_items(id,service_record_id,name,category,unit_price,brand) VALUES ('legacy',?,'Legacy','other',0,'Original')", arrayOf(oldest))
+        val protected = repo.record("a", oldest)!!
+        assertFalse(protected.editable)
+        assertEquals(ItemCategory.OTHER, protected.items.single().category)
+        assertEquals(ServiceTotal(0, false), serviceTotal(protected.items))
+        assertThrows(IllegalStateException::class.java) { repo.delete("a", oldest) }
+        assertThrows(IllegalStateException::class.java) {
+            repo.save("a", "2024-12-01", 100, null, null, emptyList(), oldest)
+        }
+        assertEquals(1, count("service_items") - mixed.size * 2)
+        db.execSQL("UPDATE vehicles SET archived_at=1 WHERE id='a'")
+        assertEquals(3, repo.history("a", 0, 20).size)
+        assertThrows(IllegalStateException::class.java) { repo.delete("a", newest) }
+    }
+
+    @Test fun deleteRecalculatesLinkedCyclesAndKeepsSharedAndManualReadings() {
+        val maintenance = MaintenanceRepository(db, { "2024-12-31" }, { 100 })
+        val oil = maintenance.saveSchedule("a", MaintenancePlan("Oil", intervalKm = 100, initialKm = 0))
+        val filter = maintenance.saveSchedule("a", MaintenancePlan("Filter", intervalKm = 200, initialKm = 0))
+        val older = maintenance.saveCompletion("a", oil, "2024-12-01", 100, null)
+        val record = repo.save("a", "2024-12-02", 120, null, null, mixed, scheduleIds = setOf(oil, filter))
+        val shared = repo.save("a", "2024-12-02", 120, null, null, emptyList())
+        val latest = maintenance.completionHistory("a", oil).first()
+        db.execSQL("INSERT INTO maintenance_snoozes(schedule_id,baseline_event_id,snoozed_until) VALUES (?,?,1000)",
+            arrayOf(oil, latest.id))
+        assertThrows(IllegalStateException::class.java) { repo.delete("b", record) }
+        repo.delete("a", record)
+        assertNull(repo.record("a", record))
+        assertEquals(older, maintenance.completionHistory("a", oil).single().id)
+        assertEquals(200L, maintenance.due("a", oil).dueKm!!)
+        assertEquals(200L, maintenance.due("a", filter).dueKm!!)
+        assertTrue(maintenance.completionHistory("a", filter).isEmpty())
+        assertEquals(0, count("service_items"))
+        assertEquals(0, count("maintenance_snoozes"))
+        assertEquals(2, db.vehicleReadings("a").size)
+        assertEquals(latest.readingId, repo.record("a", shared)!!.readingId)
+        // Removing the last reference would delete the service-only reading. Force failure there.
+        db.execSQL("CREATE TRIGGER reject_reading_delete BEFORE DELETE ON odometer_readings WHEN OLD.id='${latest.readingId}' BEGIN SELECT RAISE(ABORT,'synthetic failure'); END")
+        assertThrows(android.database.sqlite.SQLiteException::class.java) { repo.delete("a", shared) }
+        assertNotNull(repo.record("a", shared))
+        assertEquals(2, db.vehicleReadings("a").size)
+        db.execSQL("DROP TRIGGER reject_reading_delete")
+        repo.delete("a", shared)
+        assertEquals(listOf("ra"), db.vehicleReadings("a").map { it.id })
+        assertEquals(1, count("maintenance_events"))
+        assertEquals(0, db.rawQuery("PRAGMA foreign_key_check", null).use { it.count })
+    }
+
     private fun count(table: String): Int = db.rawQuery("SELECT count(*) FROM $table", null).use {
         it.moveToFirst(); it.getInt(0)
     }

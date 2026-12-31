@@ -146,3 +146,7 @@ See [scope and acceptance](PHASE_2_5_SCOPE.md). Upgrade .01→.02 in-place (synt
 
 ## Phase 2.5.2 native — 0.0.2.03
 Use the .03 phone checklist in [scope](PHASE_2_5_SCOPE.md). Test zero/multiple manual task selections, recommendations not checked, schedule previews, one shared odometer, independent cost rows, correction including retained event IDs and unchecking, duplicate/disabled/foreign task blocking, archived car checks, rollback after a forced event insert failure, current-cycle reconciliation and unchanged older/unrelated cycles. Quick Complete and existing data must remain intact. Host schema/snapshot tests passed; Android repository/UI tests, lint/build and phone acceptance pending CI, not polled.
+
+
+## Phase 2.5.3 native — 0.0.2.04
+See [scope](PHASE_2_5_SCOPE.md). Verify service list/detail by vehicle including archived read-only, deterministic ordering and page boundaries; known/unknown/zero costs and quantity/subtotals, linked tasks, edit refresh/back, cancel and confirm deletion; deletion restores previous due and preserves manual/shared readings or rolls back on forced failure. Protect legacy Other/extra metadata and cross-car access. Test rotation and .03 in-place upgrade. Four host migration/snapshot tests, schema validation and history SQL smoke passed; Android tests/lint/build and owner acceptance pending CI, not polled.

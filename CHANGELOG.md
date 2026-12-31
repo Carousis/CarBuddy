@@ -2,6 +2,13 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.2.04 — Service History and UI polish (Phase 2.5.3)
+
+- Owner authorized .04 while testing .03. Replace basic record picker with native per-vehicle Service History cards, newest first, 20 records per page with older/newer navigation. Open detail from history or linked Maintenance completion, showing date, odometer, workshop, notes, item category/quantity/unit price/subtotal, known or unknown total, and linked maintenance names.
+- Edit from detail; confirmed Delete Service atomically removes only its items and linked events, preserves manual/shared readings, recalculates only affected latest cycles. Archived cars and protected legacy records are read-only; no new Other category in native form. No priced items are explicitly unknown; zero is free. Existing Quick Complete unchanged.
+- Restore history/detail vehicle, page and back navigation across configuration changes. Home/Maintenance/Garage entry points without new main tab, zero runtime dependencies; schema v5, application ID, signing and permissions unchanged.
+- Four host SQLite migration/snapshot tests, generated schema verification and native history SQL smoke passed. Android repository/UI tests added/updated; local SDK/Gradle unavailable. CI build/lint/tests/APK size and owner acceptance pending, no polling. Phase 2.6 not started.
+
 ## 0.0.2.03 — Service Record maintenance integration (Phase 2.5.2)
 
 - Owner authorized .03; .02 phone acceptance was not explicitly recorded. Optional manual selection of multiple same-car maintenance schedules in Record Service, with Overdue/Due/Due Soon recommendations first, never automatically checked. Selected tasks show next regular intervals from actual date/km; backdated completions may leave the current cycle unchanged.

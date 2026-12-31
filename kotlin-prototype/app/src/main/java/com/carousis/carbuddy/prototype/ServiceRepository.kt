@@ -18,7 +18,22 @@ internal class ServiceRepository(
         }
     }
 
-    fun records(carId: String): List<ServiceRecord> = db.rawQuery("""
+    fun records(carId: String): List<ServiceRecord> = queryRecords(carId)
+
+    fun history(carId: String, offset: Int, limit: Int): List<ServiceRecord> {
+        require(offset >= 0 && limit in 1..100)
+        return queryRecords(carId, offset = offset, limit = limit)
+    }
+
+    fun record(carId: String, id: String): ServiceRecord? {
+        require(id.isNotBlank())
+        return queryRecords(carId, id).singleOrNull()
+    }
+
+    fun scheduleNames(carId: String): Map<String, String> =
+        maintenance.schedules(carId).associate { it.id to it.plan.name }
+
+    private fun queryRecords(carId: String, id: String? = null, offset: Int = 0, limit: Int = -1): List<ServiceRecord> = db.rawQuery("""
         SELECT s.id, s.service_date, r.reading_km, s.workshop_name, s.notes, s.odometer_reading_id,
             CASE WHEN s.complaint IS NULL
                 AND (s.odometer_reading_id IS NULL OR r.id IS NOT NULL)
@@ -36,14 +51,15 @@ internal class ServiceRepository(
         FROM service_records s
         LEFT JOIN odometer_readings r ON r.id=s.odometer_reading_id AND r.vehicle_id=s.vehicle_id
             AND r.reading_date=s.service_date
-        WHERE s.vehicle_id=? ORDER BY s.service_date DESC, s.created_at DESC, s.id DESC
-    """.trimIndent(), arrayOf(carId)).use { c ->
+        WHERE s.vehicle_id=? ${if (id == null) "" else "AND s.id=?"}
+        ORDER BY s.service_date DESC, s.created_at DESC, s.id DESC LIMIT ? OFFSET ?
+    """.trimIndent(), (listOfNotNull(carId, id) + listOf(limit.toString(), offset.toString())).toTypedArray()).use { c ->
         buildList {
             while (c.moveToNext()) {
                 val editable = c.getInt(6) == 1
                 add(ServiceRecord(c.getString(0), c.getString(1), if (c.isNull(2)) null else c.getLong(2),
                     c.getString(3), c.getString(4), c.getString(5), editable,
-                    if (editable) items(c.getString(0)) else emptyList(), linkedSchedules(c.getString(0))))
+                    items(c.getString(0)), linkedSchedules(c.getString(0))))
             }
         }
     }
@@ -65,14 +81,13 @@ internal class ServiceRepository(
 
     fun save(carId: String, date: String, km: Long?, workshop: String?, notes: String?,
              items: List<ServiceItem>, id: String? = null, scheduleIds: Set<String>? = null): String = db.inTransaction {
-        check(db.rawQuery("SELECT archived_at FROM vehicles WHERE id=?", arrayOf(carId)).use {
-            it.moveToFirst() && it.isNull(0)
-        }) { "Car is missing or archived." }
+        requireActiveCar(carId)
         validateHistoryDate(date, currentDate())
         val actualKm = requireNotNull(km) { "Enter the actual odometer reading." }
         require(actualKm in 0..999999999) { "Enter a valid nonnegative odometer reading." }
+        require(items.none { it.category == ItemCategory.OTHER }) { "Choose Part, Labor or Combined." }
         serviceTotal(items)
-        val previous = id?.let { records(carId).singleOrNull { record -> record.id == it && record.editable }
+        val previous = id?.let { record(carId, it)?.takeIf { record -> record.editable }
             ?: error("This service cannot be changed here.") }
         // A missing selection on edit retains existing links; explicit empty means remove all.
         val oldSchedules = previous?.scheduleIds.orEmpty()
@@ -139,5 +154,22 @@ internal class ServiceRepository(
             maintenance.clearCycleIfChanged(carId, scheduleId, history.firstOrNull()?.basis)
         }
         serviceId
+    }
+
+    fun delete(carId: String, id: String) = db.inTransaction {
+        requireActiveCar(carId)
+        val record = record(carId, id)?.takeIf { it.editable }
+            ?: error("This service cannot be removed safely.")
+        val before = record.scheduleIds.associateWith { maintenance.completionHistory(carId, it).firstOrNull()?.basis }
+        // Foreign keys cascade owned items and linked events only.
+        check(db.delete("service_records", "id=? AND vehicle_id=?", arrayOf(id, carId)) == 1)
+        db.removeUnusedServiceReading(carId, record.readingId)
+        for ((scheduleId, basis) in before) maintenance.clearCycleIfChanged(carId, scheduleId, basis)
+    }
+
+    private fun requireActiveCar(carId: String) {
+        check(db.rawQuery("SELECT archived_at FROM vehicles WHERE id=?", arrayOf(carId)).use {
+            it.moveToFirst() && it.isNull(0)
+        }) { "Car is missing or archived." }
     }
 }

@@ -54,3 +54,6 @@ Phase 2.4 native: Maintenance detail → Mark as completed → actual date, requ
 
 
 Phase 2.5.2 native .03: Home or Maintenance → Record Service → actual date/km, optional workshop/notes, flexible items → optional maintenance checkboxes (current Overdue/Due/Due Soon recommended but never auto-selected) → preview regular intervals → Save Service atomically. No selection is valid. Edit via Service records or linked completion history; retained links remain the same events, unchecked tasks are removed, and schedules refresh using latest actual completion. Simple Quick Complete still follows its earlier flow. No receipt photos or full history redesign in .03.
+
+
+Phase 2.5.3 native .04: Home/Maintenance → Service History, or Garage → selected vehicle → Service History (archived read-only) → dated cards → View Service Record → read-only detail with items/costs/completed tasks → Edit Service or confirmed Delete Service where eligible. Linked completion history opens the same detail. Back returns to the originating list/page; newer/older pages and current detail survive layout changes. No new main tab.

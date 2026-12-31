@@ -4,7 +4,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 
 internal enum class ItemCategory(val key: String, val label: String) {
-    PART("parts", "Part"), LABOR("labor", "Labor"), COMBINED("package", "Combined")
+    PART("parts", "Part"), LABOR("labor", "Labor"), COMBINED("package", "Combined"), OTHER("other", "Other")
 }
 
 internal data class ServiceItem(

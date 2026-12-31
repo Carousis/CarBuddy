@@ -73,7 +73,7 @@ internal class MaintenanceScreen(
         val selected = detailId
         if (selected != null) {
             button(parent, "Back to schedules") { back(); refresh() }
-            showDetail(parent, repo, store.services, car, repo.scheduleDetail(car.id, selected))
+            showDetail(parent, repo, car, repo.scheduleDetail(car.id, selected))
         } else {
             val dashboard = repo.dashboard(car.id)
             val summary = ui.card(parent)
@@ -112,7 +112,7 @@ internal class MaintenanceScreen(
         }
     }
 
-    private fun showDetail(parent: LinearLayout, repo: MaintenanceRepository, services: ServiceRepository, car: Car, detail: ScheduleDetail) = with(activity) {
+    private fun showDetail(parent: LinearLayout, repo: MaintenanceRepository, car: Car, detail: ScheduleDetail) = with(activity) {
         val plan = detail.plan
         val entry = detail.entry
         val card = ui.card(parent)
@@ -163,7 +163,7 @@ internal class MaintenanceScreen(
                 }
             } else if (completion.serviceId != null) {
                 ui.action(historyCard, "Open Service Record") {
-                    attempt { serviceScreen.open(services, car, completion.serviceId) }
+                    attempt { serviceScreen.open(car, completion.serviceId) }
                 }
             }
         }

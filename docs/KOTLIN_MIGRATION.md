@@ -21,7 +21,8 @@ Flutter .05 source in this branch is the reference for feature parity. Owner cho
 | UI .13 | Adaptive landscape/lifecycle/performance review | Accepted by owner on phone; CI details not inspected |
 | Phase 2.4 | Quick Complete and simple correction | .01 accepted on phone; CI not independently inspected |
 | Phase 2.5.1 | Service Record foundation | .02 implemented; phone acceptance not explicitly reported |
-| Phase 2.5.2 | Maintenance integration | .03 implemented; CI and phone acceptance pending |
+| Phase 2.5.2 | Maintenance integration | .03 implemented; owner testing |
+| Phase 2.5.3 | Service History and UI polish | .04 implemented; CI and phone acceptance pending |
 
 ## K1 implementation
 
@@ -177,3 +178,7 @@ Owner accepted .01 and authorized standalone Service Record foundation. See [sco
 
 ## Phase 2.5.2 — 0.0.2.03
 Owner authorized maintenance integration. Implement optional manual task selection, current dashboard recommendations, preview of next regular intervals and atomic service/event correction including Quick Complete compatibility. No SQLite schema or dependency/permission/signing/application ID change. See [scope and test plan](PHASE_2_5_SCOPE.md). CI and owner phone acceptance pending; .04 gated, no polling.
+
+
+## Phase 2.5.3 — 0.0.2.04
+Owner authorized while testing .03. Native Service History and details, bounded 20-card pages, explicit same-car reads including archived read-only, edit/confirmed safe deletion. No new main destination, schema v5/signing/application ID/runtime dependency change. See [scope and verification](PHASE_2_5_SCOPE.md). Phase 2.5 owner acceptance pending; no Phase 2.6 or CI polling.
