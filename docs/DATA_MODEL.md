@@ -78,3 +78,6 @@ Phase 2.5.2 native .03: no schema change (v5). An atomic service save links zero
 
 
 Phase 2.5.3 native .04: read history by explicit vehicle ID, deterministic date/creation/ID descending, bounded 20-card pages and single-record detail. Protected legacy item cost fields remain readable (including Other), but creation/edit does not accept Other or unsupported metadata. Confirmed delete checks active/non-archived same-car ownership and compatibility, cascades only owned item/event rows, clears changed latest completion cycles using the existing rule, and removes only safe unreferenced service-source odometer readings. No native schema v5 change.
+
+
+Native .06 reminder global preferences are stored in private SharedPreferences (reminder_settings), not independently mutable schedule status or due fields; SQLite remains v5. The existing cycle-bound snooze table is unchanged. Persist notification delivery state only when actual scheduling is implemented; backup/restore will need to include local preferences in Phase 5.

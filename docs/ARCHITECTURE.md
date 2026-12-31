@@ -64,3 +64,6 @@ Native Phase 2.5.2: ServiceRepository coordinates service header/items and selec
 
 
 Native Phase 2.5.3: ServiceScreen provides history/detail subnavigation with a 20-card bounded query (+1 lookahead) and targeted record lookup. MainActivity restores the vehicle/detail/page in saved navigation state. ServiceRepository handles protected/archived read-only behavior and atomic confirmed deletion with existing cycle reconciliation; no new schema/runtime framework.
+
+
+Native Phase 2.6.1: ReminderPreferences stores global settings in app-private SharedPreferences, ReminderNotifications wraps Android NotificationManager/channels and explicit test notification, ReminderSettingsScreen uses native Views. No background scheduler, extra runtime dependency, SQLite schema change or Flutter plugin. Android 13+ permission requested only by explicit opt-in; Android 24–32 handled by platform notification settings. Future inexact scheduling/reconciliation remains gated.

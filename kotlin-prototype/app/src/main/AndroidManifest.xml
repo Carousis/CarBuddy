@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application android:label="CarBuddy Kotlin Test" android:allowBackup="false" android:enableOnBackInvokedCallback="true"
         android:theme="@style/CarBuddyLight">
         <activity android:name="com.carousis.carbuddy.prototype.MainActivity" android:exported="true"

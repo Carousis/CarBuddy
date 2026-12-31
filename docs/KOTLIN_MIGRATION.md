@@ -187,3 +187,8 @@ Owner authorized while testing .03. Native Service History and details, bounded 
 
 ## 0.0.2.05 — UI-only service editor
 Owner accepted .04 on phone and requested full-page Record/Edit Service. Native scrollable editor, fixed actions, guarded Back/Cancel/rotation, existing origin navigation; no storage, dependency, ID/signing or phase changes. CI and phone acceptance pending, no polling.
+
+
+## Native Phase 2.6.1 — 0.0.2.06-kotlin
+
+Phase 2.6.1 (.06) notification foundation: owner accepted .05 on phone and authorized Phase 2.6. Settings, Android permission/channels and explicit test notification implemented; no automatic scheduling yet. Android CI and owner acceptance pending. See [scope, settings and acceptance tests](PHASE_2_6_SCOPE.md). No runtime dependencies or SQLite schema changes; only POST_NOTIFICATIONS permission plus native platform channels and SharedPreferences. Master switch defaults off; user explicitly enables. The test notification is a single replaceable notification, not an actual maintenance reminder. No scheduler, boot receiver, exact alarm, background service or snooze yet. Four host SQLite tests passed and generated v4 schema matched byte-for-byte. Android SDK/Gradle unavailable locally; CI tests, lint, signed APK bytes/delta and owner phone acceptance pending. Do not poll CI.

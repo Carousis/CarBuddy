@@ -42,3 +42,6 @@ K1 signed ABI-independent APK: 669,692 bytes; level-6 ZIP: 662,869 bytes. K2 ret
 
 
 K3: add only native Views and small Kotlin screen/form logic; no bundled artwork, native libraries or dependency changes. K2 owner confirmed successful phone install; measured K2 and K3 APK sizes/delta are not independently recorded. Keep the existing 25 MB cap and ZIP compression 6.
+
+
+Native .06: platform NotificationManager and SharedPreferences, no new assets, native libraries or runtime dependencies; existing vector small icon reused. 25 MB cap, universal APK, signing and ZIP compression 6 unchanged. Actual APK size/delta pending CI; no polling.

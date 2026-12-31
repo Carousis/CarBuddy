@@ -2,6 +2,10 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.2.06 — Kotlin Phase 2.6.1 notification foundation (test)
+- Owner accepted .05 on phone and authorized Phase 2.6. Add local notification preferences, permission opt-in/status, Android channels, system settings link and manual replaceable test notification. Master defaults off; no actual scheduled alarms/reminders or snooze yet.
+- No new runtime dependencies/assets, SQLite v5 schema/signing/application ID unchanged. Four host SQLite tests and identical schema generation passed; Robolectric tests added, Android SDK/Gradle unavailable locally. CI lint/build/tests, signed APK size and phone acceptance pending; no polling.
+
 ## 0.0.2.05 — Full-page Service editor (UI micro update)
 
 - Owner installed .04 on phone and confirmed it is safe; requested Record Service and Edit Service as a page rather than a popup.

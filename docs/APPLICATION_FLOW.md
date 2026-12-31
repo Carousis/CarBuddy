@@ -60,3 +60,6 @@ Phase 2.5.3 native .04: Home/Maintenance → Service History, or Garage → sele
 
 
 Native .05: Record Service and Edit Service now replace main content with a full-height, scrollable editor and fixed Save/Cancel row (no main navigation in editor). Clean Cancel or successful Save returns to entry page; Android Back uses the same dirty-discard guard. Existing date-picker and discard dialogs remain; no changes to business rules.
+
+
+Native .06: Settings → Notifications → explicitly enable → Android permission if required → configure global preferences → Send test notification, open app on tap. Denied/blocked permissions show status and Android settings link. Settings saved immediately; no actual maintenance reminders until .07.

@@ -154,3 +154,7 @@ See [scope](PHASE_2_5_SCOPE.md). Verify service list/detail by vehicle including
 
 ## Native .05 — full-page Service editor
 Owner accepted .04 and requested full-page Record/Edit Service. Test no modal form/no underlying main navigation, long form/keyboard and fixed actions, entry from Home/Maintenance/Service History/detail, clean Cancel and successful Save return to origin, dirty Cancel/Back keep/discard, date picker, rotation retaining same input Views, invalid mileage/save errors keeping form open, and unchanged task/cost/odometer behavior. Host tests/schema verification passed; updated Android UI regression/lint/build and phone acceptance pending, no CI polling.
+
+
+## Native .06 — notification foundation
+See [Phase 2.6 scope](PHASE_2_6_SCOPE.md). Verify opt-in, native channels and permission/denial/device settings, test notification (replacement and cancellation), local preference persistence, offline access to existing records, theme and landscape. Host SQLite checks passed. New Robolectric tests added; Android test/lint/build and phone acceptance pending. No automatic scheduling or snooze until subsequent checkpoints; no CI polling.

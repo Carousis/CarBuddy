@@ -46,6 +46,7 @@ class MainActivity : Activity() {
     private var resumedOnce = false
     internal val serviceScreen by lazy { ServiceScreen(this, ::render) }
     private val maintenanceScreen: MaintenanceScreen by lazy { MaintenanceScreen(this, ::render) { page = Page.GARAGE; render() } }
+    private val reminderSettings by lazy { ReminderSettingsScreen(this, ::refreshReminderSettings) }
     private val photos by lazy { PhotoStore(applicationContext) }
     private var photoResult: ((Uri) -> Unit)? = null
     private var activeForm: AlertDialog? = null
@@ -86,9 +87,17 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (resumedOnce && activeForm == null && !serviceScreen.isEditing && historyCarId == null &&
-            (serviceScreen.isOpen || page == Page.HOME || (page == Page.MAINTENANCE && !maintenanceScreen.hasDialog))) render()
+        if (resumedOnce && activeForm == null && !serviceScreen.isEditing && historyCarId == null) {
+            if (page == Page.SETTINGS && !serviceScreen.isOpen) refreshReminderSettings()
+            else if (serviceScreen.isOpen || page == Page.HOME ||
+                (page == Page.MAINTENANCE && !maintenanceScreen.hasDialog)) render()
+        }
         resumedOnce = true
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == ReminderSettingsScreen.PERMISSION_REQUEST && page == Page.SETTINGS && !serviceScreen.isEditing) refreshReminderSettings()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -355,6 +364,12 @@ class MainActivity : Activity() {
         parent.addView(row)
     }
 
+    private fun refreshReminderSettings() {
+        val previousScroll = (body.parent as? ScrollView)?.scrollY ?: 0
+        render()
+        (body.parent as? ScrollView)?.let { view -> view.post { view.scrollTo(0, previousScroll) } }
+    }
+
     private fun settings(db: Store) {
         val appearance = ui.card(body)
         ui.label(appearance, "Appearance", 20f, medium = true)
@@ -368,6 +383,7 @@ class MainActivity : Activity() {
                 attempt { db.setTheme(choices[choice]); recreate() }
             }.setNegativeButton("Cancel", null).show()
         }
+        reminderSettings.render(body)
         val system = ui.card(body)
         ui.label(system, "System", 20f, medium = true)
         ui.label(system, "Offline by design", 14f, ui.muted)
