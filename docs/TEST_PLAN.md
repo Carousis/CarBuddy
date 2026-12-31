@@ -179,3 +179,5 @@ See [Phase 2.6 phone checklist](PHASE_2_6_SCOPE.md#09-verification). New Robolec
 Owner accepted .08 and .09 on phone and authorized .10. Added alarm replacement/local-clock/DST/master-off cancellation regression and centralized test-notification cleanup. All new and historical native cases, run records and future scope are in [QAChecklist.md](QAChecklist.md). .10 Android tests/lint/build, APK size and owner acceptance pending; no CI polling.
 
 Native .04 implements BKP-001–006 in the canonical QAChecklist (ZIP validation and bounds; complete round-trip; rollback/startup recovery; SAF cancellation/errors; layout/lifecycle/low-RAM; upgrade/regression). Android tests and device acceptance pending.
+
+Native .06 PDF-001–005 and final regression: single-car isolation, accurate unknown/prior-paid costs, inclusive range, optional sections, readable pages/wrapped text, archive car, SAF/share/print/cancel, cache URI security and low-RAM limits. See QAChecklist.md; all actual device cases pending.

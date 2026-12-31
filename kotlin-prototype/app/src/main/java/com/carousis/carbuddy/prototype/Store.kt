@@ -113,6 +113,18 @@ internal class Store(context: Context, private val onChanged: () -> Unit = {}) :
             }
         }
 
+    fun serviceBook(options: ServiceBookOptions): ServiceBookSnapshot = db.inTransaction {
+        options.validate()
+        val car = cars().singleOrNull { it.id == options.carId } ?: error("Vehicle unavailable.")
+        val range = options.range ?: ("1886-01-01" to "9999-12-31")
+        ServiceBookSnapshot(car, options, today(),
+            if (options.odometer) readings(car.id).filter { options.includes(it.date) } else emptyList(),
+            if (options.services) services.records(car.id).filter { options.includes(it.date) } else emptyList(),
+            if (options.services) services.scheduleNames(car.id) else emptyMap(),
+            if (options.expenses) expenseReport.entries(ExpenseFilter(car.id, range)) else emptyList(),
+            if (options.maintenance) maintenance.dashboard(car.id).filtered(DashboardFilter.ALL) else emptyList())
+    }
+
     fun latestReadingDate(carId: String): String? = db.rawQuery("""
         SELECT reading_date FROM odometer_readings WHERE vehicle_id=?
         ORDER BY reading_date DESC, sequence DESC, id DESC LIMIT 1

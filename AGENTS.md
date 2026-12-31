@@ -37,3 +37,5 @@ Owner approved animated Inclinometer revision (0.0.4.01) on 2027-01-01, before P
 Owner approved replacement of the artificial horizon with an off-road dual-vehicle gauge (0.0.4.02) on 2027-01-01. Still Phase 4.1; .01 visual design rejected, individual device/CI results not reported. See [Phase 4 scope](docs/PHASE_4_SCOPE.md) for verification and revised future versions. No Phase 4.2 work.
 
 Owner accepted .02 off-road Inclinometer visual design on 2027-01-01 and authorized combined Phase 4.2/4.3 backup and restore; build .04. Individual device/CI cases not recorded. PDF remains gated; use synthetic data until backup and restore are verified.
+
+Owner authorized combined Phase 4.4 PDF service book and Phase 4.5 final regression on 2027-01-01 after reviewing .04 automated QA. No separate .05 APK; combined candidate 0.0.4.06. .04 automated CI passed but actual phone/head-unit backup/restore acceptance not reported; do not claim release or advance next phase until accepted.

@@ -54,3 +54,5 @@ Native .09: reuse the daily alarm/receiver; native Notification groups and expli
 Native 0.0.4.02: two native Canvas gauges replace the horizon; no bundled artwork, new dependencies or native libraries. 25 MB signed APK cap and level-6 artifact compression unchanged; actual APK bytes/delta not measured locally, CI not polled.
 
 Native .04: Android Storage Access Framework, SQLite, standard ZIP/JSON streams; no runtime dependencies, assets, native libraries or new permissions. Streaming copy, bounded archive (512 MiB total, 256 MiB DB, 16 MiB/photo, 1000 referenced photos), private staging; APK byte/delta pending CI. 25 MB cap and ZIP level 6 unchanged.
+
+Native .06 PDF uses platform PdfDocument/PdfRenderer, read-only non-exported ContentProvider, SAF and PrintManager; no added assets/runtime libraries/permissions. Optional existing 216px photo thumbnail, first-page preview 420px bitmap, cap 200 pages; raw APK bytes/delta not measured locally, existing 25 MB budget and compression level 6 retained.

@@ -458,6 +458,7 @@ class MainActivity : Activity() {
                     PopupMenu(this@MainActivity, this).apply {
                         menu.add("History").setOnMenuItemClickListener { attempt { history(db, car) }; true }
                         menu.add("Service History").setOnMenuItemClickListener { serviceScreen.showHistory(car); true }
+                        menu.add("Service Book PDF").setOnMenuItemClickListener { openServiceBook(car.id); true }
                         menu.add("Fuel Log").setOnMenuItemClickListener { fuelScreen.showHistory(car); true }
                         menu.add("Manual Expenses").setOnMenuItemClickListener { expenseScreen.showHistory(car); true }
                         menu.add("Edit car").setOnMenuItemClickListener { attempt { vehicleForm(db, car) }; true }
@@ -478,6 +479,7 @@ class MainActivity : Activity() {
             carHeader(card, car, false)
             ui.action(card, "View ${car.details.label} history") { attempt { history(db, car) } }
             ui.action(card, "Service History") { serviceScreen.showHistory(car) }
+            ui.action(card, "Service Book PDF") { openServiceBook(car.id) }
             ui.action(card, "Fuel Log") { fuelScreen.showHistory(car) }
             ui.action(card, "Manual Expenses") { expenseScreen.showHistory(car) }
         }
@@ -521,6 +523,9 @@ class MainActivity : Activity() {
             }.setNegativeButton("Cancel", null).show()
         }
         reminderSettings.render(body)
+        val reports = ui.card(body)
+        ui.label(reports, "Reports", 20f, medium = true)
+        ui.action(reports, "Service Book PDF") { openServiceBook() }
         val backup = ui.card(body)
         ui.label(backup, "Backup & Restore", 20f, medium = true)
         ui.label(backup, "Save all vehicles, records, photos and app settings. Choose a local folder. Backup files are not encrypted; keep them private.", 14f, ui.muted)
@@ -530,6 +535,11 @@ class MainActivity : Activity() {
         ui.label(system, "System", 20f, medium = true)
         ui.label(system, "Offline by design", 14f, ui.muted)
         ui.action(system, "Device diagnostics") { attempt { DeviceDiagnostics.show(this, "Android first draw callback") } }
+    }
+
+    private fun openServiceBook(carId: String? = null) {
+        startActivity(Intent(this, ServiceBookActivity::class.java)
+            .putExtra("dark", ui.dark).putExtra("carId", carId))
     }
 
     private fun openBackupPicker(restore: Boolean) = attempt {

@@ -55,6 +55,17 @@ jobs:
             echo "Dependency server rate limited the build; retrying in $((attempt * 30)) seconds."
             sleep "$((attempt * 30))"
           done
+      - name: Archive regression reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotlin-qa-test-results
+          path: |
+            kotlin-prototype/app/build/test-results/testDebugUnitTest/TEST-*.xml
+            kotlin-prototype/app/build/reports/lint-results-release.html
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 6
       - name: Build signed Kotlin migration release
         env:
           CARBUDDY_KEYSTORE_BASE64: ${{ secrets.CARBUDDY_KEYSTORE_BASE64 }}
@@ -96,11 +107,11 @@ jobs:
           PY
           echo "Signed Kotlin universal APK: $size bytes" | tee "$report/size.txt" >> "$GITHUB_STEP_SUMMARY"
           sha256sum "$apk" | tee "$report/sha256.txt"
-          cp "$apk" "$RUNNER_TEMP/car_buddy_kotlin_test_0.0.4.04_universal_release.apk"
+          cp "$apk" "$RUNNER_TEMP/car_buddy_kotlin_test_0.0.4.06_universal_release.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: car_buddy_kotlin_test_0.0.4.04_universal_release
-          path: ${{ runner.temp }}/car_buddy_kotlin_test_0.0.4.04_universal_release.apk
+          name: car_buddy_kotlin_test_0.0.4.06_universal_release
+          path: ${{ runner.temp }}/car_buddy_kotlin_test_0.0.4.06_universal_release.apk
           if-no-files-found: error
           retention-days: 14
           compression-level: 6

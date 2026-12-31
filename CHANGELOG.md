@@ -2,6 +2,11 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.4.06 — Kotlin Phase 4.4–4.5 PDF service book & final regression (test)
+- Owner authorized combined Phase 4.4 PDF service book and Phase 4.5 final regression on 2027-01-01 after reviewing .04 automated QA. No separate .05 APK; combined candidate 0.0.4.06. .04 automated CI passed but actual phone/head-unit backup/restore acceptance not reported; do not claim release or advance next phase until accepted.
+- Settings and Garage PDF report for explicitly selected car (including archived), full history/range, optional sections/photo, native A4 paginated preview, save/open/share/print. Current profile/maintenance snapshot and existing service/expense calculations without double counting or false known costs.
+- No new runtime dependencies, permissions, schema or signing changes; private read-only PDF provider and cache cleanup. Host regression: `python -m unittest discover -s test/kotlin_migration -v` — 10/10 PASS; `python scripts/generate_native_schema.py` and byte comparison — PASS, unchanged v4 schema. Added 5 service-book tests (cost semantics/unknown prices, date bounds, wrapping, selected/archived vehicle isolation and optional sections, read-only PDF path/provider). Full Kotlin/Robolectric, lint, signed APK/size, actual rendered PDF, SAF/share/print, device/head-unit and backup/restore physical acceptance NOT RUN locally (SDK/Gradle/Kotlin/ADB unavailable). CI configured for full regression and per-test result artifact; no polling.
+
 ## 0.0.4.04 — Kotlin Phase 4.2–4.3 backup and restore (test)
 - Owner accepted off-road visual and authorized combined backup/restore. Settings, Android document picker, unencrypted versioned .carbuddy ZIP, native v8 records/photos/theme/active vehicle and reminder settings; preview with explicit full replacement.
 - Strict archive validation, bounded streaming, SQLite checkpoint and recovery journal, fresh photo paths and synchronous reminder settings. Original database and photos retained until commit, pending recovery before Store opens. No new schema/dependency/permissions or signing changes. Current database must be openable; process-death and power-loss/device cases require verification.
