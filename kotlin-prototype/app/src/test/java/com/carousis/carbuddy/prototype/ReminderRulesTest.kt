@@ -77,4 +77,23 @@ class ReminderRulesTest {
         val tomorrow = nextReminderTime(clock, settings)
         assertEquals(86400000L, tomorrow - clock.timeInMillis)
     }
+
+    @Test fun dailyTimeStaysLocalThroughDaylightSavingAndMidnight() {
+        val clock = Calendar.getInstance(TimeZone.getTimeZone("America/Los_Angeles")).apply {
+            clear()
+            set(2026, Calendar.MARCH, 7, 8, 0)
+        }
+        val next = nextReminderTime(clock, settings)
+        val local = (clock.clone() as Calendar).apply { timeInMillis = next }
+        assertEquals(8, local.get(Calendar.DAY_OF_MONTH))
+        assertEquals(8, local.get(Calendar.HOUR_OF_DAY))
+        assertEquals(23 * 60 * 60 * 1000L, next - clock.timeInMillis)
+        val midnight = settings.copy(hour = 0, minute = 0)
+        clock.set(2026, Calendar.DECEMBER, 31, 23, 59)
+        local.timeInMillis = nextReminderTime(clock, midnight)
+        assertEquals(2027, local.get(Calendar.YEAR))
+        assertEquals(Calendar.JANUARY, local.get(Calendar.MONTH))
+        assertEquals(1, local.get(Calendar.DAY_OF_MONTH))
+        assertEquals(0, local.get(Calendar.HOUR_OF_DAY))
+    }
 }

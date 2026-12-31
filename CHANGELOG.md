@@ -2,10 +2,15 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.2.10 — Kotlin Phase 2.6.5 final regression (test)
+- Owner reported .08 and .09 safe on phone; authorized .10. Harden master-off/blocked-maintenance-channel reconciliation to also clear the manual test notification. Single-alarm replacement, timezone/clock, disable cleanup and DST/year boundary regression tests added.
+- Add canonical docs/QAChecklist.md covering all implemented native features, smoke/full regression, run record and separate future test plan; update it for each release. Prior general phone acceptance retained without inventing individual PASS results.
+- No schema, signing, app ID, assets, permission or runtime dependency changes. Four host SQLite checks and byte-identical schema passed; Android test/lint/build/size and .10 phone acceptance pending; CI not polled.
+
 ## 0.0.2.09 — Kotlin Phase 2.6.4 grouping and recovery (test)
 - Owner authorized .09 while testing .08. Add native vehicle groups, targeted schedule/odometer and summary navigation with vehicle validation and unsaved-form confirmation. Preserve stable tags and delivery deduplication.
 - Reconcile/reinstall inexact local alarm on reboot, manual time/timezone changes and package replacement; normalize future delivery dates after backward clock correction. New normal boot permission only. No database, app ID, signing, assets or dependency change.
-- .08 CI passed; owner phone acceptance pending. Four host SQLite tests and byte-identical schema validation passed; new Android regression tests not run locally. .09 lint/tests/build/size and device acceptance pending; no CI polling. .10 remains gated.
+- .08 CI passed; owner subsequently reported .08 and .09 safe on phone. Four host SQLite tests and byte-identical schema validation passed; new Android regression tests not run locally. .09 lint/tests/build/size not independently inspected; no CI polling. .10 subsequently authorized.
 
 ## 0.0.2.08 — Kotlin Phase 2.6.2/.3 scheduling and snooze (test)
 - Owner accepted .06 and authorized .07/.08 together. Combined .08 release candidate: inexact daily date/odometer check, immediate mileage eligibility after committed changes, deduplication/repeat/cancellation, per-task cycle-bound snooze/change/cancel with list/detail indicators.

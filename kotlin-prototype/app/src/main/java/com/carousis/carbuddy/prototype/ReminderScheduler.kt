@@ -37,6 +37,7 @@ internal object ReminderScheduler {
         if (!settings.enabled) {
             alarm.cancel(intent)
             notifications.cancelAutomatic()
+            notifications.cancelTest()
             delivery.edit().clear().apply()
             return
         }
@@ -44,6 +45,7 @@ internal object ReminderScheduler {
         // Install the next check first, so a read/post failure is retried later.
         alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextReminderTime(now, settings), intent)
         notifications.createChannels()
+        if (!notifications.canPost(ReminderNotifications.MAINTENANCE_CHANNEL)) notifications.cancelTest()
         val timeReached = now.timeInMillis >= reminderTime(now, settings).timeInMillis
         val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply {
             timeZone = now.timeZone

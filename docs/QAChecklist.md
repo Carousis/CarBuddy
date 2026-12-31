@@ -1,0 +1,230 @@
+# CarBuddy QA Checklist
+
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline: 0.0.2.10-kotlin (Phase 2.6 final regression candidate). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+
+## How to run and report
+
+- Copy this checklist for each build or record a separate QA run; keep permanent IDs and expected results unchanged unless requirements change. Mark only cases actually executed and passed. Record **PASS / FAIL / BLOCKED / NOT RUN / N/A**, observed result, reproduction steps, build/commit and device. A general owner approval is not an individual case result.
+- Use fake vehicles, notes and service data. Never uninstall or clear the user's working app to test clean install; use a separate test device/emulator/profile. No real data until Phase 5 backup/restore is implemented and verified. Consent to destructive actions only on disposable fixtures.
+- Run smoke first (S); run the full applicable regression before accepting .10 and subsequent phase checkpoints. A = automated/host or Android regression; D = manual real-device; S = priority smoke. Automated fixtures are not substitutes for actual notification delivery, compatibility, performance and Android lifecycle tests.
+- Record phone OS/API, device model, orientation, font scale, notification permissions/channels, battery saver, local timezone, build/versionCode, signed APK bytes and CI run URL. Use airplane mode for offline tests (local media only). Record head-unit separately: Android API >=24, orientation, available memory, startup/PSS; owner currently prefers phone first.
+- Defects: record ID, severity (blocker/data loss, major, minor), steps, actual vs expected, screenshot/log (no personal data). Stop on data loss, cross-car mutation, unexpected schema reset, crash preventing use, signing/upgrade failure, or repeated notification spam. No CI polling; inspect when explicitly requested or review user-provided result.
+- Install signed APK over the last accepted version (no uninstall). Owner acceptance required before next phase; .10 closes Phase 2.6 only after acceptance.
+
+### Run record (copy for each build)
+
+| Field | Value |
+|---|---|
+| Version / commit / APK hash | |
+| Upgrade from / clean fixture | |
+| Device / Android API / orientation / font scale | |
+| Date / tester / local timezone | |
+| Notification permission / channels / battery restrictions | |
+| CI test/lint/build result and APK size | |
+| PASS / FAIL / BLOCKED / NOT RUN / N/A counts | |
+| Defects / acceptance decision | |
+
+### Standard fixture
+
+- Vehicle A: Suzuki Aerio 2004, 185000 km (today); vehicle B: Toyota Avanza 2015, 92000 km (today). Use earlier valid readings where needed; adjust dates relative to test date.
+- A: mileage Oil 5000 km interval, initial 180000 km; date-only Filter 30 days with initial date 30 days ago; combined Brake check with one known earlier threshold. A second identical starter template is allowed on B, not twice on A.
+- Service fixture: one combined package Rp300000, labor Rp50000, unknown-price item and optionally a free (0) item; actual mileage 185100. Start independent cases from a clean fixture or record the changed state; don't assume all cases share one linear sequence.
+- For reminders, enable master and required channels; use date-only tasks with no previous delivery before chosen local time and mileage cases crossing an actual threshold. To test stale odometer, use a separate vehicle with last actual reading at least configured days ago. Device alarms are inexact; don't mark fail solely because an alert is not exact to the minute.
+
+## 1. Foundation, build, navigation and performance
+
+- [ ] **FND-001 (A/S)** Clean checkout native CI: generated SQL identical, host SQLite tests, Kotlin unit/repository/Robolectric tests, release lint and signed build pass. No Flutter/NDK build in native pipeline.
+- [ ] **FND-002 (D/S)** Install .10 in place over accepted .09, launch/relaunch offline; same independent Kotlin package, cars, photos, selected car, readings, schedules, service history, prefs and snoozes retained. Fresh test install starts empty, no fabricated records.
+- [ ] **FND-003 (D/S)** Home, Garage, Maintenance, Settings, Android Back; current destination indicator and actions readable. Empty Home Add car/My garage and empty maintenance guidance work.
+- [ ] **FND-004 (A/D)** Close/reopen SQLite and application; changes persist, no cross-car leakage. Failure opening DB shows Retry rather than destructive reset.
+- [ ] **FND-005 (A)** Verify certificate/package `com.carousis.carbuddy.kotlintest`, increasing CI versionCode, no signing secrets in repo. No Flutter data import; historical Flutter app remains independent.
+- [ ] **FND-006 (A)** Native universal signed APK <=25,000,000 bytes; schema/migration assets included, no synthetic fixture or native .so/Flutter engine. Record actual size/delta and APK SHA256 from CI, not estimated.
+- [ ] **UI-001 (D/S)** System/Light/Dark settings, restart; theme retained, selected/nonselected nav/inputs readable, no clipping on small screens, large fonts and long labels.
+- [ ] **UI-002 (D)** Portrait and landscape/narrow width; wide layout rail at supported width/font scale, bottom nav otherwise. Home columns/scrolling fit; all primary actions reachable.
+- [ ] **UI-003 (D)** Rotate with vehicle/photo picker, odometer form, schedule review, Quick Complete, service form and dialogs; ordinary configuration changes preserve draft fields/pending picker and correct car; Save/Cancel still work.
+- [ ] **UI-004 (D)** Rotate/recreate with history, schedule filter/detail, service history/detail; saved navigation restores where supported. True Activity/process destruction may lose unsaved draft and pending media; no committed data lost, restoration notice if state available.
+- [ ] **UI-005 (D)** Change input then Cancel/Back: dirty guard Keep editing retains fields, Discard exits without write; clean Cancel leaves no record. Keyboard and scrollable forms remain usable.
+- [ ] **UI-006 (D)** Settings → Device diagnostics; record displayed PSS and startup timing with actual units. Compare cold launches and settled PSS on identical device/data/config; head-unit smoke deferred until available, no invented measurement.
+
+## 2. Garage and odometer
+
+- [ ] **VEH-001 (A/D/S)** Add A and B with brand/model/year and initial actual date/km. New vehicle selected; switch and restart, active selection, current km, Home counts/history/schedules/services all isolated.
+- [ ] **VEH-002 (A/D)** Edit profile/optional fields (nickname, plate, transmission, engine capacity, fuel type, purchase date/price); cancel and save; title/label updates without resetting history.
+- [ ] **VEH-003 (A/D/S)** Archive A with records; history and service details accessible read-only, no new writes/reminders for archived car; active switches to B; archive last active car shows correct empty state.
+- [ ] **VEH-004 (A/D)** Open vehicle/reading form then attempt switch or incoming notification; confirm captured vehicle and explicit discard guard; no cross-car write.
+- [ ] **VEH-005 (A/D)** Required fields/invalid year, dates, negative/over-range km/price rejected with feedback; no partial car or initial reading.
+- [ ] **PHOTO-001 (D)** Choose photo via Android picker; save, restart, thumbnails in Home/Garage. Replace/save, remove/save; cancel picker or cancel staged replacement preserves original saved photo; gallery original unchanged.
+- [ ] **PHOTO-002 (D/A)** Invalid/oversized (>20 MiB) image rejected gracefully; large valid image sampled/re-encoded in private storage, rotation/orientation reasonable, no broad storage permission. Managed old/unreferenced photo cleanup; process-interrupted orphan known limitation.
+- [ ] **ODO-001 (A/D/S)** Current 185000 km, insert older 170000 km with earlier date; history chronological, latest remains 185000 and maintenance reflects actual current km.
+- [ ] **ODO-002 (A/D)** Add reading starts blank actual km and shows last recorded reference; today's date/default picker, notes, Save with blank/negative/future/conflicting km/date rejected. No stored value until successful Save.
+- [ ] **ODO-003 (A/D)** Edit/delete unlinked manual reading (cancel/confirm deletion); recompute current mileage/due, latest marker/source; cannot delete last reading or directly edit/delete linked service reading.
+- [ ] **ODO-004 (A/D)** Multiple same-day valid observations ordered stably; duplicate date/km or conflicting chronology rejected, no accidental double write. Backdated edit respects neighbors.
+- [ ] **ODO-005 (D)** History for archived vehicle is read-only and isolated; restart preserves notes, mileage and history.
+
+## 3. Maintenance schedule and dashboard
+
+- [ ] **MNT-001 (A/D/S)** Create starter template, Review then Cancel; no schedule. Review/Save again; name, interval, warning, due and tracking basis agree; same template marked added for A, still available for B.
+- [ ] **MNT-002 (A/D)** Custom date-only (day/month/year), mileage-only and combined mode; validate name, positive active intervals, required warning >=0 (0 valid), valid manual basis and date picker. Inactive fields don't impose requirements.
+- [ ] **MNT-003 (A/D/S)** Default initial date/km from current actual reading on add when applicable; manual overrides retained; blank mileage follows documented add default; edit exposes basis. No synthetic odometer or completion created.
+- [ ] **MNT-004 (A/D)** Date-only, mileage-only, combined strongest known status wins; test Up to date, Due soon, Due, Overdue, Disabled/missing basis. Per-schedule warnings drive dashboard independently of global notification lead. No invented missing date/km.
+- [ ] **MNT-005 (A/D)** Counts, list sort, all filters and no matching/empty states; Home counts match same active vehicle; refresh after add/edit/reading/service/archive, no leak when switching.
+- [ ] **MNT-006 (A/D)** Detail shows original/effective due, initial/latest completion basis, warning, enabled state and completion history. Edit name/warning only (preserve cycle/history); change interval/basis (recompute), review cancel keeps old values. Disable/re-enable; notification suppression/eligibility and snooze cycle cleanup.
+- [ ] **MNT-007 (A)** Existing effective one-time due override repository/engine fixture: original due 185000, adjusted 186000, next regular interval after completion at 186000 =191000; edits/completion invalidate obsolete override, original/history preserved. **No current native UI for creating one-time adjustment**; repository/engine only, not a manual feature.
+- [ ] **MNT-008 (A)** Calendar month-end/leap-year and UTC date arithmetic, local day rollover; valid positive interval; unknown completion mileage does not reuse initial basis.
+- [ ] **MNT-009 (A/D)** Explicit car ownership: same template independent across vehicles, foreign schedule ID rejected, archived writes blocked; restarting preserves current schedules/filter/navigation where supported.
+
+## 4. Quick Complete (Phase 2.4)
+
+- [ ] **QCK-001 (A/D/S)** Due Oil 185000; Mark as completed on A, actual date and blank actual odometer with last km reference. Cancel leaves no new event/service/reading; empty actual km rejected. Enter 185100, preview next regular due 190100 and save.
+- [ ] **QCK-002 (A/D)** Free/zero-cost quick check creates one simple linked service/event, no cost line; actual km/date optional notes persisted; reuse same-date/km existing reading instead of duplicate; Home and detail/history refresh.
+- [ ] **QCK-003 (A/D/S)** Correct completion: blank km blocked; valid corrected km/date/notes update existing service/event, recalc next due and linked odometer; shared/manual readings stay. Older correction doesn't reset unrelated latest cycle.
+- [ ] **QCK-004 (A/D)** Remove completion: cancel first; confirm removes only simple associated event/service and orphan owned reading; recompute previous valid baseline; shared/manual history retained. Multi-task/complex service uses Open Service Record, not destructive simple removal.
+- [ ] **QCK-005 (A)** Invalid/duplicate, foreign car, archived car, invalid chronology and forced intermediate SQL failure reject/roll back complete/correction/removal; notification reconciliation only after commit. Null-mileage legacy completion readable; correction requires actual mileage.
+
+## 5. Service records and history (Phase 2.5)
+
+- [ ] **SVC-001 (A/D/S)** Record Service entry from Home, Maintenance, history; full-page view, no underlying nav/popup, scroll/keyboard, fixed Save/Cancel; actual date + blank km, optional notes, standalone zero selected tasks and zero items allowed; blank mileage blocks new/edit Save, no fabricated reading.
+- [ ] **SVC-002 (A/D)** Add/delete rows for Part, Labor, Combined; name, default quantity 1, fractional positive quantity, optional unit price. Check subtotals, integer IDR, unknown price remains unknown (not 0), explicit 0 is free. Mixed known/unknown total shows incomplete known subtotal; no priced items = unknown. Bad quantity/negative price/no name rejected.
+- [ ] **SVC-003 (A/D/S)** Manually select multiple maintenance tasks, Due/Due soon/Overdue recommendations visible but unchecked by default; one combined price line can complete several tasks without duplicating cost; one actual odometer reading reused. Preview reflects next regular interval; other tasks unchanged.
+- [ ] **SVC-004 (A)** Foreign/disabled/duplicate selections, archived car, invalid chronology, forced event insertion failure and mid-correction failure; atomic rollback preserves previous service/items/events/readings/snoozes, no reminder on failed write. Repeated submission should not create unintended duplicate.
+- [ ] **SVC-005 (A/D/S)** Per-vehicle Service History, deterministic newest ordering and 20-card paging boundaries; empty list, detail read-only, date/km/notes/rows/subtotals/linked tasks clear. From maintenance history Open Service Record targets same car/service.
+- [ ] **SVC-006 (A/D)** Edit Service from detail in full page, retain existing items/tasks/notes; check/uncheck and adjust actual reading/costs. Unchanged linked event IDs and unrelated older/current cycles retained; affected schedule due recomputed; no duplicate charge or unrelated manual reading mutation.
+- [ ] **SVC-007 (A/D)** Delete Service: cancel, then confirm; remove only selected record/owned items/events/orphan readings; previous due and current actual mileage recomputed, unaffected history preserved. Protected legacy Other/extra metadata readable and respected; archived history read-only.
+- [ ] **SVC-008 (A/D)** Legacy historical records with unknown km remain readable, no invented reading or mileage basis; new writes/corrections require actual km.
+- [ ] **SVC-009 (D)** Form dirty Cancel/Back keep/discard, rotation preserves in-memory fields/task selections, invalid Save retains data; successful Save/clean Cancel return to origin (Home/Maintenance/history/detail). No conflicting cross-car data. No service invoice requirement, receipt photo, catalog/workshop link or expense report UI yet.
+
+## 6. Notification settings (.06)
+
+- [ ] **NTF-001 (A/D/S)** Master off on fresh install; explicitly enable. Android 13+ permission request only on enabling; Android 24–32 use system settings with no runtime prompt. Two channels: Maintenance and Odometer. Offline app still usable when denied/revoked.
+- [ ] **NTF-002 (A/D)** Status text accurately reflects allow/deny and each blocked channel; Android notification settings link returns and refreshes. Block one channel without blocking the other.
+- [ ] **NTF-003 (A/D/S)** Send test only when enabled/allowed, repeat replaces one private test notification, tap opens app; master off (including reconciliation without UI) removes test/automatic notifications and alarm. Block maintenance channel, test unavailable/removed at next reconciliation.
+- [ ] **NTF-004 (A/D)** Preference choices: Upcoming/Due/Overdue, 3/7/14/30 days, 100/250/500/1000 km, repeat 1/3/7/14 days, local time, odometer toggle and 7/14/30 days. Save/restart/toggle master retains individual choices; invalid preferences rejected in repository test.
+
+## 7. Automatic reminders and snooze (.07/.08)
+
+- [ ] **REM-001 (A/D/S)** Eligible date-only schedule and stale odometer; before configured time no new time-based alert, background after time eventually delivers (inexact). App resume after time catches up; airplane mode works.
+- [ ] **REM-002 (A/D/S)** Mileage actual reading crosses global upcoming/due/overdue independently of dashboard warning; eligible right after committed write, no estimate. Combined status strongest known dimension; stage switches respected. Missing basis/disabled/archived tasks excluded.
+- [ ] **REM-003 (A/D)** Same stage/cycle dedup: repeatedly resume/refresh/edit unrelated record, no new duplicate. Transition stage replaces tag; overdue repeat only at configured interval and time; stale odometer repeat only after configured interval.
+- [ ] **REM-004 (A/D)** Odometer stale based on actual last update date (not estimated driving), update reading makes stale reminder obsolete, next episode uses new date; toggling odometer off cancels only odometer eligibility.
+- [ ] **REM-005 (A/D/S)** Completion/correction/delete service, interval edit, disable, archive, actual reading correction and master/blocked channel reconciliation remove ineligible alerts; eligibility can be rebuilt when enabled/allowed again.
+- [ ] **SNZ-001 (A/D/S)** Maintenance detail Snooze reminders → Tomorrow/3/7/14/30 days or custom future date; current due date/km/status/regular interval unchanged; list/detail show until. Alert removed, unrelated tasks unaffected; survives app restart.
+- [ ] **SNZ-002 (A/D)** Change snooze then Cancel snooze; invalid/past custom date rejected. At expiry next ordinary reconciliation resumes eligibility; no repeating alerts during active snooze. UTC expiration at selected local reminder time stays fixed if zone changes.
+- [ ] **SNZ-003 (A/D)** Latest cycle completion/correction, relevant interval/basis edit/disable clear snooze; name/warning change or older unrelated completion preserves active cycle. Expired/mismatched snooze ignored; no change in original/effective due or history.
+- [ ] **REM-006 (A)** Inject failure in scheduler after committed service transaction: data remains and later reconcile retries. One inexact daily alarm only, no exact alarm/foreground service/continuous polling. Host/Android test may cover separately; actual Android OS behavior device-only.
+
+## 8. Vehicle grouping, deep links, recovery and final regression (.09/.10)
+
+- [ ] **GRP-001 (A/D/S)** Two eligible A tasks and one B task: two separate native groups; individual children correct, summary count/title and channel correct. Newly eligible children alert at most once per vehicle per reconcile, subject to Android settings.
+- [ ] **GRP-002 (A/D)** Dismiss a child then resume; no same-stage re-post until normal next eligibility. Snooze/complete/disable one child, summary updates and disappears if last child removed; other vehicle independent; older visible .08 notifications rebound quietly on upgrade.
+- [ ] **LNK-001 (A/D/S)** With B selected, tap A task child in cold and warm Activity; A becomes active and correct maintenance detail opens. Multi-child summary opens A Maintenance list; single-child summary opens child target; stale odometer opens correct vehicle blank actual reading.
+- [ ] **LNK-002 (A/D)** Stale/mismatched schedule falls back to correct vehicle list, missing/archived vehicle rejected without changing selection; invalid route ignored, no data write except valid active car selection. Back and rotation safe, no replay of consumed link.
+- [ ] **LNK-003 (D)** Tap reminder while form open; Keep editing retains draft; Open reminder explicitly discards and navigates. No silent cross-car write. Check service editor and mileage/maintenance dialog.
+- [ ] **ALM-001 (A/D/S)** Alarm scheduled once at next configured local time, replacement after settings/resume/timezone/date change; no second alarm, master off cancels alarm, groups, test and delivery metadata; other preferences persist. .10 automated clock/zone and cancellation case.
+- [ ] **ALM-002 (D)** With fresh date-only eligible task not yet delivered, choose near-future reminder time, reboot and unlock without manually launching app; eventually alert arrives. A previously delivered same-stage notification need not reappear. Force-stop can prevent alarms until app reopened; test ordinary launch restores.
+- [ ] **ALM-003 (A/D)** Shift timezone/manual clock forwards and backwards, restore after test; next alarm uses local time (including DST and midnight/year rollover), same-cycle future delivery date normalized after backward correction, no duplicate. Snooze retains original UTC expiration.
+- [ ] **ALM-004 (D)** Update signed APK in place with enabled reminder and pending undelivered task; package replacement rebuilds alarm and preserved preferences/snooze/delivery metadata. Verify background without opening app. Deny/revoke or master off removes applicable alerts on reconciliation.
+- [ ] **REG-001 (D/S)** Full offline smoke: create/switch vehicles → add odometer → create schedule → Quick Complete → multi-task service/history → snooze/notifications → reopen, verify consistency. No crash or data loss; both cars isolated.
+- [ ] **REG-002 (A/S)** Host SQLite v4→v5 preserves legacy data/unknown prices, failed transaction rollback, WAL snapshot and independence; generated 14 tables/11 indexes/10 templates exact. Android compatibility tests reject unsupported version without reset and don't silently import historical Flutter storage. Host snapshot is not app backup/restore.
+- [ ] **REG-003 (D)** Permission/channel denial, battery restrictions, background/relaunch, light/dark, small/landscape, large text, notification permission changes never block core features. Actual delay/reboot results recorded per device.
+- [ ] **REG-004 (A/D)** Release gate: signed artifact name `car_buddy_kotlin_test_0.0.2.10_universal_release.apk`; confirm actual APK/CI tests and lint, signing/size; no regressions and owner acceptance before Phase 3 work.
+
+## 9. Automated regression map
+
+Run from repo root: `python3 -m unittest discover -s test/kotlin_migration -v`, `python3 scripts/generate_native_schema.py`, and `git diff --exit-code -- kotlin-prototype/app/src/main/assets/schema-v4.sql`. With Android SDK/JDK/Gradle available: `gradle -p kotlin-prototype --no-daemon :app:testDebugUnitTest :app:lintRelease`. Signed release verification uses native CI; no polling.
+
+| Test suite | Coverage |
+|---|---|
+| Host test/kotlin_migration | SQLite migration, WAL snapshot, rollback/independence (not an Android backup feature) |
+| FlutterCompatibilityTest | Separate paths, existing v4 fixture, unsupported version fails safely |
+| GarageTest | Reading chronology/duplicate/date and vehicle field validation |
+| DueTest | Calendar/status/combined dimensions, missing basis, overrides, filter/count/preview |
+| MaintenanceRepositoryTest | Template identity, ownership, basis/cycle, snooze, completion/reading reuse, correction/removal/rollback |
+| MaintenanceScreenTest | Schedule review, actual mileage, dirty guard, Home/theme/navigation/layout, Quick Complete, service editor/history, cold/warm route |
+| ServiceRecordTest / ServiceRepositoryTest | Quantities/totals, unknown prices, multi-task editing/rollback, paging/ownership/protected metadata, deletion/reconciliation |
+| ReminderSettingsTest / ReminderRulesTest | Prefs, manual test, date/mileage and status, repeat/dedup, stale readings, local clock/DST |
+| ReminderSchedulerTest | Group/child/summary reconciliation, snooze/cancel/completion, time gating, system action admission, clock rollback, daily alarm replacement/cancellation, blocked-app and master-off test removal |
+
+Device/hardware, actual permissions/channels on different APIs, alarm OS timing, upgrade and background recovery, deep-link form guard, UI layout/diagnostics and remaining cases need manual verification; a test name is not proof of pass.
+
+## 10. Historical acceptance and current gate
+
+| Build/checkpoint | Evidence |
+|---|---|
+| Native K1–K3 / .09–.13 (0.0.1.x) | Owner phone acceptance recorded in migration docs; individual QA outcomes were not recorded; K1 CI passed. |
+| 0.0.2.00 / .01 | .00 installed then mandatory mileage revised; .01 owner accepted. |
+| 0.0.2.02 / .03 | Owner authorized later checkpoints; separate individual acceptance not recorded. |
+| 0.0.2.04 / .05 / .06 | Owner phone acceptance reported. |
+| 0.0.2.08 | Owner-reported phone safe 2026-12-31; [CI run 52913073612](https://github.com/Carousis/CarBuddy/actions/runs/52913073612) tests/lint/build passed in earlier one-time check. Combined .07/.08; no separate .07 artifact. |
+| 0.0.2.09 | Owner-reported phone safe 2026-12-31; CI not independently inspected. |
+| 0.0.2.10 | Implementation/final regression candidate; host checks recorded in phase scope; Android tests/lint/build/APK bytes, individual phone/head-unit cases and owner acceptance not yet verified. |
+
+Do not retroactively mark all cases PASS on the basis of general approval. This document is the QA plan for all implemented native features, not a report claiming each case was executed.
+
+## 11. Future features — NOT RUN / NOT IMPLEMENTED (planning only)
+
+Keep these legacy planned acceptance criteria for later phases, not part of the .10 gate. Repair tasks, catalog, fuel/expenses, tax, workshop bookmarks, utilities/PDF, backup/restore, production release and read-only OBD remain outside current native implementation. Historical Flutter-only or schema-only functionality is not an available native UI. New feature checklists must be added here as each is implemented.
+
+- [ ] **FUT-RPR-001** Repair issue open → monitoring → resolved with linked service, estimate not treated as expenditure.
+- [ ] **FUT-CAT-001** Own part catalog/shared categories/compatibility and snapshot service item references; edit/archive/delete with no history corruption, no duplicate cost.
+- [ ] **FUT-MNT-001** One-time schedule adjustment UI, only if later authorized; original due preserved and normal interval resumes on completion.
+- [ ] **FUT-SVC-001** Optional historical unknown mileage entry, workshop/catalog associations and purchase links only if authorized later; never fabricate reading or duplicate expense.
+
+### Fuel & expenses (P3)
+| ID | Scenario | Expected |
+|---|---|---|
+| FUEL-001 | 20 L for Rp200000 | Rp10000/L; integer money, mL conversion |
+| FUEL-002 | Form open local today, backdate | Correct default and editable historical date; no full/partial option |
+| FUEL-003 | 1000 km reading then 1200 km reading with 20 L second purchase | Estimated 10 km/L (not actual); first purchase excluded from interval estimate, included in total purchases |
+| FUEL-004 | One reading, zero distance/volume, invalid history | No division by zero or fake efficiency; invalid volume rejected |
+| FUEL-005 | Edit/delete fuel | Odometer and calculations recomputed |
+| EXP-001 | Parts Rp320000 + labor Rp50000 | Total Rp370000 |
+| EXP-002 | Prior manual purchase Rp320000 linked as own part, service labor Rp50000 | Rp370000 across dates; Rp50000 paid at service; no duplicate |
+| EXP-003 | Link purchase to multiple lines beyond amount / different car | Invalid allocation/link rejected |
+| EXP-004 | Delete linked purchase | Require unlink/reclassification or block; no silent loss |
+| EXP-005 | Dates/category/vehicle filters and all-car report | Exact sums matched to source, historical edits reflect without duplicated ledger |
+| EXP-006 | Repair estimated cost or free maintenance | Not expense |
+
+### Tax & places (P4)
+| ID | Scenario | Expected |
+|---|---|---|
+| TAX-001 | One manually entered payment linked to annual and five-year schedules | One expense; user-confirmed next dates for both |
+| TAX-002 | Optional breakdown | Sum matches manual total; no automatic regulatory estimate |
+| TAX-003 | Edit due/payment, revoke permissions | Notification reconciliation and dashboard correct |
+| TAX-004 | Historical payment edit with later confirmed date | No unintended overwrite of later schedule |
+| PLC-001 | Workshop multiple categories and custom city/category | Filter and shared list work offline |
+| PLC-002 | Tap Google Maps link, offline/no handler/invalid URL | External launch if available, graceful error otherwise (device) |
+| PLC-003 | Link workshop to service, then archive/remove | Service history retained; no unintended cascade |
+
+### Utilities and release (P5/6)
+| ID | Scenario | Expected |
+|---|---|---|
+| CLN-001 | Stationary zero calibration, known orientation/tilt | Pitch/roll direction and calibration consistent (device) |
+| CLN-002 | Portrait/landscape, unsupported sensor | Correct axes or clear unavailable; no misleading safety claim (device) |
+| PDF-001 | Export selected car/range and full service book | Accurate profile/items/costs/dates; PDF opens with readable pages, no other car leakage |
+| PDF-002 | Share/print/cancel and optional photo/receipts | System integration works, cancellation harmless (device) |
+| BKP-001 | Corrupt/truncated backup | Rejected without changing active DB/files |
+| BKP-002 | Export/restore all vehicles, photos, settings | Data parity on fresh test install/other device; user confirmation; notifications rebuilt |
+| BKP-003 | Unsupported newer schema, path traversal, oversize, interrupted restore | Reject safely, preserve old data; no partial overwrite |
+| MIG-001 | Upgrade prior signed APK with real-like fixture | Same app/signing identity; migration succeeds, all history retained (device/integration) |
+| MIG-002 | Migration failure | Clearly reported, no destructive reset |
+| REL-001 | Airplane mode, principal end-to-end workflows | All core features operate offline; external map availability documented |
+| REL-002 | Permission denial, restart, small screen, light/dark | No blocking crash, usable error/empty states and no clipped critical labels |
+| REL-003 | Signed APK CI and owner acceptance | Installable/update-compatible APK with artifact/tag/known limitations; owner explicitly approves |
+
+### Deferred OBD2 (P7)
+| ID | Scenario | Expected |
+|---|---|---|
+| OBD-001 | Actual Classic ELM327 and target ECU | Pair/connect/init, protocol and PID support verified (device/car) |
+| OBD-002 | Known sample replies and malformed/timeouts | Verified decoding, proper scale/units, error state not guessed values |
+| OBD-003 | Unsupported/missing/stale sensor | Unavailable/stale label, never fake zero/old live value |
+| OBD-004 | Disconnect/reconnect, permission refusal | Safe recovery, core usable, sessions not corrupted (device) |
+| OBD-005 | Read DTC, freeze frame supported/not supported | Correct read-only response/description or unknown; no clear/reset commands |
+| OBD-006 | Record multiple selected sensors, stop, CSV | Timestamps/units/data preserved, min/max/avg correct, valid export |
+| OBD-007 | User-configured sensor warning | Configurable alert only for valid sample, no repeated flood or invented safe limits |
+| OBD-008 | No adapter and offline regression | All 1.0 functions still work |
+
+### Reporting
+For each test record ID, status (Pass/Fail/Not run/Blocked), commit/build, fixture/device/OS, observations or evidence, defect link and owner signoff if manual. Automated test failure blocks gate. Do not claim device tests passed without actual testing. Review compatibility, privacy and backups before sharing APK. Keep test data synthetic and secrets/private documents out of public repository.
+
+
+Historical design/test detail: [TEST_PLAN.md](TEST_PLAN.md), [KOTLIN_MIGRATION.md](KOTLIN_MIGRATION.md), [Phase 2.4](PHASE_2_4_SCOPE.md), [Phase 2.5](PHASE_2_5_SCOPE.md), [Phase 2.6](PHASE_2_6_SCOPE.md).

@@ -1,5 +1,7 @@
 # Acceptance criteria and test plan
 
+**Canonical active QA plan:** [QAChecklist.md](QAChecklist.md) consolidates all implemented native features, runnable checks, future case planning and reporting. Keep this document as historical design/test-plan context (including Flutter-only cases); use the QA checklist for all new runs and updates.
+
 Phase 0 implementation and test results are tracked in PHASE_0_REPORT.md. Phase 1 verification is tracked in PHASE_1_REPORT.md. Phase 2 onward tests are Not run. Use synthetic data, deterministic clock and DB fixtures, real Android owner tests where specified. Unit tests for pure rules; widgets for forms/states; integration tests for atomic transactions, migrations and backup; manual/device tests for OS/hardware. Report actual result, build SHA/APK, environment and steps for failures. Every phase also runs previous regression suite, format check, static analysis and CI APK build. Owner approval required before next phase. Review actual APK size growth and asset/dependency changes according to [APK optimization](APK_OPTIMIZATION.md) for each phase.
 
 ## Foundation (P0)
@@ -161,8 +163,12 @@ See [Phase 2.6 scope](PHASE_2_6_SCOPE.md). Verify opt-in, native channels and pe
 
 
 ## Native .07/.08 — combined reminder scheduling and snooze
-See [Phase 2.6 scope and phone checklist](PHASE_2_6_SCOPE.md). Test date/mileage independently and combined, status switches, reminder time and deduplication/overdue repeat, stale odometer, permission, master off, edits/archives/completion/correction and per-cycle snooze/change/cancel/expiry. Existing maintenance status and data unchanged by snooze. Real devices verify inexact background delivery; reboot/time-change/grouping/deep links remain .09. .08 Android tests, lint and build passed in owner-requested one-time CI verification; phone acceptance pending; no polling.
+See [Phase 2.6 scope and phone checklist](PHASE_2_6_SCOPE.md). Test date/mileage independently and combined, status switches, reminder time and deduplication/overdue repeat, stale odometer, permission, master off, edits/archives/completion/correction and per-cycle snooze/change/cancel/expiry. Existing maintenance status and data unchanged by snooze. Real devices verify inexact background delivery; reboot/time-change/grouping/deep links remain .09. .08 Android tests, lint and build passed in owner-requested one-time CI verification; owner phone acceptance reported for .08 on 2026-12-31; no polling.
 
 ## Native .09 — notification grouping, routing and recovery
 
-See [Phase 2.6 phone checklist](PHASE_2_6_SCOPE.md#09-verification). New Robolectric cases cover two vehicle groups, distinct child/summary PendingIntents, dismissal and archive cleanup, accepted receiver actions, clock rollback, cold/warm Activity routing and same-car schedule validation. On-device test reboot/unlock without launching app, time and timezone changes, channel/master switches, stale routes and unsaved-form confirmation. Inexact OS delivery may be delayed; force-stop recovery requires app launch. Android tests/lint/build and device acceptance pending; no CI polling.
+See [Phase 2.6 phone checklist](PHASE_2_6_SCOPE.md#09-verification). New Robolectric cases cover two vehicle groups, distinct child/summary PendingIntents, dismissal and archive cleanup, accepted receiver actions, clock rollback, cold/warm Activity routing and same-car schedule validation. On-device test reboot/unlock without launching app, time and timezone changes, channel/master switches, stale routes and unsaved-form confirmation. Inexact OS delivery may be delayed; force-stop recovery requires app launch. Android tests/lint/build not independently inspected; owner reported .09 safe on phone on 2026-12-31; no CI polling.
+
+## Native .10 — final regression
+
+Owner accepted .08 and .09 on phone and authorized .10. Added alarm replacement/local-clock/DST/master-off cancellation regression and centralized test-notification cleanup. All new and historical native cases, run records and future scope are in [QAChecklist.md](QAChecklist.md). .10 Android tests/lint/build, APK size and owner acceptance pending; no CI polling.

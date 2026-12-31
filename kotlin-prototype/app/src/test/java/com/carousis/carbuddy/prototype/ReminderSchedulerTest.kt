@@ -1,5 +1,6 @@
 package com.carousis.carbuddy.prototype
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
@@ -15,6 +16,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.SQLiteMode
 import java.util.Calendar
+import java.util.TimeZone
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
@@ -151,5 +153,56 @@ class ReminderSchedulerTest {
         ReminderScheduler.reconcile(context)
         assertEquals(sent.date, ReminderDelivery.decode(delivery.getString(tag, null))!!.date)
         assertTrue(manager.activeNotifications.isEmpty())
+    }
+
+    @Test fun dailyAlarmReschedulesAcrossClockAndZoneChangesAndMasterOffCancelsEverything() {
+        val settings = ReminderSettings(enabled = true, hour = 8, minute = 15)
+        prefs.save(settings)
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val alarms = shadowOf(alarm)
+        val clock = Calendar.getInstance(TimeZone.getTimeZone("Asia/Jakarta")).apply {
+            set(Calendar.HOUR_OF_DAY, 7)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            add(Calendar.DAY_OF_MONTH, 2)
+        }
+        ReminderScheduler.reconcile(context, clock)
+        val first = alarms.scheduledAlarms.single()
+        assertEquals(nextReminderTime(clock, settings), first.getTriggerAtMs())
+        assertEquals(AlarmManager.RTC_WAKEUP, first.getType())
+        assertEquals(0L, first.getIntervalMs())
+        assertTrue(first.isAllowWhileIdle())
+        // Reconciliation replaces the same PendingIntent, not a second alarm.
+        ReminderScheduler.reconcile(context, clock)
+        assertEquals(1, alarms.scheduledAlarms.size)
+        val changed = (clock.clone() as Calendar).apply {
+            timeZone = TimeZone.getTimeZone("America/Los_Angeles")
+        }
+        ReminderScheduler.reconcile(context, changed)
+        assertEquals(nextReminderTime(changed, settings), alarms.scheduledAlarms.single().getTriggerAtMs())
+        assertNotEquals(first.getTriggerAtMs(), alarms.scheduledAlarms.single().getTriggerAtMs())
+        changed.add(Calendar.DAY_OF_MONTH, 1)
+        ReminderScheduler.reconcile(context, changed)
+        assertEquals(nextReminderTime(changed, settings), alarms.scheduledAlarms.single().getTriggerAtMs())
+
+        val notifications = ReminderNotifications(context)
+        assertTrue(notifications.sendTest())
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        assertTrue(manager.activeNotifications.any { it.id == ReminderNotifications.TEST_ID })
+        // Android can block notifications without altering CarBuddy's master preference.
+        shadowOf(manager).setNotificationsEnabled(false)
+        ReminderScheduler.reconcile(context, changed)
+        assertTrue(manager.activeNotifications.isEmpty())
+        assertTrue(prefs.load().enabled)
+        shadowOf(manager).setNotificationsEnabled(true)
+        assertTrue(notifications.sendTest())
+        // Even without going through the Settings view, master-off reconciliation clears the test.
+        prefs.save(settings.copy(enabled = false))
+        ReminderScheduler.reconcile(context, changed)
+        assertTrue(alarms.scheduledAlarms.isEmpty())
+        assertTrue(manager.activeNotifications.isEmpty())
+        assertTrue(delivery.all.isEmpty())
+        assertEquals(settings.copy(enabled = false), prefs.load())
     }
 }
