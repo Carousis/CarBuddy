@@ -2,6 +2,13 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.09 — Home, Maintenance and reminder icons (test)
+
+- Home: Update odometer (renamed), Odometer history, Record Fuel, Record Service, Add Expense and Service History get native icons. Maintenance: service actions, Add schedule, Filter, list/detail Back and schedule review Back get icons. Expenses overview unchanged.
+- Ten existing maintenance templates get distinct icons by stable template ID, including renamed schedules; custom schedules use generic maintenance. Individual notification and single-child summary use the task icon; multiple-child summaries use maintenance. Stale odometer uses the odometer icon. Existing visible notifications refresh without changing delivery identity or reviving dismissed children.
+- Tools: Inclinometer has its own icon. Compact icon buttons keep at least 48 dp and expand for wrapped text; no new dependency, schema, permissions, signing or business-rule changes.
+- Host 19/19 PASS; schema unchanged; all 35 drawable XML and references checked, ten template IDs verified. Android tests/build/device pending, no CI polling. [UI QA](docs/QA_UI_ICONS_0.0.5.09.md).
+
 ## 0.0.5.08 — Native action affordances (test)
 
 - Settings is now a 48 dp gear icon with accessibility label, tooltip on API 26+, and selected state. Secondary actions use themed rounded outlines; primary actions remain filled; disabled actions use muted styling.

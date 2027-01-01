@@ -430,8 +430,8 @@ class MainActivity : Activity() {
         shortLabel(vehicle, active.km?.let { String.format(Locale.US, "%,d km", it) } ?: "Unknown odometer", 30f, medium = true)
         db.latestReadingDate(active.id)?.let { shortLabel(vehicle, "Recorded $it", 12f, ui.muted) }
         val readings = ui.row(vehicle)
-        ui.compactAction(readings, "Add odometer reading", true) { attempt { readingForm(db, active, null) } }
-        ui.compactAction(readings, "Odometer history") { attempt { history(db, active) } }
+        ui.compactAction(readings, "Update odometer", true, icon = R.drawable.ic_odometer) { attempt { readingForm(db, active, null) } }
+        ui.compactAction(readings, "Odometer history", icon = R.drawable.ic_history) { attempt { history(db, active) } }
 
         val costs = ui.card(left, compact = true)
         val metrics = ui.row(costs)
@@ -476,11 +476,11 @@ class MainActivity : Activity() {
         } catch (_: Exception) { shortLabel(maintenance, "Maintenance summary unavailable.", 13f, ui.muted) }
         val quick = ui.card(actions, compact = true)
         val first = ui.row(quick)
-        ui.compactAction(first, "Record Fuel", true) { fuelScreen.recordNew(db.fuel, active) }
-        ui.compactAction(first, "Record Service", true) { serviceScreen.recordNew(db.services, active) }
+        ui.compactAction(first, "Record Fuel", true, icon = R.drawable.ic_fuel) { fuelScreen.recordNew(db.fuel, active) }
+        ui.compactAction(first, "Record Service", true, icon = R.drawable.ic_maintenance) { serviceScreen.recordNew(db.services, active) }
         val second = ui.row(quick)
-        ui.compactAction(second, "Add Expense") { expenseScreen.recordNew(db.expenses, active) }
-        ui.compactAction(second, "Service History") { serviceScreen.showHistory(active) }
+        ui.compactAction(second, "Add Expense", icon = R.drawable.ic_expenses) { expenseScreen.recordNew(db.expenses, active) }
+        ui.compactAction(second, "Service History", icon = R.drawable.ic_history) { serviceScreen.showHistory(active) }
         if (MULTI_VEHICLE_ENABLED) ui.action(quick, "Switch car") { page = Page.GARAGE; render() }
     }
 
@@ -488,7 +488,7 @@ class MainActivity : Activity() {
         val card = ui.card(parent)
         ui.label(card, "Quick Tools", 20f, medium = true)
         val available = inclinometerSensor(sensorManager(this)) != null
-        ui.action(card, "Inclinometer", icon = R.drawable.ic_tools) {
+        ui.action(card, "Inclinometer", icon = R.drawable.ic_inclinometer) {
             startActivity(Intent(this, InclinometerActivity::class.java)
                 .putExtra("dark", ui.dark))
         }.apply {

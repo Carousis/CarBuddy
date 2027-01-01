@@ -72,16 +72,21 @@ internal class ReminderNotifications(private val context: Context) {
     fun activeChildren(): Map<String, Notification> = manager.activeNotifications
         .filter { it.id == AUTOMATIC_ID && it.tag != null }.associate { it.tag!! to it.notification }
 
-    // Rebind already-visible .08 notifications silently; never revive a dismissed child.
+    @Suppress("DEPRECATION")
+    private fun iconMatches(notification: Notification, iconRes: Int): Boolean =
+        if (Build.VERSION.SDK_INT >= 28) notification.smallIcon?.resId == iconRes
+        else notification.icon == iconRes
+
+    // Rebind already-visible notifications silently; never revive a dismissed child.
     fun needsUpdate(candidate: ReminderCandidate, existing: Notification): Boolean =
-        existing.group != groupKey(candidate.vehicleId) ||
+        existing.group != groupKey(candidate.vehicleId) || !iconMatches(existing, candidate.iconRes) ||
             existing.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() != candidate.title ||
             existing.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() != candidate.message
 
     @Suppress("DEPRECATION")
     fun post(candidate: ReminderCandidate): Boolean {
         if (!canPost(candidate.channel)) return false
-        val builder = builder(candidate.channel).setSmallIcon(R.drawable.ic_maintenance)
+        val builder = builder(candidate.channel).setSmallIcon(candidate.iconRes)
             .setContentTitle(candidate.title).setContentText(candidate.message)
             .setStyle(Notification.BigTextStyle().bigText(candidate.message))
             .setContentIntent(launch(candidate.route())).setAutoCancel(true)
@@ -105,6 +110,7 @@ internal class ReminderNotifications(private val context: Context) {
             val first = children.first()
             val fresh = children.firstOrNull { it.tag in newlyPosted }
             val existing = old[tag]
+            val icon = if (children.size == 1) first.iconRes else R.drawable.ic_maintenance
             val channel = fresh?.channel ?: if (Build.VERSION.SDK_INT >= 26)
                 existing?.channelId?.takeIf { id -> children.any { it.channel == id } } ?: first.channel
                 else first.channel
@@ -115,7 +121,7 @@ internal class ReminderNotifications(private val context: Context) {
             val title = first.vehicleLabel
             val message = if (children.size == 1) "1 reminder" else "${children.size} reminders"
             val lines = children.sortedBy { it.tag }.map { "${it.title} · ${it.message}" }
-            if (fresh == null && existing != null &&
+            if (fresh == null && existing != null && iconMatches(existing, icon) &&
                 existing.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() == title &&
                 existing.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() == message &&
                 existing.extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.map { it.toString() } == lines &&
@@ -124,7 +130,7 @@ internal class ReminderNotifications(private val context: Context) {
             val route = if (children.size == 1) first.route() else ReminderRoute(first.vehicleId)
             val inbox = Notification.InboxStyle().setBigContentTitle(title)
             lines.forEach { inbox.addLine(it) }
-            val builder = builder(channel).setSmallIcon(R.drawable.ic_maintenance)
+            val builder = builder(channel).setSmallIcon(icon)
                 .setContentTitle(title).setContentText(message).setStyle(inbox)
                 .setContentIntent(launch(route)).setGroup(tag).setGroupSummary(true)
                 .setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE)

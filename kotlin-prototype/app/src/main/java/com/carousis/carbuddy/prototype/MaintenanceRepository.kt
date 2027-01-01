@@ -219,7 +219,7 @@ internal class MaintenanceRepository(
             } else original
         }
         return ScheduleDetail(plan, MaintenanceEntry(schedule.id, plan.name, plan.enabled, result,
-            snoozedUntil(schedule.id, completion?.first)), km, archived, completion?.second, completedKm, completion?.first)
+            snoozedUntil(schedule.id, completion?.first), templateId = schedule.templateId), km, archived, completion?.second, completedKm, completion?.first)
     }
 
     fun snooze(carId: String, scheduleId: String, expectedCycle: String, until: Long) = write {

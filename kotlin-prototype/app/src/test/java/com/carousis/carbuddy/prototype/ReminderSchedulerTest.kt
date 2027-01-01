@@ -132,6 +132,47 @@ class ReminderSchedulerTest {
         assertEquals(2, manager.activeNotifications.size)
     }
 
+    @Test fun templateIconsFollowIndividualRemindersAndGroupSize() {
+        prefs.save(ReminderSettings(enabled = true, odometer = false))
+        val (car, oil, tire) = Store(context).use { store ->
+            store.addCar(VehicleDetails("A", "One", 2004), 1000L, today())
+            val car = store.activeId()!!
+            val templates = store.maintenance.templates()
+            val oilTemplate = templates.single { it.plan.name == "Engine oil" }
+            val tireTemplate = templates.single { it.plan.name == "Tire pressure check" }
+            val oil = store.maintenance.saveSchedule(car, MaintenancePlan("Renamed oil", intervalKm = 1000L,
+                initialKm = 0L), templateId = oilTemplate.id)
+            val tire = store.maintenance.saveSchedule(car, MaintenancePlan("Renamed tire", intervalKm = 1000L,
+                initialKm = 0L), templateId = tireTemplate.id)
+            assertEquals(R.drawable.ic_oil, maintenanceIcon(store.maintenance.scheduleDetail(car, oil).entry.templateId))
+            assertEquals(R.drawable.ic_tire, maintenanceIcon(store.maintenance.dashboard(car).entries.single { it.id == tire }.templateId))
+            Triple(car, oil, tire)
+        }
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        ReminderScheduler.reconcile(context)
+        fun notification(tag: String) = manager.activeNotifications.single { it.tag == tag }.notification
+        val oilTag = "maintenance:$oil"
+        val tireTag = "maintenance:$tire"
+        val summaryTag = "reminders:$car"
+        assertEquals(R.drawable.ic_oil, notification(oilTag).smallIcon.resId)
+        assertEquals(R.drawable.ic_tire, notification(tireTag).smallIcon.resId)
+        assertEquals(R.drawable.ic_maintenance, notification(summaryTag).smallIcon.resId)
+        assertEquals(R.drawable.ic_maintenance, maintenanceIcon(null))
+        val sent = delivery.getString(oilTag, null)
+        // An existing visible child from an older version gets its icon refreshed
+        // without creating a new delivery or reviving a dismissed sibling.
+        val old = Notification.Builder.recoverBuilder(context, notification(oilTag))
+            .setSmallIcon(R.drawable.ic_maintenance).build()
+        manager.notify(oilTag, ReminderNotifications.AUTOMATIC_ID, old)
+        ReminderScheduler.reconcile(context)
+        assertEquals(R.drawable.ic_oil, notification(oilTag).smallIcon.resId)
+        assertEquals(sent, delivery.getString(oilTag, null))
+        manager.cancel(tireTag, ReminderNotifications.AUTOMATIC_ID)
+        ReminderScheduler.reconcile(context)
+        assertFalse(manager.activeNotifications.any { it.tag == tireTag })
+        assertEquals(R.drawable.ic_oil, notification(summaryTag).smallIcon.resId)
+    }
+
     @Test fun supportedSystemBroadcastsAndClockRollbackPreserveDeduplication() {
         assertTrue(acceptsReminderBroadcast(null))
         assertTrue(acceptsReminderBroadcast(Intent.ACTION_BOOT_COMPLETED))

@@ -24,7 +24,8 @@ internal data class ScheduleTemplate(val id: String, val plan: MaintenancePlan, 
 internal data class Schedule(val id: String, val templateId: String?, val plan: MaintenancePlan)
 
 internal data class MaintenanceEntry(val id: String, val name: String, val enabled: Boolean, val due: MaintenanceDue,
-                                     val snoozedUntil: Long? = null, val progress: Float? = null) {
+                                     val snoozedUntil: Long? = null, val progress: Float? = null,
+                                     val templateId: String? = null) {
     val status get() = if (!enabled) DashboardStatus.DISABLED else when (due.status) {
         MaintenanceStatus.OVERDUE -> DashboardStatus.OVERDUE
         MaintenanceStatus.DUE -> DashboardStatus.DUE

@@ -66,6 +66,7 @@ class ReminderRulesTest {
         assertNull(odometerReminder(car, "2024-12-01", "2024-12-14", settings, true))
         val stale = odometerReminder(car, "2024-12-01", "2024-12-15", settings, true)!!
         assertEquals(14, stale.repeatDays!!)
+        assertEquals(R.drawable.ic_odometer, stale.iconRes)
         assertNull(odometerReminder(car, null, "2024-12-15", settings, true))
         assertNull(odometerReminder(car, "2024-12-01", "2024-12-15", settings.copy(odometer = false), true))
         val clock = Calendar.getInstance(TimeZone.getTimeZone("Asia/Jakarta")).apply {

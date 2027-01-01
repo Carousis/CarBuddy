@@ -86,10 +86,10 @@ internal class MaintenanceScreen(
         ui.label(vehicle, car.details.label, 22f, medium = true)
         ui.label(vehicle, "Current odometer: ${mileage(car.km)}", 16f, ui.muted)
         val actions = ui.row(vehicle)
-        ui.compactAction(actions, "Record Service", true) { serviceScreen.recordNew(store.services, car) }
-        ui.compactAction(actions, "Service History") { serviceScreen.showHistory(car) }
+        ui.compactAction(actions, "Record Service", true, icon = R.drawable.ic_maintenance) { serviceScreen.recordNew(store.services, car) }
+        ui.compactAction(actions, "Service History", icon = R.drawable.ic_history) { serviceScreen.showHistory(car) }
         if (selected != null) {
-            button(parent, "Back to schedules") { back(); refresh() }
+            ui.action(parent, "Back to schedules", icon = R.drawable.ic_back) { attempt { back(); refresh() } }
             showDetail(parent, repo, car, repo.scheduleDetail(car.id, selected))
         } else {
             val dashboard = repo.dashboard(car.id)
@@ -106,8 +106,8 @@ internal class MaintenanceScreen(
             count("Due / soon", dashboard.count(DashboardStatus.DUE) + dashboard.count(DashboardStatus.DUE_SOON), ui.due)
             count("Up to date", dashboard.count(DashboardStatus.UP_TO_DATE), ui.accentText)
             val controls = ui.row(summary)
-            ui.compactAction(controls, "Add schedule", primary = true) { attempt { chooseTemplate(repo, car) } }
-            ui.compactAction(controls, "Filter: ${filter.label}") {
+            ui.compactAction(controls, "Add schedule", primary = true, icon = R.drawable.ic_add) { attempt { chooseTemplate(repo, car) } }
+            ui.compactAction(controls, "Filter: ${filter.label}", icon = R.drawable.ic_filter) {
                 AlertDialog.Builder(this).setTitle("Filter schedules").setSingleChoiceItems(
                     DashboardFilter.entries.map { it.label }.toTypedArray(), filter.ordinal
                 ) { dialog, index ->
@@ -132,6 +132,7 @@ internal class MaintenanceScreen(
                     refresh()
                 }.apply {
                     setTextColor(statusColor)
+                    ui.setActionIcon(this, maintenanceIcon(entry.templateId))
                     layoutParams = LinearLayout.LayoutParams(-1, -2)
                 }
                 ui.label(card, dueLabel(entry.due), 14f, ui.muted)
@@ -483,6 +484,7 @@ internal class MaintenanceScreen(
                                 if (reviewDialog === it) reviewDialog = null
                             }
                             it.show()
+                            ui.setActionIcon(it.getButton(AlertDialog.BUTTON_NEGATIVE), R.drawable.ic_back)
                         }
                 }
             }

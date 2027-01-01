@@ -121,7 +121,11 @@ class PersonalDashboardTest {
                     activity.onConfigurationChanged(activity.resources.configuration)
                     shadowOf(Looper.getMainLooper()).idle()
                 }
+                for (label in listOf("Update odometer", "Odometer history", "Record Fuel", "Record Service",
+                    "Add Expense", "Service History")) assertNotNull(named(label).compoundDrawablesRelative[0])
                 click("Maintenance")
+                for (label in listOf("Record Service", "Service History", "Add schedule", "Filter: All", "Oil · Due"))
+                    assertNotNull(named(label).compoundDrawablesRelative[0])
                 separate(named("Add schedule"), named("Oil · Due"))
                 // Short landscape with and without a navigation rail must match Home.
                 rotate("w780dp-h360dp-land")
@@ -137,10 +141,12 @@ class PersonalDashboardTest {
                 named("Mark as completed")
                 rotate("w1024dp-h600dp-land")
                 named("Mark as completed")
+                assertNotNull(named("Back to schedules").compoundDrawablesRelative[0])
                 click("Back to schedules")
                 separate(named("Filter: Needs attention"), named("Oil · Due"))
 
                 click("Expenses")
+                assertNull(named("Fuel Log").compoundDrawablesRelative[0])
                 separate(named("Total expenses"), named("Recent transactions"))
                 rotate("w780dp-h360dp-land")
                 separate(named("Total expenses"), named("Recent transactions"))

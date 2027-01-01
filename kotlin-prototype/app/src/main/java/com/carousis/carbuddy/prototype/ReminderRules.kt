@@ -8,7 +8,8 @@ internal data class ReminderCandidate(
     val tag: String, val channel: String, val identity: String,
     val vehicleId: String, val vehicleLabel: String, val scheduleId: String?,
     val title: String, val message: String, val repeatDays: Int? = null,
-    val ready: Boolean = true, val repeatReady: Boolean = ready
+    val ready: Boolean = true, val repeatReady: Boolean = ready,
+    val iconRes: Int = R.drawable.ic_maintenance
 )
 
 internal fun reminderDaysBetween(from: String, to: String): Long =
@@ -45,7 +46,7 @@ internal fun maintenanceReminder(car: Car, detail: ScheduleDetail, date: String,
         car.details.label + " — " + label,
         detail.entry.name + " · " + target,
         if (stage == MaintenanceStatus.OVERDUE) settings.overdueRepeatDays else null,
-        timeReached || byKm == stage, timeReached)
+        timeReached || byKm == stage, timeReached, maintenanceIcon(detail.entry.templateId))
 }
 
 internal fun odometerReminder(car: Car, latestDate: String?, date: String,
@@ -55,7 +56,7 @@ internal fun odometerReminder(car: Car, latestDate: String?, date: String,
     if (days < settings.odometerDays) return null
     return ReminderCandidate("odometer:" + car.id, ReminderNotifications.ODOMETER_CHANNEL, latestDate, car.id, car.details.label, null,
         car.details.label + " — Update odometer", "Last recorded: $latestDate ($days days ago).",
-        settings.odometerDays, timeReached)
+        settings.odometerDays, timeReached, iconRes = R.drawable.ic_odometer)
 }
 
 internal data class ReminderDelivery(val identity: String, val date: String) {

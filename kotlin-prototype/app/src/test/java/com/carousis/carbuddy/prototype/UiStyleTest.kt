@@ -32,10 +32,17 @@ class UiStyleTest {
             val save = ui.action(parent, "Save", primary = true, icon = R.drawable.ic_save) { clicks++ }
             save.isEnabled = false
             assertEquals(ui.muted, save.currentTextColor)
-            val compact = ui.compactAction(parent, "Add odometer reading") { clicks++ }
-            assertEquals("Add odometer reading", compact.text.toString())
+            val compact = ui.compactAction(parent, "Add Expense") { clicks++ }
+            assertEquals("Add Expense", compact.text.toString())
             assertNull(compact.compoundDrawablesRelative[0])
             assertEquals(ui.dp(48), compact.layoutParams.height)
+            val update = ui.compactAction(parent, "Update odometer", primary = true,
+                icon = R.drawable.ic_odometer) { clicks++ }
+            assertEquals("Update odometer", update.text.toString())
+            assertNotNull(update.compoundDrawablesRelative[0])
+            assertEquals(ui.dp(16), update.compoundDrawablesRelative[0].bounds.width())
+            assertEquals(-2, update.layoutParams.height)
+            assertTrue(update.minimumHeight >= ui.dp(48))
             val settings = ui.iconAction(parent, "Settings", R.drawable.ic_settings) { clicks++ }
             assertEquals("Settings", settings.contentDescription.toString())
             assertNotNull(settings.drawable)

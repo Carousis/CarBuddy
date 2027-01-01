@@ -78,6 +78,11 @@ internal class UiStyle(private val context: Context, val dark: Boolean) {
             setTintList(colors)
         }
 
+    fun setActionIcon(button: Button, icon: Int, size: Int = 20, gap: Int = 8) {
+        button.setCompoundDrawablesRelative(actionIcon(icon, size, button.textColors), null, null, null)
+        button.compoundDrawablePadding = dp(gap)
+    }
+
     fun iconAction(parent: LinearLayout, title: String, icon: Int, selected: Boolean = false,
                    onClick: () -> Unit) = ImageButton(context).apply {
         contentDescription = title
@@ -106,10 +111,7 @@ internal class UiStyle(private val context: Context, val dark: Boolean) {
         setTextColor(colors)
         backgroundTintList = null
         background = actionBackground(primary)
-        if (icon != null) {
-            setCompoundDrawablesRelative(actionIcon(icon, 20, colors), null, null, null)
-            compoundDrawablePadding = dp(8)
-        }
+        if (icon != null) setActionIcon(this, icon)
         stateListAnimator = null
         minHeight = dimension(R.dimen.action_height)
         minimumHeight = minHeight
@@ -123,12 +125,18 @@ internal class UiStyle(private val context: Context, val dark: Boolean) {
         parent.addView(this, LinearLayout.LayoutParams(-1, -2))
     }
 
-    fun compactAction(parent: LinearLayout, title: String, primary: Boolean = false, onClick: () -> Unit) =
+    fun compactAction(parent: LinearLayout, title: String, primary: Boolean = false, icon: Int? = null,
+                      onClick: () -> Unit) =
         action(parent, title, primary, onClick = onClick).apply {
             textSize = 13f
             setPadding(dp(4), dp(4), dp(4), dp(4))
-            maxLines = 2
-            layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+            if (icon != null) {
+                setActionIcon(this, icon, size = 16, gap = 4)
+                minWidth = 0
+                minimumWidth = 0
+            } else maxLines = 2
+            // Icon rows can grow for wrapped text or larger accessibility fonts.
+            layoutParams = LinearLayout.LayoutParams(0, if (icon != null) -2 else dp(48), 1f).apply {
                 marginEnd = dp(3)
                 topMargin = dp(3)
             }

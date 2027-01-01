@@ -92,7 +92,7 @@ class MaintenanceScreenTest {
             val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
             try {
                 val activity = controller.get()
-                click(activity.window.decorView, "Add odometer reading")
+                click(activity.window.decorView, "Update odometer")
                 val form = latestDialog()
                 val root = form.window!!.decorView
                 val mileage = views(root).filterIsInstance<EditText>().first()
@@ -118,7 +118,7 @@ class MaintenanceScreenTest {
                 assertFalse(form.isShowing)
                 Store(context).use { assertEquals(1, it.readings(carId).size) }
 
-                click(activity.window.decorView, "Add odometer reading")
+                click(activity.window.decorView, "Update odometer")
                 val next = latestDialog().window!!.decorView
                 views(next).filterIsInstance<EditText>().first().setText("185100")
                 click(next, "Save")
@@ -283,7 +283,7 @@ class MaintenanceScreenTest {
                 }
                 assertEquals(LinearLayout.VERTICAL, navOrientation())
                 assertTrue(hasText(root(), "Recorded 2021-01-01"))
-                click(root(), "Add odometer reading")
+                click(root(), "Update odometer")
                 val form = latestDialog()
                 val mileage = views(form.window!!.decorView).filterIsInstance<EditText>().first()
                 mileage.setText("2100")
