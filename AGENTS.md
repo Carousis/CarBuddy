@@ -1,6 +1,10 @@
 # CarBuddy agent instructions
 
-## Current authority — adaptive fuel estimation (2027-01-01)
+## Current authority — dual-window fuel estimation (2027-01-01)
+
+Owner approved .07: independent long-term 20/30 and recent 8/12 interval estimates using .06 method hierarchy, stricter independent confidence, passive noise-aware missing-fill hint, manual shared recalibration, compact Home and dual Fuel Log chart. Main only; no schema, dependency, OBD, signing or backup changes. Host 19/19 PASS; Kotlin/Android/device and signed APK pending. Do not poll CI. See docs/FUEL_ESTIMATION.md and docs/QAChecklist.md.
+
+## Prior authority — adaptive fuel estimation (2027-01-01)
 
 Owner authorized 0.0.5.06 adaptive fuel estimation and additive native schema v9, optional capacity/gauge/full inputs, recalibration and old backup compatibility. Owner now defers OBD and requests deletion of unused feature/obd2; main only, no sync. Preserve migration and legacy Flutter history; no OBD new work or permissions. Host 17/17 PASS; Kotlin/device accuracy unverified; no CI polling. See docs/FUEL_ESTIMATION.md and QAChecklist.md. Earlier directions below are historical.
 

@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.06-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.07-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -478,3 +478,18 @@ Historical design/test detail: [TEST_PLAN.md](TEST_PLAN.md), [KOTLIN_MIGRATION.m
 | FUEL-A07 (D) | Enter capacity, optionally select gauge/full, edit/save/cancel; rotate portrait/landscape, Home/Fuel Log, check expense totals, install in place and compare with measured full-to-full over real trips. | NOT RUN |
 
 Host 17/17 PASS; Android compile/lint/build/device and actual fuel accuracy not verified. No CI polling. Historical FUEL-R cases above describe .05; superseded estimate thresholds by FUEL-A cases.
+
+
+### 0.0.5.07 — Dual-window Adaptive Fuel Estimation
+
+| Case | Expected | Status |
+|---|---|---|
+| FUEL-D01 (A) | Stable 11.75 km/L, then 8 full intervals at 9.00: long-term 10.65, recent 9.00. Fallback uses 30/12 intervals; each method selected independently. | Host query/oracle PASS; Kotlin NOT RUN |
+| FUEL-D02 (A) | 200 seeded randomized mixed partial/full histories, 40 L tank never empty, true 11.75 km/L; both estimates within 0.15 km/L at last sample (periodic full anchors). | Host oracle PASS; Kotlin NOT RUN |
+| FUEL-D03 (A) | One/two fills do not imply High; stable full segments, sufficient span, agreement and stability qualify; a change lowers confidence independently. | Kotlin NOT RUN |
+| FUEL-D04 (A) | Omitted 20 L full fill with mature baseline: no hint until following measured segment confirms; then both confidences Low; values unchanged. Sustained consumption increase is not a missing-fill confirmation; hint ages out. | Kotlin NOT RUN |
+| FUEL-D05 (A/D) | Reset both values and hint; old records and expense totals remain; new entries build new estimate; chart separates eras. Restore and schema stay unchanged. | Host regression PASS; Android/device NOT RUN |
+| FUEL-D06 (A/D) | Dual line chart common scale, distinct colors and missing-data gaps. Home compact portrait/landscape, both numbers and confidence readable, no horizontal scroll. Fuel Log period filters both, color labels match chart. | Kotlin/device NOT RUN |
+| FUEL-D07 (A/D) | In-place .06→.07 preserves car/gauge/full records, odometer, maintenance, expenses and archived backups; 80-row Home query bounded. | Host regression PASS; Android/device NOT RUN |
+
+Host 19/19 PASS, schema generation PASS. .06 known CI failure: stale dashboard trend assertion corrected in .07. Android/Kotlin, APK, lint, visual layouts and actual accuracy remain pending; no CI polling.

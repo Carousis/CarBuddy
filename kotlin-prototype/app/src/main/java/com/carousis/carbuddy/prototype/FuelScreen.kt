@@ -119,30 +119,38 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
             ui.label(summary, "Purchased: ${java.math.BigDecimal(stats.volumeMl, 3).stripTrailingZeros().toPlainString()} L")
             ui.label(summary, "Spending: ${String.format(Locale.US, "Rp%,d", stats.cost)}")
             ui.label(summary, "Average price: ${stats.averagePrice?.let { "Rp" + it.toPlainString() + "/L" } ?: "Insufficient data"}")
-            val estimate = stats.estimate
-            ui.label(summary, "Adaptive fuel estimate", 18f, medium = true)
-            ui.label(summary, "Estimated efficiency: ${estimate.kmPerLiter?.let { it.toPlainString() + " km/L" } ?: "Insufficient data"}")
-            ui.label(summary, "Purchase cost per km: ${estimate.costPerKm?.let { "Rp" + it.toPlainString() + "/km" } ?: "Insufficient data"}")
-            ui.label(summary, "Method: ${estimate.method?.label ?: "Calibrating"}", 14f, ui.muted)
-            ui.label(summary, "Confidence: ${estimate.confidence.label}", 16f, medium = true)
-            if (estimate.intervals > 0) {
-                val liters = java.math.BigDecimal(estimate.volumeMl, 3).stripTrailingZeros().toPlainString()
-                ui.label(summary, "Sample: ${estimate.distanceKm} km · $liters L · ${estimate.intervals} intervals", 14f, ui.muted)
+            ui.label(summary, "Adaptive fuel estimates", 18f, medium = true)
+            fun showEstimate(name: String, estimate: FuelEstimate, color: Int) {
+                ui.label(summary, "$name: ${estimate.kmPerLiter?.let { it.toPlainString() + " km/L" } ?: "Insufficient data"}",
+                    20f, color, medium = true)
+                ui.label(summary, "Confidence: ${estimate.confidence.label} · ${estimate.method?.label ?: "Calibrating"}", 14f, ui.muted)
+                if (estimate.intervals > 0) {
+                    val liters = java.math.BigDecimal(estimate.volumeMl, 3).stripTrailingZeros().toPlainString()
+                    ui.label(summary, "Sample: ${estimate.distanceKm} km · $liters L · ${estimate.intervals} intervals", 14f, ui.muted)
+                }
             }
-            ui.label(summary, "Confidence reflects method and sample quality, not measured accuracy. Missing fills and approximate gauge readings can distort estimates.", 14f, ui.muted)
+            val colors = chartPalette(ui)
+            showEstimate("Long-term", stats.estimates.longTerm, colors[0])
+            showEstimate("Recent", stats.estimates.recent, colors[1])
+            ui.label(summary, "Purchase cost per km: ${stats.estimate.costPerKm?.let { "Rp" + it.toPlainString() + "/km" } ?: "Insufficient data"}")
+            ui.label(summary, "Confidence reflects data quality, not measured accuracy.", 14f, ui.muted)
+            if (stats.estimates.possibleAnomaly) ui.label(summary,
+                "Fuel records may be incomplete or driving conditions changed. Check entries or reset estimation if needed.",
+                14f, ui.overdue)
             if (!car.archived) ui.action(summary, "Reset Fuel Estimation") {
-                confirm("Reset fuel estimation?", "Start a new estimate with the next fuel entries. All existing mileage, purchases and expenses stay unchanged. Estimation resumes when sufficient new data is available.") {
+                confirm("Reset fuel estimation?", "Start both estimates again with the next fuel entries. All existing mileage, purchases and expenses stay unchanged. Estimation resumes when sufficient new data is available.") {
                     repo.resetEstimation(car.id)
                     refresh()
                 }
             }
             val trend = stats.trend
             ui.label(summary, "Estimated km/L · adaptive trend", 18f, medium = true)
-            if (trend.none { it.estimate != null }) ui.label(summary, "Insufficient data for a trend.", 14f, ui.muted)
+            if (trend.none { it.estimate != null || it.recentEstimate != null }) ui.label(summary, "Insufficient data for a trend.", 14f, ui.muted)
             else {
                 summary.addView(DashboardChart(this, ui, DashboardChart.Kind.LINE,
-                    trend.map { it.date.substring(5) }, trend.map { it.estimate?.toFloat() }).apply {
-                    contentDescription = "Estimated km/L: " + trend.joinToString { "${it.date}: ${it.estimate?.toPlainString() ?: "Unknown"}" }
+                    trend.map { it.date.substring(5) }, trend.map { it.estimate?.toFloat() },
+                    comparisonValues = trend.map { it.recentEstimate?.toFloat() }).apply {
+                    contentDescription = "Estimated km/L: " + trend.joinToString { "${it.date}: Long-term ${it.estimate ?: "Unknown"}, Recent ${it.recentEstimate ?: "Unknown"}" }
                 }, LinearLayout.LayoutParams(-1, ui.dp(140)))
             }
         }

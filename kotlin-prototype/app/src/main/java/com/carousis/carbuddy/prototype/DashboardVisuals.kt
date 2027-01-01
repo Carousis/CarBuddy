@@ -46,12 +46,13 @@ internal fun chartPalette(ui: UiStyle): IntArray = intArrayOf(
 internal class DashboardChart(
     context: Context, private val ui: UiStyle, private val kind: Kind,
     private val labels: List<String>, private val values: List<Float?>,
-    private val colors: IntArray = chartPalette(ui)
+    private val colors: IntArray = chartPalette(ui),
+    private val comparisonValues: List<Float?> = emptyList()
 ) : View(context) {
     enum class Kind { DONUT, BAR, LINE, PROGRESS }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bounds = RectF()
-    private val max = values.filterNotNull().maxOrNull()?.coerceAtLeast(0f) ?: 0f
+    private val max = (values + comparisonValues).filterNotNull().maxOrNull()?.coerceAtLeast(0f) ?: 0f
     private val sum = values.filterNotNull().sum()
 
     override fun onDraw(canvas: Canvas) {
@@ -102,27 +103,35 @@ internal class DashboardChart(
                 }
                 paint.alpha = 255
                 val scale = if (max > 0) max else 1f
-                var lastX = 0f
-                var lastY: Float? = null
-                values.forEachIndexed { i, value ->
-                    val x = left + step * (i + .5f)
-                    if (value != null) {
-                        val y = bottom - (bottom - top) * value / scale
-                        paint.color = colors[0]
-                        if (kind == Kind.BAR) canvas.drawRoundRect(x - step * .32f, y, x + step * .32f,
-                            bottom, ui.dp(3).toFloat(), ui.dp(3).toFloat(), paint)
-                        else {
-                            lastY?.let { canvas.drawLine(lastX, it, x, y, paint) }
-                            canvas.drawCircle(x, y, ui.dp(3).toFloat(), paint)
-                        }
-                        lastY = y
-                    } else lastY = null
-                    lastX = x
+                fun drawSeries(series: List<Float?>, color: Int, radius: Float) {
+                    var lastX = 0f
+                    var lastY: Float? = null
+                    paint.color = color
+                    series.forEachIndexed { i, value ->
+                        val x = left + step * (i + .5f)
+                        if (value != null) {
+                            val y = bottom - (bottom - top) * value / scale
+                            if (kind == Kind.BAR) canvas.drawRoundRect(x - step * .32f, y, x + step * .32f,
+                                bottom, ui.dp(3).toFloat(), ui.dp(3).toFloat(), paint)
+                            else {
+                                lastY?.let { canvas.drawLine(lastX, it, x, y, paint) }
+                                canvas.drawCircle(x, y, radius, paint)
+                            }
+                            lastY = y
+                        } else lastY = null
+                        lastX = x
+                    }
+                }
+                drawSeries(values, colors[0], ui.dp(3).toFloat())
+                if (kind == Kind.LINE && comparisonValues.isNotEmpty())
+                    drawSeries(comparisonValues, colors[1], ui.dp(2).toFloat())
+                values.indices.forEach { i ->
                     if (i == 0 || i == values.lastIndex || values.size <= 5) {
                         paint.color = ui.muted
                         paint.textSize = ui.dp(11).toFloat()
                         paint.textAlign = Paint.Align.CENTER
-                        canvas.drawText(labels.getOrElse(i) { "" }, x, height - ui.dp(6).toFloat(), paint)
+                        canvas.drawText(labels.getOrElse(i) { "" }, left + step * (i + .5f),
+                            height - ui.dp(6).toFloat(), paint)
                     }
                 }
             }

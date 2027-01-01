@@ -22,6 +22,10 @@ internal fun litersLabel(volumeMl: Long): String =
     BigDecimal.valueOf(volumeMl, 3).stripTrailingZeros().toPlainString()
 
 internal const val FUEL_ROLLING_INTERVALS = 30
+internal const val FUEL_ESTIMATION_HISTORY = 80
+internal enum class FuelWindow(val anchorIntervals: Int, val purchaseIntervals: Int) {
+    LONG_TERM(20, 30), RECENT(8, 12)
+}
 internal const val FUEL_TREND_POINTS = 12
 
 internal enum class FuelConfidence(val label: String) {
@@ -40,7 +44,7 @@ internal data class FuelEstimate(
     val intervals: Int = 0, val confidence: FuelConfidence = FuelConfidence.INSUFFICIENT,
     val method: FuelMethod? = null
 )
-internal data class FuelPoint(val date: String, val estimate: BigDecimal?)
+internal data class FuelPoint(val date: String, val estimate: BigDecimal?, val recentEstimate: BigDecimal? = null)
 
 private fun slope(points: List<Pair<Double, Double>>): Double {
     val x = points.map { it.first }.average()
@@ -66,11 +70,12 @@ private fun estimate(window: List<FuelSample>, rate: Double, method: FuelMethod,
         distance, volume, purchases.size, confidence, method)
 }
 
-internal fun rollingFuelEstimate(samples: List<FuelSample>, tankMl: Long? = null): FuelEstimate {
-    val window = samples.takeLast(FUEL_ROLLING_INTERVALS + 1)
+internal fun rollingFuelEstimate(samples: List<FuelSample>, tankMl: Long? = null,
+                                 size: FuelWindow = FuelWindow.LONG_TERM): FuelEstimate {
+    val window = samples.takeLast(size.purchaseIntervals + 1)
     if (window.size < 2 || window.any { it.km < 0 || it.volumeMl <= 0 || it.cost < 0 } ||
         window.zipWithNext().any { (a, b) -> b.km < a.km }) return FuelEstimate()
-    val recent = window.takeLast(21)
+    val recent = window.takeLast(size.anchorIntervals + 1)
     val full = recent.indices.filter { recent[it].filledFull }
     if (full.size >= 2 && recent.lastIndex - full.last() <= 5) {
         val span = recent.subList(full.first(), full.last() + 1)
@@ -116,14 +121,16 @@ internal fun rollingFuelEstimate(samples: List<FuelSample>, tankMl: Long? = null
 internal fun rollingFuelTrend(samples: List<FuelSample>, tankMl: Long? = null): List<FuelPoint> =
     (maxOf(1, samples.size - FUEL_TREND_POINTS) until samples.size).map { end ->
         val window = samples.subList(maxOf(0, end - FUEL_ROLLING_INTERVALS), end + 1)
-        FuelPoint(samples[end].date, rollingFuelEstimate(window, tankMl).kmPerLiter)
+        FuelPoint(samples[end].date, rollingFuelEstimate(window, tankMl).kmPerLiter,
+            rollingFuelEstimate(window, tankMl, FuelWindow.RECENT).kmPerLiter)
     }
 
 internal data class FuelStats(
     val count: Int, val volumeMl: java.math.BigInteger, val cost: java.math.BigInteger,
-    val averagePrice: BigDecimal?, val estimate: FuelEstimate,
+    val averagePrice: BigDecimal?, val estimates: FuelEstimates,
     val trend: List<FuelPoint>
 ) {
+    val estimate get() = estimates.longTerm
     val estimatedKmPerLiter get() = estimate.kmPerLiter
     val estimatedCostPerKm get() = estimate.costPerKm
 }
@@ -147,7 +154,7 @@ internal class FuelStatsAccumulator(private val tankMl: Long? = null) {
         count++
         val target = if (eligible) recent else previous
         target.addLast(FuelSample(km, volumeMl, totalPrice, date, levelBefore, filledFull))
-        if (target.size > FUEL_ROLLING_INTERVALS + FUEL_TREND_POINTS) target.removeFirst()
+        if (target.size > FUEL_ESTIMATION_HISTORY) target.removeFirst()
     }
 
     fun result(): FuelStats {
@@ -158,7 +165,7 @@ internal class FuelStatsAccumulator(private val tankMl: Long? = null) {
         val trend = if (previous.isEmpty()) rollingFuelTrend(samples, tankMl) else
             (older + listOf(FuelPoint(samples.firstOrNull()?.date ?: previous.last().date, null)) +
                 rollingFuelTrend(samples, tankMl)).takeLast(FUEL_TREND_POINTS)
-        return FuelStats(count, volume, cost, average, rollingFuelEstimate(samples, tankMl), trend)
+        return FuelStats(count, volume, cost, average, fuelEstimates(samples, tankMl), trend)
     }
 }
 

@@ -2,6 +2,12 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.07 — Dual-window Adaptive Fuel Estimation (test)
+
+- Distinct long-term (20/30 intervals) and recent (8/12) estimates; independent evidence-based confidence, compact Home and dual-line Fuel Log trend. No automatic switching or resetting.
+- Read-only noise-aware missing-fill hint; confirmation on the next measured segment, bounded history, shared manual reset; retain all spending and history.
+- Corrected stale .05 dashboard trend test identified in .06 CI. Host 19/19 PASS including seeded 200-history mixed-fill oracle; Kotlin unit/Robolectric tests added/updated but not run locally. CI not polled. No DB, backup, dependency, permission, app ID or signing changes.
+
 ## 0.0.5.06 — Adaptive Fuel Estimation (test)
 
 - Optional tank capacity, pre-fill gauge and full confirmation. Automatically select full-to-full, fuel-balance regression, or bounded purchase regression; calibrated sample thresholds and non-destructive reset.

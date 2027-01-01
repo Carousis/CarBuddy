@@ -71,7 +71,10 @@ internal class FuelRepository(
         return stats.result()
     }
 
-    fun currentEstimate(carId: String, asOf: String = currentDate()): FuelEstimate {
+    fun currentEstimate(carId: String, asOf: String = currentDate()): FuelEstimate =
+        currentEstimates(carId, asOf).longTerm
+
+    fun currentEstimates(carId: String, asOf: String = currentDate()): FuelEstimates {
         val samples = db.rawQuery("""
             SELECT r.reading_km,f.volume_ml,f.total_price_idr,f.fuel_level_before_percent,f.filled_full
             FROM fuel_records f JOIN odometer_readings r ON r.id=f.odometer_reading_id
@@ -79,11 +82,11 @@ internal class FuelRepository(
             WHERE f.vehicle_id=? AND f.date>=? AND f.date<=? AND f.created_at>?
             ORDER BY f.date DESC,r.sequence DESC,f.created_at DESC,f.id DESC LIMIT ?
         """.trimIndent(), arrayOf(carId, resetDate(carId), asOf, resetTime(carId).toString(),
-            (FUEL_ROLLING_INTERVALS + 1).toString())).use { c ->
+            FUEL_ESTIMATION_HISTORY.toString())).use { c ->
             buildList { while (c.moveToNext()) add(FuelSample(c.getLong(0), c.getLong(1), c.getLong(2),
                 levelBefore = if (c.isNull(3)) null else c.getInt(3), filledFull = c.getInt(4) != 0)) }
         }
-        return rollingFuelEstimate(samples.asReversed(), tankCapacity(carId))
+        return fuelEstimates(samples.asReversed(), tankCapacity(carId))
     }
 
     fun save(carId: String, date: String, km: Long?, type: String, volumeMl: Long,

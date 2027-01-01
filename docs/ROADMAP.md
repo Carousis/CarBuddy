@@ -89,6 +89,6 @@ Owner accepted .02 visual design and authorized combined Phase 4.2/4.3 (.04). Ba
 
 Owner authorized combined Phase 4.4 PDF service book and Phase 4.5 final regression on 2027-01-01 after reviewing .04 automated QA. No separate .05 APK; combined candidate 0.0.4.06. .04 automated CI passed but actual phone/head-unit backup/restore acceptance not reported; do not claim release or advance next phase until accepted.
 
-### Current personal core — 0.0.5.06
+### Current personal core — 0.0.5.07
 
-Adaptive Fuel Estimation approved on main. Owner defers OBD and requests removal of unused feature/obd2 branch. Revisit Phase 6 only after owner approval and hardware availability. See [fuel estimation](FUEL_ESTIMATION.md).
+Dual-window adaptive fuel estimation, confidence and passive anomaly hints approved on main. Owner defers OBD and requests removal of unused feature/obd2 branch. Revisit Phase 6 only after owner approval and hardware availability. See [fuel estimation](FUEL_ESTIMATION.md).

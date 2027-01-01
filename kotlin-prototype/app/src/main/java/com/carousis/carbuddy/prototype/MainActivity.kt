@@ -439,19 +439,20 @@ class MainActivity : Activity() {
 
         val costs = ui.card(left, compact = true)
         val metrics = ui.row(costs)
-        fun metric(label: String, value: String) {
+        fun metric(label: String, value: String, confidence: FuelConfidence? = null) {
             val group = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             metrics.addView(group, LinearLayout.LayoutParams(0, -2, 1f))
             shortLabel(group, label, 12f, ui.muted)
-            shortLabel(group, value, 18f, medium = true)
+            shortLabel(group, value, if (confidence == null) 18f else 16f, medium = true)
+            confidence?.let { shortLabel(group, it.label, 11f, ui.muted) }
         }
         try {
             val range = FuelPeriod.MONTH.range(today())
             val total = expenseSummary(db.expenseReport.entries(ExpenseFilter(active.id, range)))
             metric(if (total.incomplete > 0) "Month · incomplete" else "This month", expenseMoney(total.known))
-            val fuel = db.fuel.currentEstimate(active.id)
-            metric(if (fuel.kmPerLiter == null) "Est. fuel economy" else "Fuel · ${fuel.confidence.label}",
-                fuel.kmPerLiter?.let { "${it.toPlainString()} km/L" } ?: "—")
+            val fuel = db.fuel.currentEstimates(active.id)
+            metric("Long-term", fuel.longTerm.kmPerLiter?.let { "${it.toPlainString()} km/L" } ?: "—", fuel.longTerm.confidence)
+            metric("Recent", fuel.recent.kmPerLiter?.let { "${it.toPlainString()} km/L" } ?: "—", fuel.recent.confidence)
         } catch (_: Exception) { metric("Expenses", "Unavailable") }
 
         val actions = section(false)

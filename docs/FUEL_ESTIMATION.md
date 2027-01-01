@@ -1,4 +1,30 @@
-# Adaptive Fuel Estimation — 0.0.5.06-kotlin
+# Dual-window Adaptive Fuel Estimation — 0.0.5.07-kotlin
+
+Owner approved 2027-01-01 after Monte Carlo exploration. Preserve the .06 input fields, method selection, schema v9, backup format and manual recalibration. Core app on main; OBD deferred.
+
+## Two estimates, no switching
+
+- Long-term: latest 20 intervals (21 rows) for full-to-full and gauge balance; latest 30 intervals (31 rows) for purchase regression.
+- Recent: latest 8 intervals (9 rows) for full-to-full and gauge balance; latest 12 intervals (13 rows) for purchase regression. Same minimum method thresholds as .06, including newest full at most 5 observations old. Each estimate independently selects its method and sample. Neither replaces or averages with the other.
+- Home shows both values and confidence alongside monthly costs; Fuel Log shows both methods, samples and confidence plus shared-scale dual-line trend (up to 12 points, reset gap in both). Long-term purchase cost/km keeps its existing meaning. Period filters constrain both estimates and chart; Home uses eligible all-time data up to today.
+- Latest 80 eligible records bound anomaly replay and estimate calculations; period spending still includes all rows and never uses derived fuel estimates. No new schema, dependency, background worker, permission or stored derived values.
+
+## Confidence and possible anomaly
+
+- Collecting data when no valid estimate; otherwise Low by default. Medium requires full-to-full or gauge method, ≥400 km, and agreement with other window within 3% or own estimate two entries earlier within 8%.
+- High additionally requires full-to-full, ≥600 km, latest fill confirmed full, both agreement and stability, ≥4 independent full-to-full segments within that window, every segment ≥100 km, and every segment efficiency within 8% of their median. Confidence is a qualitative data-quality label, not an accuracy percentage or proof of data completeness.
+- Passive hint only: compare observed fuel balance between measured anchors with expected liters from prior long-term estimate (≥6 earlier rows, ≥400 km). Require ≥3 prior residuals in the previous 12 rows; candidate positive shortfall > max(8 L + gauge margin, 40% of expected, 3.5 × median absolute prior residual). Margin = tank capacity / 8 per approximate gauge endpoint, zero for confirmed full. Require next eligible non-stationary measured segment within 5 rows to match frozen baseline within max(3 L + margin, 20% expected); keep confirmed hint for 20 rows including confirmation. Warning lowers available confidence to Low but does not alter the calculated values. A real driving-condition change or omitted fill can be indistinguishable; many missed entries cannot be detected, especially without measured anchors. No automatic recalibration, automatic correction, or notifications.
+- Reset Fuel Estimation uses existing shared cutoff and clears both estimates and warning evidence; all history/expense totals retained. Successful restore retains .06 behavior (local cutoff cleared); no change to backup format.
+
+## Verification
+
+- Host: `python -m unittest discover -s test/kotlin_migration -v` — 19/19 PASS including actual SELECT and independent oracle for 11.75 km/L, long/recent divergence and 200 seeded simulated mixed-fill histories (both within 0.15 km/L at final sample, idealized constant consumption with periodic full anchors). Schema generator PASS; no schema changes.
+- Android tests cover independent windows/confidence, missing fill with confirmation, recovery and reset, mixed-refill seeded simulation, dual chart values and UI reset. .06 CI run 53089896301 exposed stale dashboard test expecting obsolete .05 ratios (corrected here). Kotlin/Android tests, lint, signed build and real-car accuracy NOT RUN locally (no toolchain). No .07 CI polling. Expected APK: car_buddy_kotlin_test_0.0.5.07_universal_release.apk.
+- Prior Monte Carlo research informed the windows and evidence thresholds; final implementation uses two displayed estimates, not the experimental adaptive switching scheme. Randomized host oracle tests calculations only, not production Kotlin or warning accuracy. Real-world accuracy must be assessed by the owner.
+
+---
+
+## Previous .06 implementation (historical)
 
 Owner approved on 2027-01-01: improve accuracy for mixed partial/full fills, optional additional observations, and manual recalibration. Core personal app only on main; OBD development deferred and owner requests removal of feature/obd2 (no OBD-only commits existed at the .05 baseline). No new runtime dependencies, permissions, application ID or signing changes.
 

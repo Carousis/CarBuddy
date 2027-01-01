@@ -9,11 +9,11 @@ from test_full_upgrade import fixture
 from test_phase5_integration import query
 
 
-def estimate(rows, tank=None):
+def estimate(rows, tank=None, anchor_intervals=20, purchase_intervals=30):
     # Independent oracle: use covariance / variance and actual fuel balance.
     from statistics import covariance, variance
-    rows = rows[-31:]
-    recent = rows[-21:]
+    rows = rows[-(purchase_intervals+1):]
+    recent = rows[-(anchor_intervals+1):]
     full = [i for i, r in enumerate(recent) if r[4]]
     if len(full) >= 2 and len(recent)-1-full[-1] <= 5:
         segment = recent[full[0]:full[-1]+1]
@@ -62,9 +62,9 @@ class FuelRollingTest(unittest.TestCase):
         self.db.execute("INSERT INTO fuel_records(id,vehicle_id,date,odometer_reading_id,fuel_type,volume_ml,total_price_idr,created_at,updated_at,fuel_level_before_percent,filled_full) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                         (key, car, date, key, "Gas", liters * 1000, liters * 10000, created, created, level, int(full)))
 
-    def latest(self, car="a", start="", cutoff=-1):
+    def latest(self, car="a", start="", cutoff=-1, limit=80):
         sql = query("FuelRepository.kt", "f.created_at>?")
-        return list(reversed(self.db.execute(sql, (car, start, "2024-12-31", cutoff, 31)).fetchall()))
+        return list(reversed(self.db.execute(sql, (car, start, "2024-12-31", cutoff, limit)).fetchall()))
 
     def test_missing_fill_leaves_bounded_window(self):
         km = 185000
@@ -80,7 +80,7 @@ class FuelRollingTest(unittest.TestCase):
             km += 235
             self.add(km, 20, 13 + i)
         self.assertAlmostEqual(11.75, estimate(self.latest()))
-        self.assertEqual(31, len(self.latest()))
+        self.assertEqual(31, len(self.latest(limit=31)))
         sql = query("FuelRepository.kt", "f.date,f.created_at")
         rows = self.db.execute(sql, ("a", "2024-12-01", "2024-12-31")).fetchall()
         self.assertEqual(42, len(rows))
@@ -96,6 +96,37 @@ class FuelRollingTest(unittest.TestCase):
         self.add(186175, 8, 11)
         self.add(186410, 32, 12, full=True)
         self.assertAlmostEqual(11.75, estimate(self.latest(), 40))
+
+    def test_dual_windows_on_actual_query(self):
+        for i in range(21):
+            self.add(185000+i*235, 20, i+1, full=True)
+        for i in range(1, 9):
+            self.add(189700+i*180, 20, 21+i, full=True)
+        rows = self.latest()
+        self.assertAlmostEqual(10.65, estimate(rows))
+        self.assertAlmostEqual(9, estimate(rows, anchor_intervals=8, purchase_intervals=12))
+        for i in range(80):
+            self.add(191140+(i+1)*180, 20, 30+i, full=True)
+        self.assertEqual(80, len(self.latest()))
+        self.assertAlmostEqual(9, estimate(self.latest()))
+
+    def test_seeded_random_partial_fills_two_windows(self):
+        import random
+        rng = random.Random(20270101)
+        for _ in range(200):
+            km, tank = 0.0, 40.0
+            rows = [(0, 40000, 400000, None, True)]
+            for i in range(50):
+                used = rng.uniform(3, min(22, tank-1))
+                tank -= used
+                km += used*11.75
+                filled = i % 4 == 3 or tank < 8
+                liters = 40-tank if filled else rng.uniform(1, 40-tank)
+                level = round(tank/10)*25
+                tank += liters
+                rows.append((round(km), round(liters*1000), round(liters*10000), level, filled))
+            self.assertAlmostEqual(11.75, estimate(rows, 40), delta=.15)
+            self.assertAlmostEqual(11.75, estimate(rows, 40, 8, 12), delta=.15)
 
     def test_reset_filter_period_and_car_scope(self):
         self.add(185000, 20, 100, date="2024-12-02")

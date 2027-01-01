@@ -1,6 +1,6 @@
 # CarBuddy product specification
 
-Status: original planning baseline 2026-12-29; active implementation as of Phase 6.0 is native Kotlin Personal Mode on main (0.0.5.06 candidate; .05 previous candidate). Single-car Car Profile is active; multi-vehicle UI is deferred while underlying storage remains. Older requirements below describe the product roadmap, not a claim that all features are implemented. OBD is deferred and not yet implemented; see [Phase 6 scope](PHASE_6_SCOPE.md).
+Status: original planning baseline 2026-12-29; active implementation as of Phase 6.0 is native Kotlin Personal Mode on main (0.0.5.07 candidate; .06 previous candidate). Single-car Car Profile is active; multi-vehicle UI is deferred while underlying storage remains. Older requirements below describe the product roadmap, not a claim that all features are implemented. OBD is deferred and not yet implemented; see [Phase 6 scope](PHASE_6_SCOPE.md).
 
 ## Purpose and constraints
 
@@ -11,7 +11,7 @@ A free personal vehicle ownership and maintenance assistant, useful without OBD2
 ### Garage and odometer
 - Add/edit/select/archive multiple cars; archived profiles retain their history. No permanent deletion by default. Required brand, model, year and initial odometer; optional nickname, plate, transmission, capacity, fuel type, photo, purchase date and price. Do not store VIN/chassis or engine number, STNK images or identity documents.
 - Each car has time-ordered manual odometer readings, with date, source and notes. Current reading is the latest valid chronological observation, not latest inserted record or unconditional maximum. Historical service may omit odometer; never invent one. Validate impossible/negative/inconsistent readings; allow correcting historical data. Do not automatically substitute a current reading for an unknown historical reading.
-- Dashboard: active car, current mileage and last recorded date, upcoming maintenance/tax, estimated fuel efficiency and monthly expenses when data exist. Empty states for unavailable figures. Quick Add from primary navigation: odometer, service, fuel, other expense, repair issue, workshop and tax where implemented.
+- Dashboard: active car, current mileage and last recorded date, upcoming maintenance/tax, long-term and recent estimated fuel efficiency with separate confidence, and monthly expenses when data exist. Empty states for unavailable figures. Quick Add from primary navigation: odometer, service, fuel, other expense, repair issue, workshop and tax where implemented.
 
 ### Maintenance and service
 - Editable starter templates (engine oil, oil filter, air filter, tire pressure, transmission oil, coolant, brake fluid, belt, battery, tire rotation, etc.) and custom tasks. Templates are examples, never universal OEM recommendations. Owner enters intervals; initial tracking defaults to today and the car's latest recorded mileage, optionally overridden manually. Editing shows the initial basis. Actual recorded maintenance takes precedence and is corrected through service history.

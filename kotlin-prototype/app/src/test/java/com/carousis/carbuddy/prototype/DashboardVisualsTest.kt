@@ -28,10 +28,11 @@ class DashboardVisualsTest {
     }
 
     @Test fun fuelTrendUsesWeightedRollingWindowIncludingStationaryTopUps() {
-        fun fuel(km: Long, ml: Long) = FuelSample(km, ml, 10000, "2026-12-31")
+        fun fuel(km: Long, ml: Long, full: Boolean = true) = FuelSample(km, ml, 10000, "2026-12-31", filledFull = full)
         val result = rollingFuelTrend(listOf(fuel(100, 10000), fuel(200, 10000),
-            fuel(200, 5000), fuel(400, 20000)))
-        assertEquals(listOf("10.0", "6.7", "8.6"), result.map { it.estimate?.toPlainString() })
+            fuel(200, 5000, false), fuel(400, 20000)))
+        assertEquals(listOf("10.00", "10.00", "8.57"), result.map { it.estimate?.toPlainString() })
+        assertEquals(result.map { it.estimate }, result.map { it.recentEstimate })
         assertTrue(rollingFuelTrend(emptyList()).isEmpty())
     }
 
