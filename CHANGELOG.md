@@ -2,6 +2,12 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.08 — Native action affordances (test)
+
+- Settings is now a 48 dp gear icon with accessibility label, tooltip on API 26+, and selected state. Secondary actions use themed rounded outlines; primary actions remain filled; disabled actions use muted styling.
+- Add lightweight native icons to common full-width actions (record, edit, delete, history, save, backup, PDF, calibration and navigation). Keep labels for meaningful/destructive actions and keep narrow compact dashboard rows text-only.
+- 19/19 host regression tests PASS; regenerated schema unchanged. Added and updated Robolectric UI tests, not run locally (no Android SDK/Gradle/ADB). No application logic, database, backup, dependency, permissions, app ID or signing changes; no CI polling.
+
 ## 0.0.5.07 — Dual-window Adaptive Fuel Estimation (test)
 
 - Distinct long-term (20/30 intervals) and recent (8/12) estimates; independent evidence-based confidence, compact Home and dual-line Fuel Log trend. No automatic switching or resetting.

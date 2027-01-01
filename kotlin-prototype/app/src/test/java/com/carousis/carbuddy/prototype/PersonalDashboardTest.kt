@@ -60,7 +60,11 @@ class PersonalDashboardTest {
             }
             click("Expenses")
             assertEquals(2, views(content()).filterIsInstance<DashboardChart>().count())
-            click("Settings")
+            val settings = views(content()).filterIsInstance<android.widget.ImageButton>()
+                .single { it.contentDescription == "Settings" }
+            org.junit.Assert.assertNotNull(settings.drawable)
+            assertEquals((48 * activity.resources.displayMetrics.density + 0.5f).toInt(), settings.layoutParams.width)
+            assertTrue(settings.performClick())
             assertTrue(views(content()).filterIsInstance<Button>().any { it.text.toString() == "Edit Car Profile" })
         } finally {
             controller.pause().stop().destroy()

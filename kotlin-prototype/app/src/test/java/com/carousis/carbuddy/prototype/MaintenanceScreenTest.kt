@@ -569,7 +569,9 @@ class MaintenanceScreenTest {
         views(root).filterIsInstance<TextView>().any { it.text.toString() == label }
 
     private fun click(root: View, label: String) {
-        val button = views(root).filterIsInstance<Button>().first { it.text.toString() == label && it.isEnabled }
+        val button = if (label == "Settings") views(root).filterIsInstance<android.widget.ImageButton>()
+            .single { it.contentDescription == label && it.isEnabled }
+        else views(root).filterIsInstance<Button>().first { it.text.toString() == label && it.isEnabled }
         assertTrue(button.performClick())
         idle()
     }

@@ -76,7 +76,7 @@ class ServiceBookActivity : Activity() {
         } catch (e: Exception) {
             val body = body()
             ui.label(body, "Could not open service book: ${e.message ?: "Database unavailable."}")
-            ui.action(body, "Back") { finish() }
+            ui.action(body, "Back", icon = R.drawable.ic_back) { finish() }
         }
     }
 
@@ -103,7 +103,7 @@ class ServiceBookActivity : Activity() {
         ui.label(root, "Service Book PDF", 28f, medium = true)
         if (cars.isEmpty()) {
             ui.label(root, "Add a vehicle to create a service book.", color = ui.muted)
-            ui.action(root, "Back") { finish() }
+            ui.action(root, "Back", icon = R.drawable.ic_back) { finish() }
             return
         }
         val card = ui.card(root)
@@ -138,8 +138,8 @@ class ServiceBookActivity : Activity() {
         maintenanceBox = check(sections, "Maintenance status", maintenance)
         photoBox = check(sections, "Vehicle photo", photo)
         ui.label(root, "The PDF may contain private vehicle information. Share only with intended recipients.", 14f, ui.muted)
-        ui.action(root, "Generate preview", primary = true) { generate() }
-        ui.action(root, "Back") { finish() }
+        ui.action(root, "Generate preview", primary = true, icon = R.drawable.ic_document) { generate() }
+        ui.action(root, "Back", icon = R.drawable.ic_back) { finish() }
     }
 
     private fun check(parent: LinearLayout, label: String, checked: Boolean) = CheckBox(this).apply {
@@ -203,7 +203,7 @@ class ServiceBookActivity : Activity() {
             }, LinearLayout.LayoutParams(-1, ui.dp(360)))
             ui.label(root, "First page preview", 14f, ui.muted)
         } ?: ui.label(root, "PDF is ready. Open or share to view all pages.", 14f, ui.muted)
-        ui.action(root, "Save PDF", primary = true) {
+        ui.action(root, "Save PDF", primary = true, icon = R.drawable.ic_save) {
             attempt {
                 startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
@@ -212,15 +212,15 @@ class ServiceBookActivity : Activity() {
                 }, SAVE_REQUEST)
             }
         }
-        ui.action(root, "Open PDF") { attempt { openOrShare(pdf, false) } }
-        ui.action(root, "Share PDF") { attempt { openOrShare(pdf, true) } }
-        ui.action(root, "Print PDF") { attempt {
+        ui.action(root, "Open PDF", icon = R.drawable.ic_document) { attempt { openOrShare(pdf, false) } }
+        ui.action(root, "Share PDF", icon = R.drawable.ic_share) { attempt { openOrShare(pdf, true) } }
+        ui.action(root, "Print PDF", icon = R.drawable.ic_print) { attempt {
             val print = getSystemService(PRINT_SERVICE) as PrintManager
             print.print("CarBuddy Service Book", BookPrintAdapter(pdf), PrintAttributes.Builder()
                 .setMediaSize(PrintAttributes.MediaSize.ISO_A4).build())
         } }
-        ui.action(root, "Change options") { showForm() }
-        ui.action(root, "Back") { finish() }
+        ui.action(root, "Change options", icon = R.drawable.ic_settings) { showForm() }
+        ui.action(root, "Back", icon = R.drawable.ic_back) { finish() }
     }
 
     private fun openOrShare(pdf: BookPdf, share: Boolean) {

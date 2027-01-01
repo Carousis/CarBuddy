@@ -5,8 +5,11 @@ import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.StateListDrawable
 import android.view.Gravity
 import android.widget.Button
+import android.widget.ImageButton
+import android.os.Build
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -28,14 +31,15 @@ internal class UiStyle(private val context: Context, val dark: Boolean) {
     fun dimension(id: Int) = context.resources.getDimensionPixelSize(id)
     fun dp(value: Int) = (value * context.resources.displayMetrics.density + 0.5f).toInt()
 
-    private fun shape(color: Int, radius: Int) = GradientDrawable().apply {
+    private fun shape(color: Int, radius: Int, outline: Int? = null) = GradientDrawable().apply {
         setColor(color)
         cornerRadius = radius.toFloat()
+        if (outline != null) setStroke(dp(1), outline)
     }
 
-    private fun ripple(fill: Int, radius: Int, foreground: Int) =
+    private fun ripple(fill: Int, radius: Int, foreground: Int, outline: Int? = null) =
         RippleDrawable(ColorStateList.valueOf((foreground and 0x00FFFFFF) or 0x24000000),
-            shape(fill, radius), null)
+            shape(fill, radius, outline), null)
 
     fun card(parent: LinearLayout, compact: Boolean = false) = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -56,16 +60,56 @@ internal class UiStyle(private val context: Context, val dark: Boolean) {
         parent.addView(this, LinearLayout.LayoutParams(-1, -2))
     }
 
-    fun action(parent: LinearLayout, title: String, primary: Boolean = false,
+    private fun actionColors(primary: Boolean) = ColorStateList(
+        arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
+        intArrayOf(muted, if (primary) onAccent else accentText)
+    )
+
+    private fun actionBackground(primary: Boolean) = StateListDrawable().apply {
+        val radius = dimension(R.dimen.action_radius)
+        addState(intArrayOf(-android.R.attr.state_enabled), shape(background, radius, muted))
+        addState(intArrayOf(), ripple(if (primary) accentText else background, radius,
+            if (primary) onAccent else accentText, if (primary) null else muted))
+    }
+
+    private fun actionIcon(icon: Int, size: Int, colors: ColorStateList) =
+        context.getDrawable(icon)?.mutate()?.apply {
+            setBounds(0, 0, dp(size), dp(size))
+            setTintList(colors)
+        }
+
+    fun iconAction(parent: LinearLayout, title: String, icon: Int, selected: Boolean = false,
+                   onClick: () -> Unit) = ImageButton(context).apply {
+        contentDescription = title
+        if (Build.VERSION.SDK_INT >= 26) tooltipText = title
+        setImageResource(icon)
+        imageTintList = ColorStateList.valueOf(if (selected) onAccent else accentText)
+        scaleType = android.widget.ImageView.ScaleType.CENTER
+        backgroundTintList = null
+        background = actionBackground(selected)
+        stateListAnimator = null
+        isSelected = selected
+        minimumWidth = dp(48)
+        minimumHeight = dp(48)
+        setPadding(dp(12), dp(12), dp(12), dp(12))
+        setOnClickListener { onClick() }
+        parent.addView(this, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(8) })
+    }
+
+    fun action(parent: LinearLayout, title: String, primary: Boolean = false, icon: Int? = null,
                onClick: () -> Unit) = Button(context).apply {
         text = title
         isAllCaps = false
         textSize = 16f
         letterSpacing = 0f
-        setTextColor(if (primary) onAccent else accentText)
+        val colors = actionColors(primary)
+        setTextColor(colors)
         backgroundTintList = null
-        background = ripple(if (primary) accentText else this@UiStyle.background,
-            dimension(R.dimen.action_radius), if (primary) onAccent else accentText)
+        background = actionBackground(primary)
+        if (icon != null) {
+            setCompoundDrawablesRelative(actionIcon(icon, 20, colors), null, null, null)
+            compoundDrawablePadding = dp(8)
+        }
         stateListAnimator = null
         minHeight = dimension(R.dimen.action_height)
         minimumHeight = minHeight
@@ -80,7 +124,7 @@ internal class UiStyle(private val context: Context, val dark: Boolean) {
     }
 
     fun compactAction(parent: LinearLayout, title: String, primary: Boolean = false, onClick: () -> Unit) =
-        action(parent, title, primary, onClick).apply {
+        action(parent, title, primary, onClick = onClick).apply {
             textSize = 13f
             setPadding(dp(4), dp(4), dp(4), dp(4))
             maxLines = 2

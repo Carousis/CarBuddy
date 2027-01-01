@@ -75,7 +75,7 @@ internal class ExpenseReportScreen(
     fun render(parent: LinearLayout, store: Store, dashboard: Boolean = false, transactions: LinearLayout? = null): Unit = with(activity) {
         if (!dashboard) {
             ui.label(parent, if (statistics) "Expense Statistics" else "All Expenses", 24f, medium = true)
-            ui.action(parent, "Back") { back(); refresh() }
+            ui.action(parent, "Back", icon = R.drawable.ic_back) { back(); refresh() }
         }
         val cars = store.cars()
         if (!MULTI_VEHICLE_ENABLED) {
@@ -138,7 +138,7 @@ internal class ExpenseReportScreen(
         summaryRow.addView(summary, LinearLayout.LayoutParams(0, -2, 1f))
         ui.label(summary, if (total.incomplete > 0) "Known expenses" else "Total expenses", 13f, ui.muted)
         ui.label(summary, expenseMoney(total.known), 26f, medium = true)
-        if (dashboard && transactions == null) ui.action(summaryRow, "All Expenses") {
+        if (dashboard && transactions == null) ui.action(summaryRow, "All Expenses", icon = R.drawable.ic_expenses) {
             isOpen = true; statistics = false; offset = 0; refresh()
         }.apply {
             textSize = 13f
@@ -199,7 +199,7 @@ internal class ExpenseReportScreen(
             if (transactions != null) {
                 val heading = ui.card(transactions, compact = true)
                 ui.label(heading, "Recent transactions", 18f, medium = true)
-                ui.action(heading, "All Expenses") {
+                ui.action(heading, "All Expenses", icon = R.drawable.ic_expenses) {
                     isOpen = true; statistics = false; offset = 0; refresh()
                 }
                 if (entries.isEmpty()) ui.label(transactions, "No expenses for this selection.", color = ui.muted)
@@ -223,7 +223,7 @@ internal class ExpenseReportScreen(
         val vehicle = if (compact && !MULTI_VEHICLE_ENABLED) "" else " · ${labels[entry.carId] ?: "Vehicle unavailable"}"
         ui.label(row, "${entry.date}$vehicle · ${entry.category}", 14f, ui.muted)
         ui.label(row, expenseMoney(entry.amount) + if (entry.incomplete) " · Known subtotal" else "", 20f, medium = true)
-        ui.action(row, "Open record") { openSource(entry) }
+        ui.action(row, "Open record", icon = R.drawable.ic_forward) { openSource(entry) }
     }
 
     companion object { private const val PAGE_SIZE = 20 }

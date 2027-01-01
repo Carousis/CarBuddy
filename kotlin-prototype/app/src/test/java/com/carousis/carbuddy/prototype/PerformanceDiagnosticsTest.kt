@@ -62,7 +62,8 @@ class PerformanceDiagnosticsTest {
                     assertTrue(buttons().first { it.text.toString() == label && it.isEnabled }.performClick())
                     shadowOf(Looper.getMainLooper()).idle()
                 }
-                click("Settings")
+                assertTrue(views(activity.window.decorView).filterIsInstance<android.widget.ImageButton>()
+                    .single { it.contentDescription == "Settings" }.performClick())
                 click("Device diagnostics")
                 val dialog = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
                 assertEquals("Run benchmark", dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())

@@ -1,0 +1,48 @@
+package com.carousis.carbuddy.prototype
+
+import android.widget.LinearLayout
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+class UiStyleTest {
+    @Test fun actionsKeepLabelsIconsAndDisabledStateInBothThemes() {
+        val context = RuntimeEnvironment.getApplication()
+        for (dark in listOf(false, true)) {
+            val ui = UiStyle(context, dark)
+            val parent = LinearLayout(context)
+            var clicks = 0
+            val edit = ui.action(parent, "Edit", icon = R.drawable.ic_edit) { clicks++ }
+            assertEquals("Edit", edit.text.toString())
+            assertNotNull(edit.compoundDrawablesRelative[0])
+            assertNotNull(edit.background)
+            assertTrue(edit.minimumHeight >= ui.dp(48))
+            assertEquals(ui.accentText, edit.currentTextColor)
+            assertTrue(edit.performClick())
+            edit.isEnabled = false
+            assertEquals(ui.muted, edit.currentTextColor)
+            val save = ui.action(parent, "Save", primary = true, icon = R.drawable.ic_save) { clicks++ }
+            save.isEnabled = false
+            assertEquals(ui.muted, save.currentTextColor)
+            val compact = ui.compactAction(parent, "Add odometer reading") { clicks++ }
+            assertEquals("Add odometer reading", compact.text.toString())
+            assertNull(compact.compoundDrawablesRelative[0])
+            assertEquals(ui.dp(48), compact.layoutParams.height)
+            val settings = ui.iconAction(parent, "Settings", R.drawable.ic_settings) { clicks++ }
+            assertEquals("Settings", settings.contentDescription.toString())
+            assertNotNull(settings.drawable)
+            assertEquals(ui.dp(48), settings.layoutParams.width)
+            assertEquals(ui.dp(48), settings.layoutParams.height)
+            assertTrue(settings.performClick())
+            assertEquals(2, clicks)
+        }
+    }
+}

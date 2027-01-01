@@ -90,7 +90,7 @@ class InclinometerActivity : Activity(), SensorEventListener {
         roll = reading("Roll", rollGauge)
         pitch = reading("Pitch", pitchGauge)
         status = ui.label(body, "Waiting for sensor data…", 15f, ui.muted)
-        calibration = ui.action(body, "Zero calibration", primary = true) {
+        calibration = ui.action(body, "Zero calibration", primary = true, icon = R.drawable.ic_check) {
             val value = latest ?: return@action
             val zero = TiltReference.from(value)
             if (zero == null) {
@@ -101,13 +101,13 @@ class InclinometerActivity : Activity(), SensorEventListener {
                 showReading(value, snap = true)
             }
         }.apply { isEnabled = false }
-        reset = ui.action(body, "Reset calibration") {
+        reset = ui.action(body, "Reset calibration", icon = R.drawable.ic_restore) {
             reference = TiltReference.horizontal()
             calibrated = false
             latest?.let { showReading(it, snap = true) }
         }.apply { isEnabled = false }
         ui.label(body, "Calibrate while stationary with the device securely mounted. Angles are device estimates, not vehicle safety limits. Motion can affect readings. Recalibrate after rotation or reopening.", 14f, ui.muted)
-        ui.action(body, "Back") { finish() }
+        ui.action(body, "Back", icon = R.drawable.ic_back) { finish() }
     }
 
     @Suppress("DEPRECATION")

@@ -61,3 +61,7 @@ Native 4.1: Home displays a Quick Tools card with Inclinometer even without a se
 4.1 .01 owner-approved revision: circular artificial horizon, sky/ground with pitch ladder and roll markers, fixed reference; retain readable numerical angles and calibration. Compact landscape dial, neutral unavailable display, no animation on Home/background.
 
 4.1 .02 replaces the artificial horizon with approved off-road gauges: front view for roll, right-facing side view for pitch, dark instrument panels with fixed scale/reference and independent rotating vehicle drawings. Stack in portrait, side-by-side in landscape >=480dp with normal fonts; compact/large-font landscape stacks. Signed numeric values remain accessible native text. No car graphic without valid sample.
+
+## 0.0.5.08 — Action affordance refresh
+
+Settings in the header is an icon-only gear with a 48 dp target, accessibility description, API 26+ tooltip and selected state. Secondary native actions have a rounded outlined background in both themes, primary actions retain teal fill, and disabled controls use muted text/icons. Important and destructive actions retain explicit labels and existing confirmation behavior. Common full-width actions get 20 dp native vector icons; compact Home/overview rows stay text-only to preserve space. No external icon package, bitmap or font, no navigation/workflow or business/storage change. Verify narrow portrait, head-unit landscape, large font, both themes and all editor footers before acceptance.

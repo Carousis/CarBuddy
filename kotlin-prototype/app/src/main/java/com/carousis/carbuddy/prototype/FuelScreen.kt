@@ -95,14 +95,14 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
         val id = historyCarId ?: store.activeId()
         val car = store.cars().firstOrNull { it.id == id && (isOpen || !it.archived) }
         ui.label(parent, "Fuel Log", 26f, medium = true)
-        if (isOpen) ui.action(parent, "Back") { back(); refresh() }
+        if (isOpen) ui.action(parent, "Back", icon = R.drawable.ic_back) { back(); refresh() }
         if (car == null) {
             ui.label(parent, "No car profile. Create one in Settings.", color = ui.muted)
             return@with
         }
         ui.label(parent, car.details.label + if (car.archived) " · Archived" else "", 16f, ui.muted)
         val repo = store.fuel
-        if (!car.archived && focusedRecord == null) ui.action(parent, "Record Fuel", primary = true) { attempt { form(repo, car, null) } }
+        if (!car.archived && focusedRecord == null) ui.action(parent, "Record Fuel", primary = true, icon = R.drawable.ic_fuel) { attempt { form(repo, car, null) } }
         if (focusedRecord == null) {
             ui.action(parent, "Period: ${period.label}") {
                 AlertDialog.Builder(this).setTitle("Fuel period")
@@ -137,7 +137,7 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
             if (stats.estimates.possibleAnomaly) ui.label(summary,
                 "Fuel records may be incomplete or driving conditions changed. Check entries or reset estimation if needed.",
                 14f, ui.overdue)
-            if (!car.archived) ui.action(summary, "Reset Fuel Estimation") {
+            if (!car.archived) ui.action(summary, "Reset Fuel Estimation", icon = R.drawable.ic_restore) {
                 confirm("Reset fuel estimation?", "Start both estimates again with the next fuel entries. All existing mileage, purchases and expenses stay unchanged. Estimation resumes when sufficient new data is available.") {
                     repo.resetEstimation(car.id)
                     refresh()
@@ -171,8 +171,8 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
             if (record.levelBefore != null || record.filledFull) ui.label(card, "Before: ${record.levelBefore?.let { "$it%" } ?: "Unknown"} · ${if (record.filledFull) "Filled full" else "Full not confirmed"}", 14f, ui.muted)
             record.notes?.let { ui.label(card, it) }
             if (!car.archived) {
-                ui.action(card, "Edit Fuel") { attempt { form(repo, car, record) } }
-                ui.action(card, "Delete Fuel") {
+                ui.action(card, "Edit Fuel", icon = R.drawable.ic_edit) { attempt { form(repo, car, record) } }
+                ui.action(card, "Delete Fuel", icon = R.drawable.ic_delete) {
                     confirm("Delete fuel record?", "Remove this purchase? Unused fuel/service odometer readings are removed; manual and shared readings are kept.") {
                         repo.delete(car.id, record.id)
                         if (focusedRecord != null) clear()
@@ -247,7 +247,7 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
         root.addView(actions, LinearLayout.LayoutParams(-1, -2))
         ui.action(actions, "Cancel") { backEditor() }.layoutParams =
             LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(8) }
-        val save = ui.action(actions, "Save Fuel", primary = true) {
+        val save = ui.action(actions, "Save Fuel", primary = true, icon = R.drawable.ic_save) {
             if (!isEditing) return@action
             try {
                 val actualKm = km.raw().toLongOrNull() ?: run {

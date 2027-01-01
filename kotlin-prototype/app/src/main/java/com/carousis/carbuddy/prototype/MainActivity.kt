@@ -301,14 +301,10 @@ class MainActivity : Activity() {
             scaleType = ImageView.ScaleType.FIT_START
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, LinearLayout.LayoutParams(0, dp(24), 1f).apply { marginStart = dp(8) })
-        ui.action(header, "Settings") {
+        ui.iconAction(header, "Settings", R.drawable.ic_settings, selected = page == Page.SETTINGS) {
             serviceScreen.clear(); fuelScreen.clear(); expenseScreen.clear(); reportScreen.clear()
             if (page == Page.MAINTENANCE) maintenanceScreen.back()
             page = Page.SETTINGS; render()
-        }.apply {
-            textSize = 12f
-            setPadding(dp(8), 0, dp(8), 0)
-            layoutParams = LinearLayout.LayoutParams(dp(88), dp(48))
         }
         if (page != Page.HOME && !serviceScreen.isOpen && !fuelScreen.isOpen && !expenseScreen.isOpen && !reportScreen.isOpen) text(body, page.label, 20f)
         try {
@@ -398,7 +394,7 @@ class MainActivity : Activity() {
             val card = ui.card(body, compact = true)
             ui.label(card, "No active car", 22f, medium = true)
             ui.label(card, "Create your car profile to get started.", color = ui.muted)
-            ui.action(card, if (MULTI_VEHICLE_ENABLED) "Add car" else "Create Car Profile", primary = true) {
+            ui.action(card, if (MULTI_VEHICLE_ENABLED) "Add car" else "Create Car Profile", primary = true, icon = R.drawable.ic_add) {
                 page = Page.SETTINGS
                 render()
                 attempt { vehicleForm(db, null) }
@@ -492,12 +488,11 @@ class MainActivity : Activity() {
         val card = ui.card(parent)
         ui.label(card, "Quick Tools", 20f, medium = true)
         val available = inclinometerSensor(sensorManager(this)) != null
-        ui.action(card, "Inclinometer") {
+        ui.action(card, "Inclinometer", icon = R.drawable.ic_tools) {
             startActivity(Intent(this, InclinometerActivity::class.java)
                 .putExtra("dark", ui.dark))
         }.apply {
             isEnabled = available
-            if (!available) setTextColor(ui.muted)
         }
         if (!available) ui.label(card, SENSOR_UNAVAILABLE, 14f, ui.muted)
     }
@@ -505,14 +500,14 @@ class MainActivity : Activity() {
     private fun garage(db: Store) {
         val cars = db.cars()
         val activeId = db.activeId()
-        ui.action(body, "Add car", primary = true) { attempt { vehicleForm(db, null) } }
+        ui.action(body, "Add car", primary = true, icon = R.drawable.ic_add) { attempt { vehicleForm(db, null) } }
         if (cars.none { !it.archived }) text(body, "No active cars.")
         for (car in cars.filter { !it.archived }) {
             val card = ui.card(body)
             carHeader(card, car, car.id == activeId)
             ui.label(card, car.km?.let { String.format(Locale.US, "%,d km", it) } ?: "Mileage unavailable", 24f, medium = true)
             if (car.id != activeId) ui.action(card, "Select", primary = true) { attempt { db.selectCar(car.id); render() } }
-            ui.action(card, "Options") { }.apply {
+            ui.action(card, "Options", icon = R.drawable.ic_settings) { }.apply {
                 setOnClickListener {
                     PopupMenu(this@MainActivity, this).apply {
                         menu.add("History").setOnMenuItemClickListener { attempt { history(db, car) }; true }
@@ -537,10 +532,10 @@ class MainActivity : Activity() {
             val card = ui.card(body)
             carHeader(card, car, false)
             ui.action(card, "View ${car.details.label} history") { attempt { history(db, car) } }
-            ui.action(card, "Service History") { serviceScreen.showHistory(car) }
-            ui.action(card, "Service Book PDF") { openServiceBook(car.id) }
-            ui.action(card, "Fuel Log") { fuelScreen.showHistory(car) }
-            ui.action(card, "Manual Expenses") { expenseScreen.showHistory(car) }
+            ui.action(card, "Service History", icon = R.drawable.ic_history) { serviceScreen.showHistory(car) }
+            ui.action(card, "Service Book PDF", icon = R.drawable.ic_document) { openServiceBook(car.id) }
+            ui.action(card, "Fuel Log", icon = R.drawable.ic_fuel) { fuelScreen.showHistory(car) }
+            ui.action(card, "Manual Expenses", icon = R.drawable.ic_expenses) { expenseScreen.showHistory(car) }
         }
     }
 
@@ -573,7 +568,8 @@ class MainActivity : Activity() {
         val car = db.cars().firstOrNull { it.id == db.activeId() && !it.archived }
         ui.label(profile, "Car Profile", 20f, medium = true)
         if (car != null) carHeader(profile, car, false)
-        ui.action(profile, if (car == null) "Create Car Profile" else "Edit Car Profile", primary = true) {
+        ui.action(profile, if (car == null) "Create Car Profile" else "Edit Car Profile", primary = true,
+            icon = if (car == null) R.drawable.ic_add else R.drawable.ic_edit) {
             attempt { vehicleForm(db, car) }
         }
         val appearance = ui.card(body)
@@ -591,17 +587,17 @@ class MainActivity : Activity() {
         reminderSettings.render(body)
         val reports = ui.card(body)
         ui.label(reports, "Reports", 20f, medium = true)
-        ui.action(reports, "Service Book PDF") { openServiceBook(car?.id) }.isEnabled = car != null || MULTI_VEHICLE_ENABLED
+        ui.action(reports, "Service Book PDF", icon = R.drawable.ic_document) { openServiceBook(car?.id) }.isEnabled = car != null || MULTI_VEHICLE_ENABLED
         val backup = ui.card(body)
         ui.label(backup, "Backup & Restore", 20f, medium = true)
         ui.label(backup, "Save all vehicles, records, photos and app settings. Choose a local folder. Backup files are not encrypted; keep them private.", 14f, ui.muted)
-        ui.action(backup, "Create backup", primary = true) { openBackupPicker(false) }
-        ui.action(backup, "Restore backup") { openBackupPicker(true) }
+        ui.action(backup, "Create backup", primary = true, icon = R.drawable.ic_save) { openBackupPicker(false) }
+        ui.action(backup, "Restore backup", icon = R.drawable.ic_restore) { openBackupPicker(true) }
         val system = ui.card(body)
         ui.label(system, "System", 20f, medium = true)
         ui.label(system, "Offline by design", 14f, ui.muted)
         if (diagnostics.running) ui.label(system, "Benchmark running. Press Back to stop.", color = ui.muted)
-        ui.action(system, "Device diagnostics") {
+        ui.action(system, "Device diagnostics", icon = R.drawable.ic_tools) {
             attempt {
                 val pages = listOf("Home", "Maintenance", "Expenses", "Settings") +
                     if (car != null) listOf("Fuel Log") else emptyList()
@@ -737,8 +733,8 @@ class MainActivity : Activity() {
         root.setBackgroundColor(ui.background)
         ui.label(root, "Odometer history", 26f, medium = true)
         ui.label(root, car.details.label, 16f, ui.muted)
-        ui.action(root, "Back") { render() }
-        if (!car.archived) ui.action(root, "Add reading", primary = true) { attempt { readingForm(db, car, null) } }
+        ui.action(root, "Back", icon = R.drawable.ic_back) { render() }
+        if (!car.archived) ui.action(root, "Add reading", primary = true, icon = R.drawable.ic_add) { attempt { readingForm(db, car, null) } }
         val readings = db.readings(car.id)
         if (readings.isEmpty()) text(root, "No readings yet.")
         for ((index, reading) in readings.withIndex()) {
@@ -747,8 +743,8 @@ class MainActivity : Activity() {
             ui.label(card, reading.source + if (index == 0) " · Latest reading" else "", 14f, if (index == 0) ui.accentText else ui.muted)
             reading.notes?.let { ui.label(card, it) }
             if (!car.archived && reading.source == "manual") {
-                ui.action(card, "Edit") { attempt { readingForm(db, car, reading) } }
-                ui.action(card, "Delete") {
+                ui.action(card, "Edit", icon = R.drawable.ic_edit) { attempt { readingForm(db, car, reading) } }
+                ui.action(card, "Delete", icon = R.drawable.ic_delete) {
                     confirm("Delete reading?", "${reading.date} · ${reading.km} km") {
                         db.deleteReading(car.id, reading.id); history(db, car)
                     }
@@ -957,9 +953,8 @@ class MainActivity : Activity() {
         parent.addView(TextView(this).apply { text = value; textSize = size })
     }
 
-    internal fun button(parent: LinearLayout, label: String, action: () -> Unit): Button = Button(this).apply {
-        text = label; isAllCaps = false; setOnClickListener { attempt(action) }; parent.addView(this)
-    }
+    internal fun button(parent: LinearLayout, label: String, action: () -> Unit): Button =
+        ui.action(parent, label) { attempt(action) }
 
     private fun goBack(): Boolean {
         if (diagnostics.running) { diagnostics.cancel(); return true }

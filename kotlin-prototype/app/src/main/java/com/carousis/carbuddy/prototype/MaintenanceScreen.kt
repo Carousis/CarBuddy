@@ -162,20 +162,20 @@ internal class MaintenanceScreen(
             text(parent, "Stored initial basis: ${plan.initialDate ?: "Date unknown"} · ${mileage(plan.initialKm)}", 14f)
         }
         text(parent, "Warning: ${plan.warningKm} km · ${plan.warningDays} days")
-        if (plan.enabled) ui.action(parent, "Mark as completed", primary = true) {
+        if (plan.enabled) ui.action(parent, "Mark as completed", primary = true, icon = R.drawable.ic_check) {
             attempt { completionForm(repo, car, detail) }
         }
         if (plan.enabled) {
             text(parent, "Snooze only pauses reminders; the due date and status stay unchanged.", 14f)
             detail.snoozedUntil?.let { text(parent, "Reminders snoozed until ${snoozeLabel(it)}") }
-            ui.action(parent, if (detail.snoozedUntil == null) "Snooze reminders" else "Change snooze") {
+            ui.action(parent, if (detail.snoozedUntil == null) "Snooze reminders" else "Change snooze", icon = R.drawable.ic_bell) {
                 snoozeDialog(repo, car, detail)
             }
-            if (detail.snoozedUntil != null) ui.action(parent, "Cancel snooze") {
+            if (detail.snoozedUntil != null) ui.action(parent, "Cancel snooze", icon = R.drawable.ic_restore) {
                 attempt { repo.cancelSnooze(car.id, entry.id, reminderCycle(detail)); refresh() }
             }
         }
-        ui.action(parent, "Edit schedule") { attempt { scheduleForm(repo, car, detail = detail) } }
+        ui.action(parent, "Edit schedule", icon = R.drawable.ic_edit) { attempt { scheduleForm(repo, car, detail = detail) } }
         val action = if (plan.enabled) "Disable" else "Enable"
         button(parent, "$action schedule") {
             confirm("$action schedule?", "History and template identity will be kept. Any current one-time adjustment or snooze will be cleared.") {
@@ -192,17 +192,17 @@ internal class MaintenanceScreen(
             if (index == 0) ui.label(historyCard, "Latest", 14f, ui.accentText)
             completion.notes?.let { ui.label(historyCard, it, 15f) }
             if (completion.correctable) {
-                ui.action(historyCard, "Correct completion") {
+                ui.action(historyCard, "Correct completion", icon = R.drawable.ic_edit) {
                     attempt { completionForm(repo, car, detail, completion) }
                 }
-                ui.action(historyCard, "Remove completion") {
+                ui.action(historyCard, "Remove completion", icon = R.drawable.ic_delete) {
                     confirm("Remove completion?", "Remove this simple service record and recalculate the maintenance schedule? Unrelated readings will be kept.") {
                         repo.removeCompletion(car.id, entry.id, completion.id)
                         refresh()
                     }
                 }
             } else if (completion.serviceId != null) {
-                ui.action(historyCard, "Open Service Record") {
+                ui.action(historyCard, "Open Service Record", icon = R.drawable.ic_forward) {
                     attempt { serviceScreen.open(car, completion.serviceId) }
                 }
             }

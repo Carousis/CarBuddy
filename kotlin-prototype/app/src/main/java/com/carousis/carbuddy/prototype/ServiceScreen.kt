@@ -108,8 +108,8 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
     }
 
     fun actions(parent: LinearLayout, repo: ServiceRepository, car: Car) = with(activity) {
-        ui.action(parent, "Record Service", primary = true) { attempt { form(repo, car, null) } }
-        ui.action(parent, "Service History") { showHistory(car) }
+        ui.action(parent, "Record Service", primary = true, icon = R.drawable.ic_maintenance) { attempt { form(repo, car, null) } }
+        ui.action(parent, "Service History", icon = R.drawable.ic_history) { showHistory(car) }
     }
 
     fun render(parent: LinearLayout, store: Store): Boolean = with(activity) {
@@ -117,7 +117,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
         val car = store.cars().singleOrNull { it.id == id }
         val selectedId = detailId
         ui.label(parent, if (selectedId == null) "Service History" else "Service Record", 26f, medium = true)
-        ui.action(parent, "Back") { back(); refresh() }
+        ui.action(parent, "Back", icon = R.drawable.ic_back) { back(); refresh() }
         if (car == null) {
             ui.label(parent, "Vehicle unavailable.", color = ui.muted)
             return@with true
@@ -129,7 +129,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
     }
 
     private fun history(parent: LinearLayout, repo: ServiceRepository, car: Car): Unit = with(activity) {
-        if (!car.archived) ui.action(parent, "Record Service", primary = true) { attempt { form(repo, car, null) } }
+        if (!car.archived) ui.action(parent, "Record Service", primary = true, icon = R.drawable.ic_maintenance) { attempt { form(repo, car, null) } }
         // Fetch only one screenful (+1 to know whether older records exist).
         var records = repo.history(car.id, offset, PAGE_SIZE + 1)
         if (records.isEmpty() && offset > 0) {
@@ -144,7 +144,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
             ui.label(card, safeTotal(record.items), 18f, medium = true)
             ui.label(card, "${countLabel(record.items.size, "item")} · ${countLabel(record.scheduleIds.size, "maintenance task")}", 14f, ui.muted)
             if (!record.editable) ui.label(card, "Protected record", 14f, ui.muted)
-            ui.action(card, "View Service Record") { detailId = record.id; fromHistory = true; refresh() }
+            ui.action(card, "View Service Record", icon = R.drawable.ic_forward) { detailId = record.id; fromHistory = true; refresh() }
         }
         if (offset > 0) ui.action(parent, "Newer records") { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }
         if (records.size > PAGE_SIZE) ui.action(parent, "Older records") { offset += PAGE_SIZE; refresh() }
@@ -187,8 +187,8 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
         else completed.forEach { ui.label(tasks, it) }
 
         if (record.editable && !car.archived) {
-            ui.action(parent, "Edit Service", primary = true) { attempt { form(repo, car, record) } }
-            ui.action(parent, "Delete Service") {
+            ui.action(parent, "Edit Service", primary = true, icon = R.drawable.ic_edit) { attempt { form(repo, car, record) } }
+            ui.action(parent, "Delete Service", icon = R.drawable.ic_delete) {
                 confirm("Delete service?", "Remove this service, its items and linked completions? Maintenance schedules will be recalculated. Manual and shared odometer readings are kept.") {
                     repo.delete(car.id, record.id)
                     back()
@@ -267,10 +267,10 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
                 override fun onNothingSelected(parent: AdapterView<*>?) = showTotal()
             }
             listOf(name, quantity, price).forEach { it.addTextChangedListener(watcher) }
-            ui.action(card, "Remove item") { fields.remove(row); rows.removeView(card); showTotal() }
+            ui.action(card, "Remove item", icon = R.drawable.ic_delete) { fields.remove(row); rows.removeView(card); showTotal() }
             showTotal()
         }
-        ui.action(content, "Add item") { addItem(null) }
+        ui.action(content, "Add item", icon = R.drawable.ic_add) { addItem(null) }
         record?.items?.forEach { addItem(it) }
         showTotal()
 
@@ -338,7 +338,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
         root.addView(actions, LinearLayout.LayoutParams(-1, -2))
         ui.action(actions, "Cancel") { backEditor() }.layoutParams =
             LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(8) }
-        val save = ui.action(actions, "Save Service", primary = true) {
+        val save = ui.action(actions, "Save Service", primary = true, icon = R.drawable.ic_save) {
             try {
                 val rawKm = km.raw() ?: run {
                     km.error = "Enter the actual odometer reading."

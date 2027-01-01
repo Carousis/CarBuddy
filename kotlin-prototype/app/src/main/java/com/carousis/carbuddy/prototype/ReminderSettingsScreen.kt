@@ -47,9 +47,9 @@ internal class ReminderSettingsScreen(private val activity: MainActivity, privat
             else -> "Android notifications are allowed."
         }, 14f, ui.muted)
         if (!maintenanceAllowed || !odometerAllowed) {
-            ui.action(card, "Android notification settings") { openSystemSettings() }
+            ui.action(card, "Android notification settings", icon = R.drawable.ic_settings) { openSystemSettings() }
         }
-        if (maintenanceAllowed) ui.action(card, "Send test notification") {
+        if (maintenanceAllowed) ui.action(card, "Send test notification", icon = R.drawable.ic_bell) {
             val posted = notifications.sendTest()
             Toast.makeText(activity, if (posted) "Test notification sent." else "Notifications are blocked.",
                 Toast.LENGTH_SHORT).show()

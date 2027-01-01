@@ -83,7 +83,7 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
 
     fun render(parent: LinearLayout, store: Store): Unit = with(activity) {
         ui.label(parent, "Manual Expenses", 26f, medium = true)
-        ui.action(parent, "Back") { back(); refresh() }
+        ui.action(parent, "Back", icon = R.drawable.ic_back) { back(); refresh() }
         val car = store.cars().firstOrNull { it.id == carId }
         if (car == null) {
             ui.label(parent, "Vehicle unavailable.", color = ui.muted)
@@ -91,7 +91,7 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
         }
         val repo = store.expenses
         ui.label(parent, car.details.label + if (car.archived) " · Archived" else "", 16f, ui.muted)
-        if (!car.archived && focusedRecord == null) ui.action(parent, "Add Expense", primary = true) { attempt { form(repo, car, null) } }
+        if (!car.archived && focusedRecord == null) ui.action(parent, "Add Expense", primary = true, icon = R.drawable.ic_add) { attempt { form(repo, car, null) } }
         var records = if (focusedRecord != null) listOfNotNull(repo.record(car.id, focusedRecord!!))
             else repo.history(car.id, offset, PAGE_SIZE + 1)
         if (offset > 0 && records.isEmpty()) {
@@ -106,8 +106,8 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
             ui.label(card, String.format(Locale.US, "Rp%,d", record.amount), 22f, medium = true)
             record.notes?.let { ui.label(card, it) }
             if (!car.archived) {
-                ui.action(card, "Edit Expense") { attempt { form(repo, car, record) } }
-                ui.action(card, "Delete Expense") {
+                ui.action(card, "Edit Expense", icon = R.drawable.ic_edit) { attempt { form(repo, car, record) } }
+                ui.action(card, "Delete Expense", icon = R.drawable.ic_delete) {
                     confirm("Delete expense?", "Remove this manual expense?") {
                         repo.delete(car.id, record.id)
                         if (focusedRecord != null) clear()
@@ -128,7 +128,7 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
         ui.label(content, car.details.label, 18f, medium = true)
         val date = dateField(content, "Expense date", record?.date ?: today())
         val category = field(content, "Category *", record?.category)
-        ui.action(content, "Choose category") {
+        ui.action(content, "Choose category", icon = R.drawable.ic_filter) {
             val names = repo.categories()
             AlertDialog.Builder(this).setTitle("Choose category").setItems(names.toTypedArray()) { _, index ->
                 category.setText(names[index])
@@ -154,7 +154,7 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
         root.addView(actions, LinearLayout.LayoutParams(-1, -2))
         ui.action(actions, "Cancel") { backEditor() }.layoutParams =
             LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(8) }
-        val save = ui.action(actions, "Save Expense", primary = true) {
+        val save = ui.action(actions, "Save Expense", primary = true, icon = R.drawable.ic_save) {
             if (!isEditing) return@action
             try {
                 repo.save(car.id, date.text.toString().trim(), category.text.toString(),
