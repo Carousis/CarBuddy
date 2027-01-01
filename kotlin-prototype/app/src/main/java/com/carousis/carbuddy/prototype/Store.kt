@@ -41,6 +41,19 @@ internal class Store(context: Context, private val onChanged: () -> Unit = {}) :
     fun activeId(): String? = db.rawQuery("SELECT active_vehicle_id FROM app_settings WHERE id=?",
         arrayOf(settingsId)).use { if (it.moveToFirst()) it.getString(0) else null }
 
+    // Counts only: do not include vehicle names, dates, amounts or IDs in diagnostics.
+    fun diagnosticCounts(): String {
+        val id = activeId() ?: return "Current profile: none (Fuel Log benchmark skipped)"
+        return listOf("odometer_readings", "maintenance_schedules", "service_records", "fuel_records", "manual_expenses")
+            .joinToString(", ", prefix = "Current profile row counts: ") { table ->
+                val count = db.rawQuery("SELECT COUNT(*) FROM $table WHERE vehicle_id=?", arrayOf(id)).use { cursor ->
+                    cursor.moveToFirst()
+                    cursor.getLong(0)
+                }
+                "$table=$count"
+            }
+    }
+
     private fun now() = System.currentTimeMillis() / 1000
 
     private fun setActive(id: String?) {

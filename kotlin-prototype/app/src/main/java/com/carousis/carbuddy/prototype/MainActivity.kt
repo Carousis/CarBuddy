@@ -12,6 +12,8 @@ import android.os.Bundle
 import android.text.InputType
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
@@ -24,7 +26,6 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
-import com.carousis.carbuddy.diagnostics.DeviceDiagnostics
 import java.util.Calendar
 import java.util.Locale
 
@@ -62,6 +63,13 @@ class MainActivity : Activity() {
     private var backupBusy = false
     private var backupDialog: AlertDialog? = null
     private var pendingRestore: BackupPreview? = null
+    private var diagnosticState: Bundle? = null
+    private var renderFailed = false
+    private val diagnostics by lazy {
+        PerformanceDiagnostics(this, ::benchmarkPage, ::restoreDiagnosticPage) {
+            store?.diagnosticCounts() ?: "Current profile: unavailable"
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Use the persisted preference before inflating views. A failed DB open still gets a retry screen.
@@ -78,6 +86,7 @@ class MainActivity : Activity() {
         fuelScreen.restoreState(savedInstanceState)
         expenseScreen.restoreState(savedInstanceState)
         reportScreen.restoreState(savedInstanceState)
+        diagnostics.restoreState(savedInstanceState)
         render()
         restoreHistory(savedInstanceState?.getString("historyCarId"))
         if (savedInstanceState == null) ReminderRoute.from(intent)?.let(::openReminder)
@@ -93,7 +102,7 @@ class MainActivity : Activity() {
         val observer = root.viewTreeObserver
         observer.addOnDrawListener(object : ViewTreeObserver.OnDrawListener {
             override fun onDraw() {
-                DeviceDiagnostics.recordFirstFrame()
+                PerformanceDiagnostics.recordFirstDraw()
                 root.post {
                     if (observer.isAlive) observer.removeOnDrawListener(this)
                     else root.viewTreeObserver.removeOnDrawListener(this)
@@ -104,6 +113,7 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        diagnostics.cancel()
         if (backupBusy) return
         val route = ReminderRoute.from(intent) ?: return
         openReminder(route)
@@ -164,6 +174,17 @@ class MainActivity : Activity() {
         resumedOnce = true
     }
 
+    override fun onPause() {
+        diagnostics.cancel()
+        super.onPause()
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean =
+        if (diagnostics.running) true else super.dispatchTouchEvent(event)
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        if (diagnostics.running && event.keyCode != KeyEvent.KEYCODE_BACK) true else super.dispatchKeyEvent(event)
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == ReminderSettingsScreen.PERMISSION_REQUEST) ReminderScheduler.request(this)
@@ -171,6 +192,8 @@ class MainActivity : Activity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        diagnostics.cancel()
+        diagnostics.saveState(outState)
         outState.putString("page", page.name)
         outState.putString("historyCarId", historyCarId)
         outState.putBoolean("formOpen", activeForm?.isShowing == true || maintenanceScreen.hasDialog || serviceScreen.isEditing || fuelScreen.isEditing || expenseScreen.isEditing)
@@ -186,6 +209,7 @@ class MainActivity : Activity() {
     // pending document-picker callback alive. Other changes retain normal recreation.
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        diagnostics.cancel()
         if (backupBusy) return
         val previousHistory = historyCarId
         render()
@@ -218,6 +242,7 @@ class MainActivity : Activity() {
     private fun render() {
         if (backupBusy) return
         if (serviceScreen.isEditing || fuelScreen.isEditing || expenseScreen.isEditing) return
+        renderFailed = false
         historyCarId = null
         body = column()
         val rail = wideNavigation
@@ -304,6 +329,7 @@ class MainActivity : Activity() {
                 Page.SETTINGS -> settings(db)
             }
         } catch (e: Exception) {
+            renderFailed = true
             text(body, "Database error: ${e.message ?: "Could not open database"}")
             button(body, "Retry") { render() }
         }
@@ -572,7 +598,54 @@ class MainActivity : Activity() {
         val system = ui.card(body)
         ui.label(system, "System", 20f, medium = true)
         ui.label(system, "Offline by design", 14f, ui.muted)
-        ui.action(system, "Device diagnostics") { attempt { DeviceDiagnostics.show(this, "Android first draw callback") } }
+        if (diagnostics.running) ui.label(system, "Benchmark running. Press Back to stop.", color = ui.muted)
+        ui.action(system, "Device diagnostics") {
+            attempt {
+                val pages = listOf("Home", "Maintenance", "Expenses", "Settings") +
+                    if (car != null) listOf("Fuel Log") else emptyList()
+                diagnostics.show(pages)
+            }
+        }
+    }
+
+    private fun benchmarkPage(name: String): Boolean {
+        if (diagnosticState == null) {
+            diagnosticState = Bundle().also {
+                maintenanceScreen.saveState(it)
+                reportScreen.saveState(it)
+                fuelScreen.saveState(it)
+            }
+            maintenanceScreen.restoreState(null)
+            reportScreen.restoreState(null)
+        }
+        serviceScreen.clear()
+        expenseScreen.clear()
+        fuelScreen.clear()
+        reportScreen.clear()
+        page = when (name) {
+            "Home" -> Page.HOME
+            "Maintenance" -> Page.MAINTENANCE
+            "Expenses", "Fuel Log" -> Page.EXPENSES
+            "Settings" -> Page.SETTINGS
+            else -> return false
+        }
+        if (name == "Fuel Log") {
+            val db = store ?: return false
+            val car = db.cars().firstOrNull { it.id == db.activeId() && !it.archived } ?: return false
+            fuelScreen.showHistory(car)
+        } else render()
+        return !renderFailed
+    }
+
+    private fun restoreDiagnosticPage() {
+        diagnosticState?.let {
+            maintenanceScreen.restoreState(it)
+            reportScreen.restoreState(it)
+            fuelScreen.restoreState(it)
+        }
+        diagnosticState = null
+        page = Page.SETTINGS
+        render()
     }
 
     private fun openServiceBook(carId: String? = null) {
@@ -767,6 +840,10 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == PerformanceDiagnostics.EXPORT_REQUEST) {
+            diagnostics.onExportResult(resultCode, data)
+            return
+        }
         if ((requestCode == BACKUP_REQUEST || requestCode == RESTORE_REQUEST) && resultCode == RESULT_OK) {
             val uri = data?.data ?: return
             if (requestCode == BACKUP_REQUEST) {
@@ -880,6 +957,7 @@ class MainActivity : Activity() {
     }
 
     private fun goBack(): Boolean {
+        if (diagnostics.running) { diagnostics.cancel(); return true }
         if (backupBusy) return true
         if (expenseScreen.backEditor()) return true
         if (fuelScreen.backEditor()) return true
@@ -902,6 +980,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        diagnostics.cancel(restorePage = false)
         backupDialog?.dismiss()
         pendingRestore?.close()
         pendingRestore = null

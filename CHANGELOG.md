@@ -2,6 +2,12 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.04 — Phase 5.4 on-demand performance diagnostics (test)
+- Owner accepted .03 UI for now and requested a benchmark usable on an Android head unit without ADB.
+- Settings → Device diagnostics: process-start-to-first-draw estimate, PSS/Java and native heap, device/app dimensions/RAM and active profile row counts (no IDs or values). Explicit run cycles Home, Maintenance, Expenses, Settings and Fuel Log (when a profile exists) three times, measuring navigation to first draw, sampled PSS and window frame metrics. Back, pause, configuration change and incoming reminder cancel and restore Settings. No continuous monitoring.
+- Background SQLite benchmark runs 100/1,000/10,000 incremental dummy manual expenses in a separate cache database using actual schema and report/history queries, verifies counts/totals, closes/deletes temporary files. Text export via Android document picker; clipboard fallback if picker unavailable. No live records written or schema/dependency/permission/signing/app-ID changes.
+- Host 13/13 SQLite tests PASS incl. benchmark SQL fixture; v4 schema unchanged. Added Android tests for benchmark isolation and cancellation. Android build/tests/lint/APK size/device measurement NOT RUN locally. No CI polling. Frame metrics and memory are samples, not leak proof; warm launch, continuous scrolling and PDF generation timings are not automated by this benchmark.
+
 ## 0.0.5.03 — Phase 5.3 landscape activation fix (test)
 - Owner reports .02 overview layout did not change. Source inspection found Maintenance/Expenses required a navigation rail, >=400 dp height and font scale <=1.15, unlike Home.
 - Share Home's existing landscape predicate: >=500 dp available content width (subtract rail only when present), font scale <=1.3. Use independent panes at >=280 dp height; very short windows keep columns with one outer scroll. Portrait and child screens remain unchanged.

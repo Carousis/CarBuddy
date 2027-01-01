@@ -36,3 +36,5 @@ Owner reported .01 installed and safe on phone on 2027-01-01 (general acceptance
 
 ## 0.0.5.03 — landscape activation fix
 Owner reports .02 looked unchanged. Source diagnosis: the two dashboards were gated by rail eligibility, a 400 dp height minimum and a 1.15 font-scale maximum, whereas Home uses available content width >=500 dp and font scale <=1.3. Actual owner screen dp not measured. Share Home's predicate with both overview layouts; rail is not required. At heights >=280 dp use separate scroll panes; at smaller heights keep columns under a single outer scroll (no nested scrollers). Portrait, calculations, filters, data and child screens unchanged. Tests extended to 780×360 dp, 640×360 dp and 640×240 dp. Host 12/12 PASS, schema v4 unchanged. Android compilation/tests/lint/APK size and real device layout NOT RUN locally; no polling. Expected APK car_buddy_kotlin_test_0.0.5.03_universal_release.apk.
+
+Owner reported .03 sufficient for now and authorized Phase 5.4. General UI acceptance only, not individual QA/CI evidence. See [5.4 diagnostics](PHASE_5_4_SCOPE.md).

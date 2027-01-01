@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline candidate: 0.0.5.03-kotlin (Phase 5.3 personal mode and UI rework). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline candidate: 0.0.5.04-kotlin (Phase 5.4 on-demand performance diagnostics). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -135,6 +135,20 @@ Owner reports .02 looked unchanged; actual device dimensions not measured. Basel
 | P53-010 (A/D/S) | Rotate Home, Maintenance and Expenses at 780×360 dp (rail), 640×360 dp (bottom navigation), 1024×600 dp: all three show two columns when available content width >=500 dp and font scale <=1.3; dashboard panes scroll independently. At 640×240 dp keep columns under one outer scroll. Portrait and insufficient width/large font remain stacked; details and forms reachable, filters/data intact. | Extended Android adaptive dashboard test for both menus, NOT RUN; real-device checks NOT RUN |
 
 Host 12/12 SQLite tests PASS; regenerated schema v4 unchanged. Android SDK/Gradle/compiler/ADB unavailable; Android test/compile/lint/build/size not run locally. Expected APK `car_buddy_kotlin_test_0.0.5.03_universal_release.apk`. Install in place after successful CI; check version and both landscape overview screens. No CI polling.
+
+## QA run — 2027-01-01, Phase 5.4 / 0.0.5.04
+
+Owner accepted .03 as sufficient for now and authorized diagnostics for head unit without ADB. Base ca0ed8c9eeae6a1b607a76609bb1f517569db3a4. Host 13/13 PASS, including benchmark fixture/queries; generated schema unchanged. Android tests, build, lint, APK size, actual timings and export NOT RUN locally (SDK/Gradle/compiler/ADB unavailable). No CI polling.
+
+| ID | Test / expected | Evidence |
+|---|---|---|
+| P54-001 (A/D/S) | Settings → Device diagnostics after cold process, capture PSS, heap, startup, device dimensions/model and row counts; no vehicle names, plate, dates, records, IDs or amounts in exported text. Open/close/reopen, dark/light, portrait/landscape, no monitoring when closed. | Source; Android/device NOT RUN |
+| P54-002 (A/D/S) | Parked Run benchmark with profile: three rounds of Home/Maintenance/Expenses/Settings/Fuel Log, first draw median and individual samples, PSS before/after/peak sampled, frame metrics or unavailable; return to Settings and show report. Empty profile skips Fuel Log; no records modified. Record actual data counts and verify prior totals. | Android/device NOT RUN |
+| P54-003 (A/D) | Isolated temporary database with 100/1,000/10,000 dummy rows; exact total, first-20 page, nonnegative timing, cleanup after completion/failure/cancellation; unchanged production rows and active profile. | Host query/fixture PASS; Android isolation test added NOT RUN |
+| P54-004 (A/D/S) | Back while rendering or SQL running, rotate, background/resume, incoming reminder; no stale listener/callback, return to usable Settings, repeat run after worker stops. Export current/last report as .txt through picker, cancel picker or clipboard fallback when absent. No crashes / data changes. | Android start/cancel test added NOT RUN; device export/lifecycle NOT RUN |
+| P54-005 (D) | Compare three real runs on phone/head unit under same orientation/font, workload and conditions; note missing frame data, refresh budget and startup semantics. Manually test scrolling, PDF generation and normal background/resume as applicable; do not assume leak-free from snapshots. | NOT RUN |
+
+Repeat applicable prior regression, including P53-008–010 and backup/restore on disposable fixtures. Expected APK `car_buddy_kotlin_test_0.0.5.04_universal_release.apk`. Follow [Phase 5.4 procedure](PHASE_5_4_SCOPE.md). Actual device timings and acceptance required before optimization or Phase 5.5.
 
 ## How to run and report
 

@@ -8,6 +8,8 @@ Owner reports 0.0.5.01 installed and safe on phone, requests adaptive Maintenanc
 
 Owner reports .02 layout did not change on their device. Fix .03 shares Home's wide-layout predicate across all three overview pages: landscape with >=500 dp content width after any rail and font scale <=1.3; no requirement for a nav rail or >=400 dp height. Below 280 dp height retain two columns with a single outer scroll so all actions remain reachable. Actual device dp and .03 acceptance not yet confirmed.
 
+Owner accepted .03 as sufficient for now and authorized Phase 5.4 diagnostics in .04, without ADB. On-demand benchmark only; no polling/monitoring outside the explicit run. Use read-only actual page navigation and disposable synthetic SQLite with existing schema; no user record writes, new dependencies, permissions, schema, app ID/signing or backup changes. Do not optimize without measurements or advance to 5.5 without owner direction. See docs/PHASE_5_4_SCOPE.md.
+
 ## Scope and authority
 
 - Read README.md and all six documents in docs/ before starting a feature. PRODUCT_SPEC.md defines product behavior; DATA_MODEL.md defines data invariants; ROADMAP.md and TEST_PLAN.md define phase boundaries and gates. docs/QAChecklist.md is the canonical QA test plan and runnable checklist; update it for every new feature/fix and include prior-feature regression, stable case IDs, expected results and honest verification status. Resolve contradictions with the owner before implementation; do not silently expand scope.
