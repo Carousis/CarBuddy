@@ -1,4 +1,5 @@
 <resources>
+    <color name="launcher_background">#05121F</color>
     <color name="dark_background">#121619</color>
     <color name="dark_surface">#1E252B</color>
     <color name="dark_accent">#2DD4BF</color>

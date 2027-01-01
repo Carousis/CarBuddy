@@ -10,6 +10,7 @@ import android.widget.EditText
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.LinearLayout
+import android.widget.ImageView
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,7 +54,16 @@ class PersonalDashboardTest {
             shadowOf(Looper.getMainLooper()).idle()
             assertFalse(views(content()).any { it is ScrollView })
             assertTrue(views(content()).filterIsInstance<Button>().none { it.text.toString() == "Garage" })
-            assertTrue(views(content()).any { it.contentDescription == "CarBuddy" })
+            val brandIcon = views(content()).filterIsInstance<ImageView>()
+                .single { it.contentDescription == "CarBuddy" }
+            assertNotNull(brandIcon.drawable)
+            val wordmark = (brandIcon.parent as LinearLayout).getChildAt(1) as ImageView
+            assertNotNull(wordmark.drawable)
+            assertNull(wordmark.colorFilter)
+            assertNull(wordmark.imageTintList)
+            assertEquals(ImageView.ScaleType.FIT_START, wordmark.scaleType)
+            assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, wordmark.importantForAccessibility)
+            assertEquals(brandIcon.layoutParams.height, wordmark.layoutParams.height)
             Store(context).use { store ->
                 val id = store.activeId()!!
                 store.expenses.save(id, today(), "Parking", "Test parking", 5000, null)

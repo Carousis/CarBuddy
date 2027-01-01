@@ -2,6 +2,13 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.10 — CarBuddy branding (test)
+
+- Replace launcher artwork with the approved left-facing car, fuel nozzle, wrench and gauge; Android 24–25 legacy bitmap and 26+ adaptive icon share one optimized image.
+- Replace the shared Home/header wordmark with the transparent white/lime/cyan artwork, without a theme tint. Preserve the accessible label, Settings shortcut, action icons and existing layout.
+- Optimized WebP assets: icon 288×288 (19,292 bytes), wordmark 576×133 (74,978 bytes); 94,270 bytes total instead of 2,513,651 source bytes. No runtime dependencies or database/signing/permission changes.
+- Host 19/19 PASS and XML/asset checks PASS; Android resource/UI tests added, lint, signed APK size and device checks pending. No CI polling.
+
 ## 0.0.5.09 — Home, Maintenance and reminder icons (test)
 
 - Home: Update odometer (renamed), Odometer history, Record Fuel, Record Service, Add Expense and Service History get native icons. Maintenance: service actions, Add schedule, Filter, list/detail Back and schedule review Back get icons. Expenses overview unchanged.

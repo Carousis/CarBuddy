@@ -69,3 +69,7 @@ Settings in the header is an icon-only gear with a 48 dp target, accessibility d
 ## 0.0.5.09 — Compact icons and reminder consistency
 
 Home and Maintenance use 16 dp leading icons with a 4 dp gap, existing text, minimum 48 dp and adaptive height for wrapping. Expenses compact actions remain as .08. Back to schedules and the review dialog Back get arrows. Inclinometer has a dedicated gauge icon. Ten seeded schedules select task icons from their existing stable template ID; custom or unknown template uses the maintenance icon. Icon styling follows schedule status, while Android renders notification small icons in monochrome. One visible child uses its icon in the summary; multiple children use generic Maintenance. Delivery identity, schedule, snooze, grouping and storage are unchanged. See [incremental QA](QA_UI_ICONS_0.0.5.09.md).
+
+## 0.0.5.10 — Approved CarBuddy branding
+
+Use the generated Fuel & Service icon (left-facing car, nozzle, wrench and gauge) and the transparent Glossy Swoosh wordmark in their original colors. The shared header retains a 32 dp icon, 32 dp aspect-preserving wordmark and weighted layout, a single accessible CarBuddy label, and existing 48 dp Settings action. Old devices use the legacy bitmap launcher while API 26+ use a dark-background adaptive icon with inset foreground. No other UI or feature changes; verify light/dark, compact phone and head-unit layouts in BRAND-001–004.

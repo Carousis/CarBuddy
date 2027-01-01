@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.07-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.10-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -505,3 +505,14 @@ Host 19/19 PASS, schema generation PASS. .06 known CI failure: stale dashboard t
 - [ ] ICON-006 (D/S): Phone/head unit, portrait/landscape, light/dark, large fonts, no clipping; in-place upgrade retains data.
 
 Previously reported host regression 19/19 PASS and 35 icon resources validated. Android build and device tests NOT RUN. No CI polling.
+
+### 0.0.5.10 — Branding
+
+Baseline `bd1b1445b12ce7bc82110c3a7a7937d14a697983`. Owner approved generated icon and wordmark. Expected APK: `car_buddy_kotlin_test_0.0.5.10_universal_release.apk`.
+
+- [ ] BRAND-001 (A/D): Android 24–25 legacy launcher and 26+ adaptive launcher (including round mask) show the car facing left, fuel nozzle, wrench and gauge without clipping key artwork; update launcher cache if needed.
+- [ ] BRAND-002 (A/D): Home and other pages using the shared header show the original white/lime/cyan wordmark with transparent background and no tint. Light/dark, portrait/landscape and narrow head unit: no clipping/stretching, readable logo, accessible CarBuddy label once, 48 dp Settings still accessible.
+- [ ] BRAND-003 (D/S): Upgrade in place from .09 without uninstall/clear; existing odometer, fuel, service, schedules, expenses, notification icons and settings persist. Repeat ICON-001–006 and applicable regression, including backup and restore with disposable data.
+- [ ] BRAND-004 (A/D): Android resource tests/lint/signed build pass, unchanged package/signing and existing 25 MB size gate; record actual APK bytes/delta and device startup/PSS when available.
+
+Host PASS: `python3 -m unittest discover -s test/kotlin_migration -v` (19/19); schema regeneration matches baseline. All resource XML parsed and launcher resource routing, 288×288/576×133 WebP decode, transparency and 94,270-byte combined artwork checked. Reviewed optimized assets visually. Added `BrandingResourceTest` (API 24 and 28) and updated `PersonalDashboardTest`; not executed locally (no SDK/Gradle/ADB). Android lint/build, APK bytes/delta, actual launcher masks and phone/head-unit tests NOT RUN. No full QA cases marked passed; no CI polling.

@@ -1,5 +1,9 @@
 # CarBuddy agent instructions
 
+## Current authority — 0.0.5.10 branding (2027-01-01)
+
+Owner approved the generated Fuel & Service icon and transparent Glossy Swoosh wordmark on main. Use only optimized local WebP derivatives with original colors; keep the shared Home/header layout, accessible CarBuddy label and Settings shortcut. Android 24–25 use the legacy bitmap launcher; 26+ use adaptive launcher with inset foreground. No business, schema, dependency, permission, app-ID or signing change. Host 19/19 PASS, asset/XML checks PASS; Android tests/build/device and APK size pending. Do not poll CI.
+
 ## Current authority — 0.0.5.09 icon consistency (2027-01-01)
 
 Owner approved .09 on main and documentation updates. Use compact native vector icons for Back, Home and Maintenance actions, active maintenance templates, reminders and Quick Tools; retain readable labels. Custom schedules and grouped reminders use generic maintenance icons. Expenses unchanged. Preserve schema, signing and dependencies. Host regression previously reported 19/19 PASS; Android build and device checks pending. Do not poll CI.

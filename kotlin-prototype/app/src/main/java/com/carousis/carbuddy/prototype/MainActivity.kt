@@ -297,10 +297,9 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(dp(32), dp(32)))
         header.addView(ImageView(this).apply {
             setImageResource(R.drawable.carbuddy_wordmark)
-            setColorFilter(ui.primaryText)
             scaleType = ImageView.ScaleType.FIT_START
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(0, dp(24), 1f).apply { marginStart = dp(8) })
+        }, LinearLayout.LayoutParams(0, dp(32), 1f).apply { marginStart = dp(8) })
         ui.iconAction(header, "Settings", R.drawable.ic_settings, selected = page == Page.SETTINGS) {
             serviceScreen.clear(); fuelScreen.clear(); expenseScreen.clear(); reportScreen.clear()
             if (page == Page.MAINTENANCE) maintenanceScreen.back()
