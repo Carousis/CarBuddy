@@ -1,5 +1,9 @@
 # CarBuddy agent instructions
 
+## Current authority — 0.0.5.09 icon consistency (2027-01-01)
+
+Owner approved .09 on main and documentation updates. Use compact native vector icons for Back, Home and Maintenance actions, active maintenance templates, reminders and Quick Tools; retain readable labels. Custom schedules and grouped reminders use generic maintenance icons. Expenses unchanged. Preserve schema, signing and dependencies. Host regression previously reported 19/19 PASS; Android build and device checks pending. Do not poll CI.
+
 ## Current authority — dual-window fuel estimation (2027-01-01)
 
 Owner approved .07: independent long-term 20/30 and recent 8/12 interval estimates using .06 method hierarchy, stricter independent confidence, passive noise-aware missing-fill hint, manual shared recalibration, compact Home and dual Fuel Log chart. Main only; no schema, dependency, OBD, signing or backup changes. Host 19/19 PASS; Kotlin/Android/device and signed APK pending. Do not poll CI. See docs/FUEL_ESTIMATION.md and docs/QAChecklist.md.

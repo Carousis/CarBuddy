@@ -493,3 +493,15 @@ Host 17/17 PASS; Android compile/lint/build/device and actual fuel accuracy not 
 | FUEL-D07 (A/D) | In-place .06→.07 preserves car/gauge/full records, odometer, maintenance, expenses and archived backups; 80-row Home query bounded. | Host regression PASS; Android/device NOT RUN |
 
 Host 19/19 PASS, schema generation PASS. .06 known CI failure: stale dashboard trend assertion corrected in .07. Android/Kotlin, APK, lint, visual layouts and actual accuracy remain pending; no CI polling.
+
+
+### 0.0.5.09 — Icon consistency
+
+- [ ] ICON-001 (D): Home Update odometer, Record Fuel, Record Service, Add Expense and Service History icons and readable labels.
+- [ ] ICON-002 (D): Back arrows including schedule review; navigation unchanged.
+- [ ] ICON-003 (D): Maintenance action/filter icons, distinct active template icons and generic custom icon.
+- [ ] ICON-004 (D): Individual template and grouped maintenance notification icons; odometer reminder icon; snooze/deduplication unchanged.
+- [ ] ICON-005 (D): Distinct Quick Tool icons; Expenses unchanged.
+- [ ] ICON-006 (D/S): Phone/head unit, portrait/landscape, light/dark, large fonts, no clipping; in-place upgrade retains data.
+
+Previously reported host regression 19/19 PASS and 35 icon resources validated. Android build and device tests NOT RUN. No CI polling.
