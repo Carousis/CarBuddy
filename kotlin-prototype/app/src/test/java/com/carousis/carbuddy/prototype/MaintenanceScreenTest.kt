@@ -507,7 +507,7 @@ class MaintenanceScreenTest {
         }
     }
 
-    @Test fun notificationRoutesSelectTheCorrectVehicleAndRejectCrossVehicleSchedule() {
+    @Test fun personalReminderRoutesKeepActiveVehicleAndRejectForeignSchedule() {
         val context = RuntimeEnvironment.getApplication()
         context.deleteDatabase("carbuddy.sqlite")
         try {
@@ -516,17 +516,34 @@ class MaintenanceScreenTest {
                 val a = store.activeId()!!
                 val oil = store.maintenance.saveSchedule(a, MaintenancePlan("Oil", intervalKm = 1000L, initialKm = 0L))
                 store.addCar(VehicleDetails("B", "Two", 2010), 1000L, today())
-                Triple(a, store.activeId()!!, oil)
+                val b = store.activeId()!!
+                store.selectCar(a)
+                Triple(a, b, oil)
+            }
+            val otherSchedule = Store(context).use {
+                it.maintenance.saveSchedule(b, MaintenancePlan("Other task", intervalKm = 1000L, initialKm = 0L))
             }
             val controller = Robolectric.buildActivity(MainActivity::class.java, ReminderRoute(a, oil).intent(context)).setup()
             try {
                 val root = controller.get().window.decorView
                 assertTrue(hasText(root, "Mark as completed"))
                 Store(context).use { assertEquals(a, it.activeId()) }
-                controller.newIntent(ReminderRoute(b, oil).intent(context))
+
+                // Personal mode must not change vehicle or navigate to a hidden car.
+                controller.newIntent(ReminderRoute(b, otherSchedule).intent(context))
                 idle()
-                assertTrue(hasText(root, "No schedules yet. Add one to start tracking maintenance."))
-                Store(context).use { assertEquals(b, it.activeId()) }
+                assertTrue(hasText(root, "Mark as completed"))
+                assertFalse(hasText(root, "B Two"))
+                Store(context).use { assertEquals(a, it.activeId()) }
+
+                // A foreign task ID for the active car falls back to its own schedule list.
+                controller.newIntent(ReminderRoute(a, otherSchedule).intent(context))
+                idle()
+                assertTrue(hasText(root, "Oil · Due"))
+                assertFalse(hasText(root, "Other task · Due"))
+                assertFalse(hasText(root, "Mark as completed"))
+                Store(context).use { assertEquals(a, it.activeId()) }
+
                 controller.newIntent(ReminderRoute(a, odometer = true).intent(context))
                 idle()
                 assertTrue(latestDialog().isShowing)

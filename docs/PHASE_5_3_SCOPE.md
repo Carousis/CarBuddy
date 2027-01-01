@@ -22,3 +22,5 @@ Expected car_buddy_kotlin_test_0.0.5.01_universal_release.apk after CI succeeds.
 
 ## CI follow-up
 Run #39 ([53060272790](https://github.com/Carousis/CarBuddy/actions/runs/53060272790)) failed before executing Android unit tests: missing RobolectricTestRunner import in PersonalDashboardTest. Production debug/release Kotlin compilation and host SQL checks succeeded; signed build skipped and lint completion unconfirmed. Fixed the test import; no application behavior or version change. Retry not inspected.
+
+Run #40 ([53060661811](https://github.com/Carousis/CarBuddy/actions/runs/53060661811)): 102/103 Android tests PASS (including DashboardVisualsTest and PersonalDashboardTest); the remaining legacy reminder route test expected inactive-car auto-switching. This contradicts approved Personal Mode, so changed the test to verify active-car notification detail/odometer, rejection of hidden-car reminder, and foreign task fallback. Existing runtime unchanged, .01 retained. Lint/signed build not confirmed; retry not inspected.

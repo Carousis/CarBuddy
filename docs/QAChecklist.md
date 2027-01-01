@@ -111,6 +111,10 @@ Garage multi-car UI cases (including switching/add-other/archive) are **N/A for 
 
 - [Run 53060272790](https://github.com/Carousis/CarBuddy/actions/runs/53060272790), job 164303317630: SQL schema/12 host tests and production Kotlin debug/release compilation succeeded. Unit-test compilation failed at PersonalDashboardTest.kt:21, missing RobolectricTestRunner import; signed APK build skipped. Lint completion and Android test execution not confirmed. Corrected the import only; version remains 0.0.5.01. Local host tests rerun, no CI polling. P53 device cases still NOT RUN.
 
+### CI follow-up — run #40
+
+- [Run 53060661811](https://github.com/Carousis/CarBuddy/actions/runs/53060661811), job 164304616536: schema and 12 host tests PASS; Android unit tests executed, 102/103 PASS, including four DashboardVisualsTest methods, PersonalDashboardTest and all ReminderSchedulerTest methods. Sole failure MaintenanceScreenTest.notificationRoutesSelectTheCorrectVehicleAndRejectCrossVehicleSchedule (line 524) expected implicit car switching from a hidden-car reminder, contrary to Personal Mode. Adapted the assertion and fixture to verify correct active car route, hidden-car rejection, foreign task fallback, and odometer action. No runtime change; final lint/signed build not confirmed. New test not yet executed; next CI not polled. Physical head-unit/device checks remain NOT RUN.
+
 ## How to run and report
 
 - Copy this checklist for each build or record a separate QA run; keep permanent IDs and expected results unchanged unless requirements change. Mark only cases actually executed and passed. Record **PASS / FAIL / BLOCKED / NOT RUN / N/A**, observed result, reproduction steps, build/commit and device. A general owner approval is not an individual case result.
