@@ -1,6 +1,10 @@
 # CarBuddy agent instructions
 
-## Current authority — Phase 6.0 (2027-01-01)
+## Current authority — adaptive fuel estimation (2027-01-01)
+
+Owner authorized 0.0.5.06 adaptive fuel estimation and additive native schema v9, optional capacity/gauge/full inputs, recalibration and old backup compatibility. Owner now defers OBD and requests deletion of unused feature/obd2; main only, no sync. Preserve migration and legacy Flutter history; no OBD new work or permissions. Host 17/17 PASS; Kotlin/device accuracy unverified; no CI polling. See docs/FUEL_ESTIMATION.md and QAChecklist.md. Earlier directions below are historical.
+
+## Prior authority — Phase 6.0 (2027-01-01)
 
 Owner approved the main-branch consolidation of personal Kotlin .04, Kotlin CI for main and feature/obd2, and a new feature/obd2 branch from updated main. Preserve migration/kotlin-native and legacy Flutter history. No OBD implementation, dependencies, permission, schema, app ID, signing or version change. Phase 6.1+ requires explicit owner authorization and remains experimental; no merge into main before actual hardware validation and owner approval. Owner currently has no ELM327 adapter. Keep simulator clearly labeled and never save simulated samples as real data; planned 6.1–6.3 can be fixture-based, hardware work starts 6.4. See [Phase 6 scope](docs/PHASE_6_SCOPE.md). No CI polling. Existing personal baseline is 0.0.5.04-kotlin on main; past migration instructions below are historical.
 

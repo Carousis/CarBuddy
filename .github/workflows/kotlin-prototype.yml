@@ -2,7 +2,7 @@ name: Kotlin Native CI
 
 on:
   push:
-    branches: [main, feature/obd2]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   kotlin-native:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/obd2'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -104,6 +104,7 @@ jobs:
               assert 'assets/migration-v5-v6.sql' in names
               assert 'assets/migration-v6-v7.sql' in names
               assert 'assets/migration-v7-v8.sql' in names
+              assert 'assets/migration-v8-v9.sql' in names
               assert 'assets/fixture.sqlite' not in names
           PY
           echo "Signed Kotlin universal APK: $size bytes" | tee "$report/size.txt" >> "$GITHUB_STEP_SUMMARY"

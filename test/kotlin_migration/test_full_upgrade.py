@@ -11,7 +11,7 @@ def apply_sql(db, asset):
             db.execute(line)
 
 
-def upgrade(db, start, end=8):
+def upgrade(db, start, end=9):
     # Match SQLiteOpenHelper's single transaction for a complete upgrade.
     db.execute("BEGIN")
     try:
@@ -59,18 +59,36 @@ def snapshot(db):
 
 class FullUpgradeTest(unittest.TestCase):
     def test_direct_upgrade_from_each_supported_version_preserves_records(self):
-        for version in range(4, 8):
+        for version in range(4, 9):
             with self.subTest(version=version), sqlite3.connect(":memory:") as db:
                 fixture(db, version)
                 before = snapshot(db)
                 upgrade(db, version)
                 for table, (projection, rows) in before.items():
                     self.assertEqual(rows, db.execute(f'SELECT {projection} FROM "{table}" ORDER BY {projection}').fetchall(), table)
-                self.assertEqual((8,), db.execute("PRAGMA user_version").fetchone())
+                self.assertEqual((9,), db.execute("PRAGMA user_version").fetchone())
                 self.assertEqual([], db.execute("PRAGMA foreign_key_check").fetchall())
                 self.assertEqual(("ok",), db.execute("PRAGMA integrity_check").fetchone())
                 self.assertEqual((0,), db.execute("SELECT count(*) FROM service_items WHERE prior_expense_id IS NOT NULL").fetchone())
                 self.assertEqual((7,), db.execute("SELECT count(*) FROM expense_categories WHERE builtin=1").fetchone())
+
+    def test_adaptive_fuel_metadata_migration(self):
+        with sqlite3.connect(":memory:") as db:
+            fixture(db, 8)
+            before = snapshot(db)
+            upgrade(db, 8)
+            for table, (projection, rows) in before.items():
+                self.assertEqual(rows, db.execute(f'SELECT {projection} FROM "{table}" ORDER BY {projection}').fetchall())
+            self.assertEqual((None, 0), db.execute("SELECT fuel_level_before_percent,filled_full FROM fuel_records").fetchone())
+            self.assertEqual((None,), db.execute("SELECT fuel_tank_capacity_ml FROM vehicles WHERE id='a'").fetchone())
+            for sql in ["UPDATE vehicles SET fuel_tank_capacity_ml=0",
+                        "UPDATE fuel_records SET fuel_level_before_percent=12",
+                        "UPDATE fuel_records SET filled_full=2"]:
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute(sql)
+            db.execute("UPDATE vehicles SET fuel_tank_capacity_ml=40000 WHERE id='a'")
+            db.execute("UPDATE fuel_records SET fuel_level_before_percent=25, filled_full=1")
+            self.assertEqual((25, 1), db.execute("SELECT fuel_level_before_percent,filled_full FROM fuel_records").fetchone())
 
     def test_late_migration_failure_rolls_back_earlier_migrations(self):
         with sqlite3.connect(":memory:") as db:

@@ -6,14 +6,14 @@ import org.junit.Test
 class FuelStatsTest {
     @Test fun totalsWeightedPriceAndIntervalEstimates() {
         val stats = FuelStatsAccumulator().apply {
-            add(150000, 20000, 180000)
+            add(150000, 20000, 180000, filledFull = true)
             add(150200, 20000, 200000)
-            add(150450, 25000, 250000)
+            add(150450, 25000, 250000, filledFull = true)
         }.result()
         assertEquals("65000", stats.volumeMl.toString())
         assertEquals("630000", stats.cost.toString())
         assertEquals("9692", stats.averagePrice.toString())
-        assertEquals("10.0", stats.estimatedKmPerLiter.toString())
+        assertEquals("10.00", stats.estimatedKmPerLiter.toString())
         assertEquals("1000", stats.estimatedCostPerKm.toString())
     }
 
@@ -29,57 +29,58 @@ class FuelStatsTest {
         assertNull(invalid.result().estimatedKmPerLiter)
     }
 
-    @Test fun weightedRollingWindowRecoversWhenMissingFillLeavesWindow() {
+    @Test fun mixedPartialAndFullRefillsUseFullToFull() {
+        val rows = listOf(FuelSample(0, 30000, 300000, filledFull = true),
+            FuelSample(235, 8000, 80000), FuelSample(470, 32000, 320000, filledFull = true))
+        val estimate = rollingFuelEstimate(rows)
+        assertEquals("11.75", estimate.kmPerLiter.toString())
+        assertEquals(FuelMethod.FULL_TO_FULL, estimate.method)
+        assertEquals(FuelConfidence.HIGH, estimate.confidence)
+    }
+
+    @Test fun gaugeAnchorsAllowPartialRefillsAndMissingLevels() {
+        // 40 L tank; use exact 10 L consumption per 117.5 km pair.
+        val rows = listOf(FuelSample(0, 20000, 200000, levelBefore = 25),
+            FuelSample(235, 10000, 100000, levelBefore = 25),
+            FuelSample(352, 10000, 100000),
+            FuelSample(470, 20000, 200000, levelBefore = 25),
+            FuelSample(588, 10000, 100000, levelBefore = 50),
+            FuelSample(705, 10000, 100000, levelBefore = 50))
+        val estimate = rollingFuelEstimate(rows, 40000)
+        assertEquals(FuelMethod.FUEL_BALANCE, estimate.method)
+        assertEquals(FuelConfidence.MEDIUM, estimate.confidence)
+        assertTrue(kotlin.math.abs(estimate.kmPerLiter!!.toDouble() - 11.75) < 0.03)
+    }
+
+    @Test fun fallbackWaitsForEnoughDataAndRecoversAfterMissedFillLeavesWindow() {
         val acc = FuelStatsAccumulator()
         var km = 0L
         acc.add(km, 20000, 200000)
-        repeat(10) { km += 200; acc.add(km, 20000, 200000) }
-        assertEquals("10.0", acc.result().estimatedKmPerLiter.toString())
-        assertEquals(FuelConfidence.HIGH, acc.result().estimate.confidence)
-        // One omitted purchase: 400 km but only 20 L recorded at the next entry.
-        km += 400; acc.add(km, 20000, 200000)
-        assertEquals("11.0", acc.result().estimatedKmPerLiter.toString())
-        repeat(9) { km += 200; acc.add(km, 20000, 200000) }
-        assertEquals("11.0", acc.result().estimatedKmPerLiter.toString())
-        km += 200; acc.add(km, 20000, 200000)
-        val result = acc.result()
-        assertEquals("10.0", result.estimatedKmPerLiter.toString())
-        assertEquals("1000", result.estimatedCostPerKm.toString())
-        assertEquals(2000L, result.estimate.distanceKm)
-        assertEquals("200000", result.estimate.volumeMl.toString())
-        assertEquals(10, result.estimate.intervals)
-        assertEquals(22, result.count)
-        assertEquals("440000", result.volumeMl.toString())
-        assertEquals(12, result.trend.size)
-        assertEquals(result.estimatedKmPerLiter, result.trend.last().estimate)
-    }
-
-    @Test fun confidenceIsSampleSizeNotAveragedIndividualRatios() {
-        val acc = FuelStatsAccumulator()
-        acc.add(100, 10000, 100000)
-        assertEquals(FuelConfidence.INSUFFICIENT, acc.result().estimate.confidence)
-        acc.add(200, 10000, 100000)
-        assertEquals(FuelConfidence.LOW, acc.result().estimate.confidence)
-        acc.add(400, 30000, 300000)
-        acc.add(600, 10000, 100000)
-        assertEquals("10.0", acc.result().estimatedKmPerLiter.toString())
-        assertEquals(FuelConfidence.MEDIUM, acc.result().estimate.confidence)
-        repeat(3) { i -> acc.add(1000L + i * 400, 40000, 400000) }
-        assertEquals(FuelConfidence.HIGH, acc.result().estimate.confidence)
-        assertEquals("10.0", acc.result().estimatedKmPerLiter.toString())
-    }
-
-    @Test fun excludedRowsStillCountInSpendingAndNewBaselineIsRequired() {
-        val acc = FuelStatsAccumulator()
-        acc.add(100, 10000, 100000, eligible = false)
-        acc.add(200, 20000, 200000, eligible = false)
-        acc.add(500, 10000, 100000)
+        repeat(4) { km += 235; acc.add(km, 20000, 200000) }
         assertNull(acc.result().estimatedKmPerLiter)
-        acc.add(700, 20000, 200000)
-        assertEquals("10.0", acc.result().estimatedKmPerLiter.toString())
+        km += 235; acc.add(km, 20000, 200000)
+        assertEquals("11.75", acc.result().estimatedKmPerLiter.toString())
+        assertEquals(FuelMethod.REGRESSION, acc.result().estimate.method)
+        km += 470; acc.add(km, 20000, 200000)
+        assertTrue(acc.result().estimatedKmPerLiter!!.toDouble() > 11.75)
+        repeat(30) { km += 235; acc.add(km, 20000, 200000) }
+        assertEquals("11.75", acc.result().estimatedKmPerLiter.toString())
+        assertEquals(30, acc.result().estimate.intervals)
+        assertEquals(12, acc.result().trend.size)
+        assertEquals(acc.result().estimatedKmPerLiter, acc.result().trend.last().estimate)
+    }
+
+    @Test fun recalibrationRetainsSpendingAndSeparatesTrend() {
+        val acc = FuelStatsAccumulator()
+        acc.add(100, 10000, 100000, eligible = false, filledFull = true)
+        acc.add(300, 20000, 200000, eligible = false, filledFull = true)
+        acc.add(500, 10000, 100000, filledFull = true)
+        assertNull(acc.result().estimatedKmPerLiter)
+        acc.add(735, 20000, 200000, filledFull = true)
+        assertEquals("11.75", acc.result().estimatedKmPerLiter.toString())
         assertEquals("60000", acc.result().volumeMl.toString())
         assertEquals("600000", acc.result().cost.toString())
-        assertEquals(1, acc.result().trend.size)
+        assertTrue(acc.result().trend.any { it.estimate == null })
     }
 
     @Test fun periodBoundaries() {

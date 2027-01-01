@@ -14,7 +14,7 @@ internal class FuelRepository(
 ) {
     private fun query(carId: String, id: String?, offset: Int, limit: Int, range: Pair<String, String> = "1886-01-01" to "9999-12-31"): List<FuelRecord> =
         db.rawQuery("""
-            SELECT f.id,f.date,r.reading_km,r.id,f.fuel_type,f.volume_ml,f.total_price_idr,f.notes,f.created_at
+            SELECT f.id,f.date,r.reading_km,r.id,f.fuel_type,f.volume_ml,f.total_price_idr,f.notes,f.created_at,f.fuel_level_before_percent,f.filled_full
             FROM fuel_records f JOIN odometer_readings r ON r.id=f.odometer_reading_id
                 AND r.vehicle_id=f.vehicle_id AND r.reading_date=f.date
             WHERE f.vehicle_id=? AND f.date BETWEEN ? AND ? ${if (id == null) "" else "AND f.id=?"}
@@ -22,7 +22,7 @@ internal class FuelRepository(
         """.trimIndent(), (listOfNotNull(carId, range.first, range.second, id) + listOf(limit.toString(), offset.toString())).toTypedArray()).use { c ->
             buildList {
                 while (c.moveToNext()) add(FuelRecord(c.getString(0), c.getString(1), c.getLong(2),
-                    c.getString(3), c.getString(4), c.getLong(5), c.getLong(6), c.getString(7), c.getLong(8)))
+                    c.getString(3), c.getString(4), c.getLong(5), c.getLong(6), c.getString(7), c.getLong(8), if (c.isNull(9)) null else c.getInt(9), c.getInt(10) != 0))
             }
         }
 
@@ -48,45 +48,53 @@ internal class FuelRepository(
             .putString("$carId.date", currentDate()).commit()) { "Could not reset fuel estimate." }
     }
 
+    private fun tankCapacity(carId: String): Long? = db.rawQuery(
+        "SELECT fuel_tank_capacity_ml FROM vehicles WHERE id=?", arrayOf(carId)).use {
+        if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
+    }
+
     fun statistics(carId: String, range: Pair<String, String>): FuelStats {
-        val stats = FuelStatsAccumulator()
+        val stats = FuelStatsAccumulator(tankCapacity(carId))
         val cutoff = resetTime(carId)
         val start = resetDate(carId)
         db.rawQuery("""
-            SELECT r.reading_km,f.volume_ml,f.total_price_idr,f.date,f.created_at
+            SELECT r.reading_km,f.volume_ml,f.total_price_idr,f.date,f.created_at,f.fuel_level_before_percent,f.filled_full
             FROM fuel_records f JOIN odometer_readings r ON r.id=f.odometer_reading_id
                 AND r.vehicle_id=f.vehicle_id AND r.reading_date=f.date
             WHERE f.vehicle_id=? AND f.date BETWEEN ? AND ?
             ORDER BY f.date,r.sequence,f.created_at,f.id
         """.trimIndent(), arrayOf(carId, range.first, range.second)).use { c ->
             while (c.moveToNext()) stats.add(c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3),
-                c.getLong(4) > cutoff && c.getString(3) >= start)
+                c.getLong(4) > cutoff && c.getString(3) >= start,
+                if (c.isNull(5)) null else c.getInt(5), c.getInt(6) != 0)
         }
         return stats.result()
     }
 
     fun currentEstimate(carId: String, asOf: String = currentDate()): FuelEstimate {
         val samples = db.rawQuery("""
-            SELECT r.reading_km,f.volume_ml,f.total_price_idr
+            SELECT r.reading_km,f.volume_ml,f.total_price_idr,f.fuel_level_before_percent,f.filled_full
             FROM fuel_records f JOIN odometer_readings r ON r.id=f.odometer_reading_id
                 AND r.vehicle_id=f.vehicle_id AND r.reading_date=f.date
             WHERE f.vehicle_id=? AND f.date>=? AND f.date<=? AND f.created_at>?
             ORDER BY f.date DESC,r.sequence DESC,f.created_at DESC,f.id DESC LIMIT ?
         """.trimIndent(), arrayOf(carId, resetDate(carId), asOf, resetTime(carId).toString(),
             (FUEL_ROLLING_INTERVALS + 1).toString())).use { c ->
-            buildList { while (c.moveToNext()) add(FuelSample(c.getLong(0), c.getLong(1), c.getLong(2))) }
+            buildList { while (c.moveToNext()) add(FuelSample(c.getLong(0), c.getLong(1), c.getLong(2),
+                levelBefore = if (c.isNull(3)) null else c.getInt(3), filledFull = c.getInt(4) != 0)) }
         }
-        return rollingFuelEstimate(samples.asReversed())
+        return rollingFuelEstimate(samples.asReversed(), tankCapacity(carId))
     }
 
     fun save(carId: String, date: String, km: Long?, type: String, volumeMl: Long,
-             totalPrice: Long, notes: String?, id: String? = null): String = db.inTransaction {
+             totalPrice: Long, notes: String?, id: String? = null, levelBefore: Int? = null, filledFull: Boolean = false): String = db.inTransaction {
         requireActiveCar(carId)
         validateHistoryDate(date, currentDate())
         val actualKm = requireNotNull(km) { "Enter the actual odometer reading." }
         require(actualKm in 0..999999999) { "Enter a valid odometer reading." }
         require(type.isNotBlank()) { "Enter the fuel type." }
         fuelPricePerLiter(volumeMl, totalPrice)
+        require(levelBefore == null || levelBefore in listOf(0, 25, 50, 75, 100)) { "Invalid fuel level." }
         val previous = id?.let { record(carId, it) ?: error("Fuel record unavailable.") }
         val unchanged = previous != null && previous.date == date && previous.km == actualKm
         val timestamp = if (previous == null) maxOf(now(), resetTime(carId) + 1) else maxOf(now(), previous.createdAt)
@@ -102,6 +110,7 @@ internal class FuelRepository(
         val values = ContentValues().apply {
             put("date", date); put("odometer_reading_id", readingId)
             put("fuel_type", type.trim()); put("volume_ml", volumeMl); put("total_price_idr", totalPrice)
+            put("fuel_level_before_percent", levelBefore); put("filled_full", if (filledFull) 1 else 0)
             put("notes", notes?.trim()?.ifEmpty { null }); put("updated_at", timestamp)
         }
         if (unchanged) {

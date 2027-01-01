@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branches `main` (stable personal baseline) and `feature/obd2` (experimental). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.05-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.06-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -463,3 +463,18 @@ For each test record ID, status (Pass/Fail/Not run/Blocked), commit/build, fixtu
 
 
 Historical design/test detail: [TEST_PLAN.md](TEST_PLAN.md), [KOTLIN_MIGRATION.md](KOTLIN_MIGRATION.md), [Phase 2.4](PHASE_2_4_SCOPE.md), [Phase 2.5](PHASE_2_5_SCOPE.md), [Phase 2.6](PHASE_2_6_SCOPE.md).
+
+
+### 0.0.5.06 — Adaptive Fuel Estimation
+
+| Case | Expected | Status |
+|---|---|---|
+| FUEL-A01 (A) | Mixed partial/full fills: 470 km / 40 L = 11.75 km/L; newest full age and span gates. | Host oracle PASS; Kotlin NOT RUN |
+| FUEL-A02 (A) | Gauge anchors with correct capacity/missing levels; 5 anchors/400 km; cumulative purchases include unknown entries. | Host oracle PASS; Kotlin NOT RUN |
+| FUEL-A03 (A) | Unknown inputs: 6 observations/500 km/45 L, bounded 31 rows, missed fill eventually leaves window; insufficient otherwise. | Host oracle PASS; Kotlin NOT RUN |
+| FUEL-A04 (A/D) | Reset confirmed, old/backdated rows not used, retained purchase/expense totals; gap in historical trend and new baseline. | Host query/oracle PASS; Android/device NOT RUN |
+| FUEL-A05 (A) | Upgrade v4–v8 to v9 with prior business records unchanged, new fields unknown/not asserted; invalid metadata rejected. | Host SQLite PASS; Android NOT RUN |
+| FUEL-A06 (A/D) | Backup v9 round trip including fields; v8 restore staged upgrade, preserve photos/history/reminders; invalid archive/rollback regression. | Host migration PASS; Android/device NOT RUN |
+| FUEL-A07 (D) | Enter capacity, optionally select gauge/full, edit/save/cancel; rotate portrait/landscape, Home/Fuel Log, check expense totals, install in place and compare with measured full-to-full over real trips. | NOT RUN |
+
+Host 17/17 PASS; Android compile/lint/build/device and actual fuel accuracy not verified. No CI polling. Historical FUEL-R cases above describe .05; superseded estimate thresholds by FUEL-A cases.

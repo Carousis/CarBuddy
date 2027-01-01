@@ -1,6 +1,6 @@
 # CarBuddy product specification
 
-Status: original planning baseline 2026-12-29; active implementation as of Phase 6.0 is native Kotlin Personal Mode on main (0.0.5.05 candidate; .04 previous baseline). Single-car Car Profile is active; multi-vehicle UI is deferred while underlying storage remains. Older requirements below describe the product roadmap, not a claim that all features are implemented. OBD is experimental in a separate branch and not yet implemented; see [Phase 6 scope](PHASE_6_SCOPE.md).
+Status: original planning baseline 2026-12-29; active implementation as of Phase 6.0 is native Kotlin Personal Mode on main (0.0.5.06 candidate; .05 previous candidate). Single-car Car Profile is active; multi-vehicle UI is deferred while underlying storage remains. Older requirements below describe the product roadmap, not a claim that all features are implemented. OBD is deferred and not yet implemented; see [Phase 6 scope](PHASE_6_SCOPE.md).
 
 ## Purpose and constraints
 
@@ -24,7 +24,7 @@ A free personal vehicle ownership and maintenance assistant, useful without OBD2
 - Shared personal spare-part catalog, filter by compatible vehicles: name, brand, OEM/other part number, alternative compatibility, last purchase price, supplier and notes. No global catalog or inventory/stock tracking. Optional link service item; history must not change when catalog is edited.
 
 ### Fuel and expenses
-- Fuel record: local date defaults to today, manual odometer, fuel type (last selection may be default), liters, total cost, calculated price/liter, notes. No full-tank/partial-refill field or prompt.
+- Fuel record: local date defaults to today, manual odometer, fuel type (last selection may be default), liters, total cost, calculated price/liter, notes. Optional pre-fill gauge level and confirmed full-tank flag; no required full refill.
 - Display purchased liters, spending, average purchase price, and estimated km/L / estimated cost per km only with sufficient chronological readings and positive distance/volume. Fuel purchased is not necessarily fuel consumed: do not claim exact consumption; show estimates/insufficient-data labels and explain limitation.
 - Expense report is a read model of service costs, fuel purchases, tax payments, and other manual expenses, not a duplicated ledger. Other expenses may be added for toll, parking, wash, accessories, insurance, parts, custom categories. Filter by period/category/vehicle or all vehicles; monthly/annual totals, trends. Editing a source updates reports. No double counting linked purchase.
 - All transaction dates default to local today at form open; editable for historical data.
@@ -62,4 +62,4 @@ Native .06 local service-book report: explicit car (including archived), full hi
 ## Current native personal prototype (Phase 5.3)
 Owner approved single-car personal mode, primarily for the installed head unit. Garage/add-other-car/switch/archive and multi-car selection UI are disabled; existing multi-car data model and repositories remain for future Car Management. No compatibility or migration work for multi-vehicle installations/backups. Car Profile creates the initial vehicle and edits through Settings. Home, Maintenance, Expenses, Tools are primary destinations; Settings via header. Compact Home targets no scroll where viewport permits; forms, long histories and small/accessibility viewports may scroll. Existing service/expense/fuel calculations remain; read-only native Canvas charts display actual known costs and estimated fuel interval values, not health scores or tank measurements. Backup/restore retains existing behavior. See PHASE_5_3_SCOPE.md.
 
-Personal Mode fuel estimate follow-up: use a bounded weighted rolling estimate (up to 10 recorded intervals), heuristic sample confidence, and optional non-destructive reset. No full-tank or tank-level input required. See [approved fuel scope](FUEL_ESTIMATION.md).
+Personal Mode fuel estimate follow-up: use adaptive full-to-full, fuel-balance or purchase-trend estimation (bounded to 30 intervals), heuristic method confidence and non-destructive recalibration. Optional tank capacity in Car Profile; no full or gauge input is mandatory. See [approved fuel scope](FUEL_ESTIMATION.md).

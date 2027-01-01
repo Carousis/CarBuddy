@@ -26,7 +26,7 @@ internal class Store(context: Context, private val onChanged: () -> Unit = {}) :
 
     fun cars(): List<Car> = db.rawQuery("""
         SELECT v.id, v.brand, v.model, v.year, v.nickname, v.plate, v.transmission,
-            v.engine_capacity, v.fuel_type, v.purchase_date, v.purchase_price, v.archived_at, v.photo_path,
+            v.engine_capacity, v.fuel_type, v.purchase_date, v.purchase_price, v.archived_at, v.photo_path, v.fuel_tank_capacity_ml,
             (SELECT reading_km FROM odometer_readings o WHERE o.vehicle_id=v.id
              ORDER BY reading_date DESC, sequence DESC, id DESC LIMIT 1)
         FROM vehicles v ORDER BY brand, model, id
@@ -34,8 +34,8 @@ internal class Store(context: Context, private val onChanged: () -> Unit = {}) :
         buildList {
             while (c.moveToNext()) add(Car(c.getString(0), VehicleDetails(
                 c.getString(1), c.getString(2), c.getInt(3), c.getString(4), c.getString(5),
-                c.getString(6), c.longOrNull(7), c.getString(8), c.getString(9), c.longOrNull(10), c.getString(12)
-            ), c.longOrNull(13), !c.isNull(11)))
+                c.getString(6), c.longOrNull(7), c.getString(8), c.getString(9), c.longOrNull(10), c.getString(12), c.longOrNull(13)
+            ), c.longOrNull(14), !c.isNull(11)))
         }
     }
 
@@ -87,7 +87,7 @@ internal class Store(context: Context, private val onChanged: () -> Unit = {}) :
         put("nickname", details.nickname); put("plate", details.plate); put("transmission", details.transmission)
         put("engine_capacity", details.engineCapacity); put("fuel_type", details.fuelType)
         put("purchase_date", details.purchaseDate); put("purchase_price", details.purchasePrice)
-        put("photo_path", details.photoPath)
+        put("photo_path", details.photoPath); put("fuel_tank_capacity_ml", details.fuelTankCapacityMl)
         put("updated_at", now())
     }
 

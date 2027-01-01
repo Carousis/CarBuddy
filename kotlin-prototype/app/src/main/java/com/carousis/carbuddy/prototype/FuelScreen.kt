@@ -120,23 +120,24 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
             ui.label(summary, "Spending: ${String.format(Locale.US, "Rp%,d", stats.cost)}")
             ui.label(summary, "Average price: ${stats.averagePrice?.let { "Rp" + it.toPlainString() + "/L" } ?: "Insufficient data"}")
             val estimate = stats.estimate
-            ui.label(summary, "Rolling estimate · up to $FUEL_ROLLING_INTERVALS intervals", 18f, medium = true)
+            ui.label(summary, "Adaptive fuel estimate", 18f, medium = true)
             ui.label(summary, "Estimated efficiency: ${estimate.kmPerLiter?.let { it.toPlainString() + " km/L" } ?: "Insufficient data"}")
-            ui.label(summary, "Estimated fuel cost: ${estimate.costPerKm?.let { "Rp" + it.toPlainString() + "/km" } ?: "Insufficient data"}")
+            ui.label(summary, "Purchase cost per km: ${estimate.costPerKm?.let { "Rp" + it.toPlainString() + "/km" } ?: "Insufficient data"}")
+            ui.label(summary, "Method: ${estimate.method?.label ?: "Calibrating"}", 14f, ui.muted)
             ui.label(summary, "Confidence: ${estimate.confidence.label}", 16f, medium = true)
             if (estimate.intervals > 0) {
                 val liters = java.math.BigDecimal(estimate.volumeMl, 3).stripTrailingZeros().toPlainString()
                 ui.label(summary, "Sample: ${estimate.distanceKm} km · $liters L · ${estimate.intervals} intervals", 14f, ui.muted)
             }
-            ui.label(summary, "Confidence reflects sample size, not measured accuracy. Unrecorded fills and tank level can distort estimates.", 14f, ui.muted)
+            ui.label(summary, "Confidence reflects method and sample quality, not measured accuracy. Missing fills and approximate gauge readings can distort estimates.", 14f, ui.muted)
             if (!car.archived) ui.action(summary, "Reset Fuel Estimation") {
-                confirm("Reset fuel estimation?", "Start a new estimate with the next fuel entries. All existing mileage, purchases and expenses stay unchanged.") {
+                confirm("Reset fuel estimation?", "Start a new estimate with the next fuel entries. All existing mileage, purchases and expenses stay unchanged. Estimation resumes when sufficient new data is available.") {
                     repo.resetEstimation(car.id)
                     refresh()
                 }
             }
             val trend = stats.trend
-            ui.label(summary, "Estimated km/L · rolling trend", 18f, medium = true)
+            ui.label(summary, "Estimated km/L · adaptive trend", 18f, medium = true)
             if (trend.none { it.estimate != null }) ui.label(summary, "Insufficient data for a trend.", 14f, ui.muted)
             else {
                 summary.addView(DashboardChart(this, ui, DashboardChart.Kind.LINE,
@@ -159,6 +160,7 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
             ui.label(card, "${record.type} · ${litersLabel(record.volumeMl)} L", 16f)
             ui.label(card, money(record.totalPrice), 22f, medium = true)
             ui.label(card, "${money(fuelPricePerLiter(record.volumeMl, record.totalPrice))}/L", 14f, ui.muted)
+            if (record.levelBefore != null || record.filledFull) ui.label(card, "Before: ${record.levelBefore?.let { "$it%" } ?: "Unknown"} · ${if (record.filledFull) "Filled full" else "Full not confirmed"}", 14f, ui.muted)
             record.notes?.let { ui.label(card, it) }
             if (!car.archived) {
                 ui.action(card, "Edit Fuel") { attempt { form(repo, car, record) } }
@@ -205,6 +207,21 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
         volume.addTextChangedListener(watcher)
         cost.addTextChangedListener(watcher)
         updatePreview()
+        ui.label(content, "Fuel level before filling (optional)")
+        val levels = listOf(null, 0, 25, 50, 75, 100)
+        val level = android.widget.Spinner(this).apply {
+            adapter = android.widget.ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item,
+                listOf("Unknown", "E", "¼", "½", "¾", "F"))
+            setSelection(levels.indexOf(record?.levelBefore).coerceAtLeast(0))
+        }
+        content.addView(level)
+        val full = android.widget.CheckBox(this).apply {
+            text = "Filled to full tank"
+            isChecked = record?.filledFull == true
+        }
+        content.addView(full)
+        if (car.details.fuelTankCapacityMl == null) ui.label(content,
+            "Set tank capacity in Settings → Car Profile to use gauge readings.", 14f, ui.muted)
         val notes = field(content, "Notes (optional)", record?.notes)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -232,7 +249,7 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
                 }
                 repo.save(car.id, date.raw(), actualKm, type.raw(), parseQuantity(volume.raw()),
                     cost.raw().toLongOrNull() ?: error("Enter the total cost in whole IDR."),
-                    notes.raw(), record?.id)
+                    notes.raw(), record?.id, levels[level.selectedItemPosition.coerceAtLeast(0)], full.isChecked)
                 val selectedRange = period.range(today())
                 if (record == null || date.raw() < selectedRange.first || date.raw() > selectedRange.second) {
                     offset = 0

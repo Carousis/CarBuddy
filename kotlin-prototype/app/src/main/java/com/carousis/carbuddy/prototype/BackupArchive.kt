@@ -69,18 +69,18 @@ internal data class BackupPreview(val folder: File, val createdAt: String, val v
     override fun close() { folder.deleteRecursively() }
 }
 
-/** Only this app's v1 format/schema v8 is supported. Never extract arbitrary ZIP paths. */
+/** Only this app's v1 format/schema v8 or v9 is supported. Never extract arbitrary ZIP paths. */
 internal object BackupArchive {
     fun temp(context: Context): File = File(context.cacheDir, "carbuddy-" + java.util.UUID.randomUUID()).apply { check(mkdir()) }
 
     fun write(context: Context, database: File, settings: ReminderSettings, output: OutputStream) {
         val validation = temp(context)
-        try { validateDatabase(context, database, validation) } finally { validation.deleteRecursively() }
+        try { validateDatabase(context, database, validation, 9) } finally { validation.deleteRecursively() }
         validateReminderSettings(settings)
         val photos = photoPaths(database)
         require(photos.size <= MAX_ENTRIES - 2) { "Too many photos for one backup." }
         val manifest = JSONObject().apply {
-            put("format", "CarBuddy"); put("version", 1); put("schema", 8)
+            put("format", "CarBuddy"); put("version", 1); put("schema", 9)
             put("createdAt", java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", java.util.Locale.US)
                 .format(java.util.Date()))
             put("reminders", reminderJson(settings))
@@ -142,10 +142,20 @@ internal object BackupArchive {
             require(seen.containsAll(listOf("manifest.json", "database.sqlite"))) { "Incomplete backup." }
             val manifest = JSONObject(File(folder, "manifest.json").readText())
             require(manifest.get("format") == "CarBuddy" && manifest.get("version") == 1 &&
-                manifest.get("schema") == 8) { "Unsupported backup version or schema." }
+                manifest.get("schema") in listOf(8, 9)) { "Unsupported backup version or schema." }
             val reminders = readReminderJson(manifest.getJSONObject("reminders"))
             val database = File(folder, "database.sqlite")
-            val vehicles = validateDatabase(context, database, folder)
+            val version = manifest.getInt("schema")
+            val vehicles = validateDatabase(context, database, folder, version)
+            if (version == 8) {
+                SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+                    db.setForeignKeyConstraintsEnabled(true)
+                    val helper = NativeDatabase(context)
+                    try { db.inTransaction { helper.onUpgrade(db, 8, 9); db.version = 9 } }
+                    finally { helper.close() }
+                }
+                validateDatabase(context, database, folder, 9)
+            }
             val photos = photoPaths(database)
             require(seen == photos + setOf("manifest.json", "database.sqlite")) { "Missing or unexpected vehicle photos." }
             photos.forEach { validatePhoto(File(folder, it)) }
@@ -188,20 +198,20 @@ internal object BackupArchive {
                 while (cursor.moveToNext()) add((0..3).map { cursor.getString(it) })
             } }
 
-    private fun validateDatabase(context: Context, file: File, folder: File): Int {
+    private fun validateDatabase(context: Context, file: File, folder: File, version: Int): Int {
         // Compare against the native schema itself, not untrusted manifest declarations.
         val expected = File(folder, "expected.sqlite")
         val expectedSchema = SQLiteDatabase.openOrCreateDatabase(expected, null).use { db ->
             val helper = NativeDatabase(context)
             try {
                 db.setForeignKeyConstraintsEnabled(true)
-                db.inTransaction { helper.onCreate(db) }
+                db.inTransaction { helper.createSchema(db, version) }
             } finally { helper.close() }
             schema(db)
         }
         expected.delete()
         return open(file).use { db ->
-            require(db.version == 8 && schema(db) == expectedSchema) { "Unsupported database structure." }
+            require(db.version == version && schema(db) == expectedSchema) { "Unsupported database structure." }
             db.rawQuery("PRAGMA integrity_check", null).use {
                 require(it.moveToFirst() && it.getString(0) == "ok" && !it.moveToNext()) { "Database integrity check failed." }
             }

@@ -181,3 +181,5 @@ Owner accepted .08 and .09 on phone and authorized .10. Added alarm replacement/
 Native .04 implements BKP-001–006 in the canonical QAChecklist (ZIP validation and bounds; complete round-trip; rollback/startup recovery; SAF cancellation/errors; layout/lifecycle/low-RAM; upgrade/regression). Android tests and device acceptance pending.
 
 Native .06 PDF-001–005 and final regression: single-car isolation, accurate unknown/prior-paid costs, inclusive range, optional sections, readable pages/wrapped text, archive car, SAF/share/print/cancel, cache URI security and low-RAM limits. See QAChecklist.md; all actual device cases pending.
+
+Adaptive Fuel Estimation: see QAChecklist.md FUEL-A01–A07 for method, migration, recalibration, UI and backup tests. Validate with synthetic data before real use; no physical accuracy claim.

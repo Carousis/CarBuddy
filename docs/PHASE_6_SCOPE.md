@@ -30,3 +30,7 @@ Phase 6.0 is a repository transition, not an OBD release or claim of hardware su
 ## Personal baseline maintenance before 6.1
 
 Owner authorized 0.0.5.05 rolling fuel estimates, sample confidence and reset on main with sync to feature/obd2. See [fuel estimate revision](FUEL_ESTIMATION.md). Phase 6.1 remains gated; 6.0 branch history above is unchanged.
+
+## Owner update — 2027-01-01
+
+OBD is deferred; focus on personal core on main. Owner requests removal of feature/obd2, which had no OBD-only commits at baseline .05. No sync or OBD implementation; recreate a feature branch when explicitly authorized. Historical Phase 6.0 notes above are retained.

@@ -4,89 +4,113 @@ This host suite does not compile or execute Kotlin or Android preferences.
 """
 import sqlite3
 import unittest
-from decimal import Decimal, ROUND_HALF_UP
 
 from test_full_upgrade import fixture
 from test_phase5_integration import query
 
 
-def estimate(rows):
-    # Independent reference: chronological rows of (km, milliliters, IDR).
-    rows = rows[-11:]
-    if len(rows) < 2 or rows[-1][0] <= rows[0][0]:
-        return None
-    distance = rows[-1][0] - rows[0][0]
-    volume = sum(row[1] for row in rows[1:])
-    cost = sum(row[2] for row in rows[1:])
-    intervals = len(rows) - 1
-    confidence = ("High" if intervals >= 6 and volume >= 150000 else
-                  "Medium" if intervals >= 3 and volume >= 50000 else "Low")
-    return (str((Decimal(distance) * 1000 / volume).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)),
-            str((Decimal(cost) / distance).quantize(Decimal("1"), rounding=ROUND_HALF_UP)),
-            distance, volume, confidence)
+def estimate(rows, tank=None):
+    # Independent oracle: use covariance / variance and actual fuel balance.
+    from statistics import covariance, variance
+    rows = rows[-31:]
+    recent = rows[-21:]
+    full = [i for i, r in enumerate(recent) if r[4]]
+    if len(full) >= 2 and len(recent)-1-full[-1] <= 5:
+        segment = recent[full[0]:full[-1]+1]
+        distance = segment[-1][0]-segment[0][0]
+        if distance >= 50:
+            return distance/(sum(r[1] for r in segment[1:])/1000)
+    if tank:
+        anchors = []
+        running = 0
+        for km, ml, _, level, filled in recent:
+            running += ml/1000
+            if filled:
+                anchors.append((km, running-tank))
+            elif level is not None:
+                anchors.append((km, running-ml/1000-tank*level/100))
+        if len(anchors) >= 5 and anchors[-1][0]-anchors[0][0] >= 400:
+            x, y = zip(*anchors)
+            rate = covariance(x, y)/variance(x)
+            if rate > 0:
+                return 1/rate
+    if len(rows) >= 6 and rows[-1][0]-rows[0][0] >= 500 and sum(r[1] for r in rows[1:]) >= 45000:
+        from itertools import accumulate
+        x = [r[0] for r in rows]
+        y = list(accumulate(r[1]/1000 for r in rows))
+        rate = covariance(x, y)/variance(x)
+        if rate > 0:
+            return 1/rate
+    return None
 
 
 class FuelRollingTest(unittest.TestCase):
     def setUp(self):
         self.db = sqlite3.connect(":memory:")
-        fixture(self.db, 8)
+        fixture(self.db, 9)
         self.db.execute("DELETE FROM fuel_records")
         self.sequence = 0
 
     def tearDown(self):
         self.db.close()
 
-    def add(self, km, liters, created, date="2024-12-03", car="a"):
+    def add(self, km, liters, created, date="2024-12-03", car="a", level=None, full=False):
         self.sequence += 1
         key = f"rolling-{self.sequence}"
         self.db.execute("INSERT INTO odometer_readings(id,vehicle_id,reading_km,reading_date,sequence,created_at,updated_at) VALUES (?,?,?,?,?,?,?)",
                         (key, car, km, date, self.sequence, created, created))
-        self.db.execute("INSERT INTO fuel_records(id,vehicle_id,date,odometer_reading_id,fuel_type,volume_ml,total_price_idr,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
-                        (key, car, date, key, "Gas", liters * 1000, liters * 10000, created, created))
+        self.db.execute("INSERT INTO fuel_records(id,vehicle_id,date,odometer_reading_id,fuel_type,volume_ml,total_price_idr,created_at,updated_at,fuel_level_before_percent,filled_full) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                        (key, car, date, key, "Gas", liters * 1000, liters * 10000, created, created, level, int(full)))
 
     def latest(self, car="a", start="", cutoff=-1):
         sql = query("FuelRepository.kt", "f.created_at>?")
-        return list(reversed(self.db.execute(sql, (car, start, "2024-12-31", cutoff, 11)).fetchall()))
+        return list(reversed(self.db.execute(sql, (car, start, "2024-12-31", cutoff, 31)).fetchall()))
 
     def test_missing_fill_leaves_bounded_window(self):
         km = 185000
         self.add(km, 20, 1)
         for i in range(10):
-            km += 200
+            km += 235
             self.add(km, 20, i + 2)
-        self.assertEqual(("10.0", "1000", 2000, 200000, "High"), estimate(self.latest()))
-        km += 400  # One missing purchase; distance includes the unrecorded journey.
+        self.assertAlmostEqual(11.75, estimate(self.latest()))
+        km += 470
         self.add(km, 20, 12)
-        self.assertEqual("11.0", estimate(self.latest())[0])
-        for i in range(9):
-            km += 200
+        self.assertGreater(estimate(self.latest()), 11.75)
+        for i in range(30):
+            km += 235
             self.add(km, 20, 13 + i)
-        self.assertEqual("11.0", estimate(self.latest())[0])
-        km += 200
-        self.add(km, 20, 22)
-        self.assertEqual(("10.0", "1000", 2000, 200000, "High"), estimate(self.latest()))
-        self.assertEqual(11, len(self.latest()))
+        self.assertAlmostEqual(11.75, estimate(self.latest()))
+        self.assertEqual(31, len(self.latest()))
         sql = query("FuelRepository.kt", "f.date,f.created_at")
         rows = self.db.execute(sql, ("a", "2024-12-01", "2024-12-31")).fetchall()
-        self.assertEqual(22, len(rows))
-        self.assertEqual(440000, sum(row[1] for row in rows))
-        self.assertEqual(4400000, sum(row[2] for row in rows))
+        self.assertEqual(42, len(rows))
+        self.assertEqual(840000, sum(row[1] for row in rows))
+        self.assertEqual(8400000, sum(row[2] for row in rows))
+
+    def test_partial_fills_and_full_anchors(self):
+        for i, (km, liters, level) in enumerate([(0,20,25),(235,10,25),(352,10,None),
+                                                (470,20,25),(588,10,50),(705,10,50)]):
+            self.add(185000+km, liters, i+1, level=level)
+        self.assertAlmostEqual(11.75, estimate(self.latest(), 40), delta=.03)
+        self.add(185940, 40, 10, full=True)
+        self.add(186175, 8, 11)
+        self.add(186410, 32, 12, full=True)
+        self.assertAlmostEqual(11.75, estimate(self.latest(), 40))
 
     def test_reset_filter_period_and_car_scope(self):
         self.add(185000, 20, 100, date="2024-12-02")
         self.add(185200, 20, 100)
-        self.add(500, 10, 100, car="b")
-        self.add(600, 10, 100, car="b")
+        self.add(500, 10, 100, car="b", full=True)
+        self.add(600, 10, 100, car="b", full=True)
         self.assertIsNone(estimate(self.latest(start="2024-12-03", cutoff=100)))
-        self.assertEqual("10.0", estimate(self.latest(car="b"))[0])
+        self.assertAlmostEqual(10, estimate(self.latest(car="b")))
         self.add(185100, 5, 101, date="2024-12-02")  # backdated, excluded
-        self.add(185300, 10, 101)
+        self.add(185300, 10, 101, full=True)
         self.assertIsNone(estimate(self.latest(start="2024-12-03", cutoff=100)))
         self.add(185400, 10, 101)
         self.add(185600, 30, 101)
-        self.add(185800, 10, 101)
-        self.assertEqual(("10.0", "1000", 500, 50000, "Medium"),
-                         estimate(self.latest(start="2024-12-03", cutoff=100)))
+        self.add(185800, 10, 101, full=True)
+        self.assertAlmostEqual(10, estimate(self.latest(start="2024-12-03", cutoff=100)))
         sql = query("FuelRepository.kt", "f.date,f.created_at")
         rows = self.db.execute(sql, ("a", "2024-12-01", "2024-12-31")).fetchall()
         self.assertEqual(7, len(rows))

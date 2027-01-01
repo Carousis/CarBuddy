@@ -2,6 +2,13 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.06 — Adaptive Fuel Estimation (test)
+
+- Optional tank capacity, pre-fill gauge and full confirmation. Automatically select full-to-full, fuel-balance regression, or bounded purchase regression; calibrated sample thresholds and non-destructive reset.
+- Additive SQLite v9 migration preserves prior records; backup v1/schema v8 import validated and migrated in staging, new archives schema v9.
+- Host 17/17 PASS; Android tests/build and actual accuracy NOT RUN locally. No dependencies, permissions, signing changes or CI polling.
+- Owner defers OBD and requests removing unused feature/obd2; core work on main.
+
 ## 0.0.5.05 — Rolling fuel estimation (test)
 
 - Weighted rolling estimate over at most 10 intervals, rolling chart, bounded current Home query and heuristic sample confidence. Complete period purchases and expense totals unaffected.

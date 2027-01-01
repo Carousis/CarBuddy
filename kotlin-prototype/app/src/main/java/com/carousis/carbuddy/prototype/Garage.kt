@@ -9,7 +9,7 @@ internal data class VehicleDetails(
     val nickname: String? = null, val plate: String? = null,
     val transmission: String? = null, val engineCapacity: Long? = null,
     val fuelType: String? = null, val purchaseDate: String? = null,
-    val purchasePrice: Long? = null, val photoPath: String? = null
+    val purchasePrice: Long? = null, val photoPath: String? = null, val fuelTankCapacityMl: Long? = null
 ) {
     val label: String get() = nickname ?: "$brand $model"
 
@@ -17,6 +17,7 @@ internal data class VehicleDetails(
         require(brand.isNotBlank() && model.isNotBlank()) { "Brand and model are required." }
         require(year in 1886..(today.substring(0, 4).toInt() + 1)) { "Enter a valid model year." }
         require(engineCapacity == null || engineCapacity > 0) { "Engine capacity must be positive." }
+        require(fuelTankCapacityMl == null || fuelTankCapacityMl in 1000..1000000) { "Enter a tank capacity between 1 and 1000 L." }
         require(purchasePrice == null || purchasePrice >= 0) { "Purchase price cannot be negative." }
         purchaseDate?.let { validateHistoryDate(it, today) }
         require(photoPath == null || validPhotoPath(photoPath)) { "Invalid photo path." }

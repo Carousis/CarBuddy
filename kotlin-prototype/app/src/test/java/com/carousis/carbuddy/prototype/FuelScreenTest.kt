@@ -75,8 +75,8 @@ class FuelScreenTest {
             val car = Store(context).use { store ->
                 store.addCar(VehicleDetails("A", "One", 2004), 100, today())
                 val id = store.activeId()!!
-                store.fuel.save(id, today(), 100, "Gas", 10000, 100000, null)
-                store.fuel.save(id, today(), 200, "Gas", 10000, 100000, null)
+                store.fuel.save(id, today(), 100, "Gas", 10000, 100000, null, filledFull = true)
+                store.fuel.save(id, today(), 200, "Gas", 10000, 100000, null, filledFull = true)
                 id
             }
             val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -89,15 +89,15 @@ class FuelScreenTest {
                 fun has(label: String) = views(root).filterIsInstance<TextView>().any { it.text.toString() == label }
                 click("Expenses")
                 click("Fuel Log")
-                assertTrue(has("Estimated efficiency: 10.0 km/L"))
-                assertTrue(has("Confidence: Low"))
+                assertTrue(has("Estimated efficiency: 10.00 km/L"))
+                assertTrue(has("Confidence: High"))
                 click("Reset Fuel Estimation")
                 ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
-                assertTrue(has("Estimated efficiency: 10.0 km/L"))
+                assertTrue(has("Estimated efficiency: 10.00 km/L"))
                 click("Reset Fuel Estimation")
                 ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
                 shadowOf(Looper.getMainLooper()).idle()
-                assertTrue(has("Confidence: Insufficient data"))
+                assertTrue(has("Confidence: Collecting data"))
                 assertTrue(has("Spending: Rp200,000"))
                 Store(context).use { store ->
                     assertEquals(2, store.fuel.history(car).size)

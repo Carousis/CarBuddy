@@ -1,3 +1,28 @@
+# Adaptive Fuel Estimation — 0.0.5.06-kotlin
+
+Owner approved on 2027-01-01: improve accuracy for mixed partial/full fills, optional additional observations, and manual recalibration. Core personal app only on main; OBD development deferred and owner requests removal of feature/obd2 (no OBD-only commits existed at the .05 baseline). No new runtime dependencies, permissions, application ID or signing changes.
+
+## Input and algorithm
+
+- Optional tank capacity in Settings → Car Profile, liters stored as integer mL (1–1000 L). Record/Edit Fuel: optional gauge level **before** filling (Unknown/E/¼/½/¾/F) and checkbox confirming tank filled full **after** filling. Leave unknown if unsure. Never require a full fill or infer missing observations. All purchases still count toward expense totals.
+- Prefer full-to-full: use earliest/latest confirmed full among latest 21 rows, newest full at most 5 intervals old, at least 50 km apart. Exclude first purchase; divide distance by all subsequent liters in span, including partial fills. High confidence is heuristic, not guaranteed accuracy.
+- Otherwise use fuel balance regression with capacity: in latest 21 rows, accumulate purchased liters S through each event (including unknown gauge entries). For gauge anchor subtract current purchase q and estimated pre-fill tank G×capacity from S; for confirmed full use S−capacity. Fit least-squares slope liters/km against relative odometer, invert to km/L. Require ≥5 anchors spanning ≥400 km; medium confidence.
+- Otherwise regress cumulative purchases against mileage across latest 31 rows. Require ≥6 observations, ≥500 km and ≥45 L after baseline. Low confidence; variable tank levels and omissions may distort result. No valid finite positive slope → collecting data; no invented numbers.
+- Display km/L to 2 decimals. IDR/km represents purchased cost over selected span (excluding first purchase), not metered engine consumption. Home uses latest eligible rows; Fuel Log period constrains both estimate and chart. Up to 12 chart points; bounded accumulator, no unbounded list. Latest reset separates historical and current trend with a blank point; older historical points are recomputed, not persisted snapshots. Only latest reset boundary is retained.
+- Confidence is method/sample quality, **not** a measured accuracy percentage. Actual gauge shape, parking slope, omissions, fuel slosh and changing driving conditions limit accuracy. Previously simulated target 11.75 km/L is not a guaranteed real-car result.
+
+## Recalibration and persistence
+
+Confirm Reset Fuel Estimation if a fill was missed. Same device-local date/time cutoff as .05, first later eligible entry becomes baseline and estimator waits for method thresholds. Older/backdated entries and corrections remain expense/history data but cannot affect new estimate. Successful restore clears local cutoff as before; reset again if needed. No purchase deletion or retroactive invented fuel. Editing tank capacity recomputes estimates; historical actual tank capacity is not tracked.
+
+Additive native SQLite v8→v9: nullable vehicles.fuel_tank_capacity_ml, nullable fuel_records.fuel_level_before_percent and filled_full default 0 (not asserted). Existing rows remain identical, no backfill. New backups v1/schema v9, old v1/schema v8 accepted only after verifying its exact schema and integrity, then migrated in staged copy and revalidated before restore. Original archive unchanged; .05 cannot read newly written v9 archives.
+
+## Verification
+
+Host `python -m unittest discover -s test/kotlin_migration -v` — 17/17 PASS: v4–v8 upgrades preserve existing columns/rows, v9 constraints/defaults, actual native SQL and independent estimator oracle (11.75 km/L exact full-to-full, approximate gauge anchors, fallback and missed-fill recovery, reset isolation). Android/Kotlin unit and Robolectric tests updated/added for method selection, thresholds, correction, reset, history and old/new backup restore; NOT RUN locally (no Kotlin compiler, Gradle or Android SDK). No signed APK/actual vehicle accuracy verification; no CI polling. Expected APK car_buddy_kotlin_test_0.0.5.06_universal_release.apk after successful CI.
+
+## Historical .05 scope
+
 # Fuel estimation revision — 0.0.5.05-kotlin
 
 Owner approved a small personal-mode correction before Phase 6.1 on 2027-01-01. Implement on main, sync the same commit to feature/obd2. Baseline 3083783624e6d61acb7c0444677765133ea38c2a. No OBD work, full-tank flag, tank-level input, dependencies, permission, schema, application ID or signing change.

@@ -815,6 +815,9 @@ class MainActivity : Activity() {
         val transmission = field(form, "Transmission", old?.transmission)
         val capacity = field(form, "Engine capacity cc", old?.engineCapacity?.toString(), true)
         val fuel = field(form, "Fuel type", old?.fuelType)
+        val tank = field(form, "Fuel tank capacity (L, optional)", old?.fuelTankCapacityMl?.let(::litersLabel), true).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+        }
         val purchaseDate = dateField(form, "Purchase date", old?.purchaseDate)
         val purchasePrice = field(form, "Purchase price IDR", old?.purchasePrice?.toString(), true)
         dialog = saveForm(if (MULTI_VEHICLE_ENABLED) { if (car == null) "Add car" else "Edit car" } else if (car == null) "Create Car Profile" else "Edit Car Profile", form, extraDirty = { selectedPath != old?.photoPath || photoBusy }, onDismiss = {
@@ -825,7 +828,7 @@ class MainActivity : Activity() {
             val details = VehicleDetails(brand.value().orEmpty(), model.value().orEmpty(),
                 year.value()?.toIntOrNull() ?: error("Enter a valid model year."), nickname.value(),
                 plate.value(), transmission.value(), capacity.optionalNumber(), fuel.value(),
-                purchaseDate.value(), purchasePrice.optionalNumber(), selectedPath)
+                purchaseDate.value(), purchasePrice.optionalNumber(), selectedPath, tank.value()?.let(::parseQuantity))
             if (car == null) db.addCar(details, km!!.requiredNumber(), date!!.value().orEmpty())
             else db.editCar(car.id, details)
             committed = true

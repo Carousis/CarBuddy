@@ -105,12 +105,12 @@ class BackupRestoreTest {
         val range = "2024-12-01" to "2024-12-31"
         val settings = ReminderSettings(enabled = true, hour = 11)
         val carId = Store(context).use { store ->
-            store.addCar(VehicleDetails("A", "One", 2004), 100, range.first)
+            store.addCar(VehicleDetails("A", "One", 2004, fuelTankCapacityMl = 40000), 100, range.first)
             val id = store.activeId()!!
             store.setTheme("dark")
             val oil = store.maintenance.saveSchedule(id, MaintenancePlan("Oil", intervalKm = 100, initialKm = 100))
             val purchase = store.expenses.save(id, "2024-12-02", "Spare Parts", "Part", 50000, null)
-            store.fuel.save(id, day, 200, "Gas", 20000, 200000, null)
+            store.fuel.save(id, day, 200, "Gas", 20000, 200000, null, levelBefore = 25, filledFull = true)
             store.services.save(id, day, 200, null, null, listOf(
                 ServiceItem("Part", ItemCategory.PART, 1000, 50000, purchase),
                 ServiceItem("Labor", ItemCategory.LABOR, 1000, 30000)
@@ -119,7 +119,7 @@ class BackupRestoreTest {
         }
         val before = Store(context).use { it.serviceBook(ServiceBookOptions(carId, range)) }
         assertEquals("280000", expenseSummary(before.expenses).known.toString())
-        // Same v1/schema-v8 archive writer as Phase 4.2/4.3. Use only the test application's DB.
+        // V1/schema-v9 archive writer as Phase 4.2/4.3. Use only the test application's DB.
         val bytes = archive(settings)
         assertTrue(context.deleteDatabase("carbuddy.sqlite"))
         ReminderPreferences(context).save(ReminderSettings(), sync = true)
@@ -134,6 +134,9 @@ class BackupRestoreTest {
         // A new Store simulates restarting the app after restore.
         Store(context).use { store ->
             assertEquals(carId, store.activeId())
+            assertEquals(40000L, store.cars().single().details.fuelTankCapacityMl!!)
+            assertEquals(25, store.fuel.history(carId).single().levelBefore!!)
+            assertTrue(store.fuel.history(carId).single().filledFull)
             assertEquals("dark", store.theme())
             assertEquals(1, store.cars().size)
             val after = store.serviceBook(ServiceBookOptions(carId, range))
@@ -142,6 +145,41 @@ class BackupRestoreTest {
             assertEquals(300L, store.maintenance.due(carId, store.maintenance.schedules(carId).single().id).dueKm!!)
         }
         assertEquals(settings, ReminderPreferences(context).load())
+    }
+
+    @Test fun legacyV8ArchiveIsValidatedAndMigratedWithoutGuessingFuelMetadata() {
+        val legacy = File.createTempFile("v8-backup-", ".sqlite", context.cacheDir)
+        try {
+            android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(legacy, null).use { db ->
+                val helper = NativeDatabase(context)
+                try { db.inTransaction { helper.createSchema(db, 8); db.version = 8 } }
+                finally { helper.close() }
+                db.execSQL("INSERT INTO vehicles(id,brand,model,year,created_at,updated_at) VALUES ('a','A','One',2004,1,1)")
+                db.execSQL("INSERT INTO odometer_readings(id,vehicle_id,reading_km,reading_date,sequence,created_at,updated_at) VALUES ('r','a',123456,'2024-12-01',1,1,1)")
+                db.execSQL("INSERT INTO fuel_records(id,vehicle_id,date,odometer_reading_id,fuel_type,volume_ml,total_price_idr,created_at,updated_at) VALUES ('f','a','2024-12-01','r','Gas',20000,200000,1,1)")
+            }
+            val manifest = org.json.JSONObject().apply {
+                put("format", "CarBuddy"); put("version", 1); put("schema", 8)
+                put("createdAt", "2027-01-01"); put("reminders", reminderJson(ReminderSettings()))
+            }
+            val bytes = ByteArrayOutputStream()
+            ZipOutputStream(bytes).use { zip ->
+                zip.putNextEntry(ZipEntry("manifest.json")); zip.write(manifest.toString().toByteArray()); zip.closeEntry()
+                zip.putNextEntry(ZipEntry("database.sqlite")); legacy.inputStream().use { it.copyTo(zip) }; zip.closeEntry()
+            }
+            fixture()
+            BackupArchive.read(context, ByteArrayInputStream(bytes.toByteArray())).use { preview ->
+                assertEquals(1, preview.vehicles)
+                BackupRestore.restore(context, preview)
+            }
+            Store(context).use { store ->
+                assertNull(store.cars().single().details.fuelTankCapacityMl)
+                val record = store.fuel.history("a").single()
+                assertNull(record.levelBefore)
+                assertFalse(record.filledFull)
+                assertEquals(20000L, record.volumeMl)
+            }
+        } finally { legacy.delete() }
     }
 
     @Test fun injectedFailureRollsBackDatabaseSettingsAndPhotos() {

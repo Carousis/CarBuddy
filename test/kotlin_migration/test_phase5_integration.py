@@ -1,4 +1,4 @@
-"""Run the native read queries against synthetic v8 SQLite data (not Kotlin execution)."""
+"""Run the native read queries against synthetic v9 SQLite data (not Kotlin execution)."""
 import re
 import sqlite3
 import unittest
@@ -18,7 +18,7 @@ def query(file, fragment):
 class Phase5IntegrationTest(unittest.TestCase):
     def setUp(self):
         self.db = sqlite3.connect(":memory:")
-        fixture(self.db, 8)
+        fixture(self.db, 9)
 
     def tearDown(self):
         self.db.close()
@@ -52,6 +52,6 @@ class Phase5IntegrationTest(unittest.TestCase):
         self.assertEqual(570000, sum(row[4] for row in fuel) + sum(row[5] for row in manual) + payable)
         self.assertEqual(["part"], [row[0] for row in manual])
         rows = db.execute(query("FuelRepository.kt", "SELECT r.reading_km"), ("a", *args[:2])).fetchall()
-        self.assertEqual([(185000, 20000, 200000, "2024-12-01", 1)], rows)
+        self.assertEqual([(185000, 20000, 200000, "2024-12-01", 1, None, 0)], rows)
         self.assertEqual([], db.execute(query("FuelRepository.kt", "SELECT r.reading_km"), ("b", *args[:2])).fetchall())
         self.assertEqual([], db.execute("PRAGMA foreign_key_check").fetchall())
