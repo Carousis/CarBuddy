@@ -56,8 +56,9 @@ class ServiceBookActivity : Activity() {
         ui = UiStyle(this, dark)
         try {
             Store(this).use { db ->
-                cars = db.cars()
-                selectedId = state?.getString("car") ?: intent.getStringExtra("carId") ?: db.activeId().orEmpty()
+                cars = if (MULTI_VEHICLE_ENABLED) db.cars() else db.cars().filter { it.id == db.activeId() && !it.archived }
+                selectedId = if (MULTI_VEHICLE_ENABLED) state?.getString("car") ?: intent.getStringExtra("carId") ?: db.activeId().orEmpty()
+                    else db.activeId().orEmpty()
             }
             if (cars.none { it.id == selectedId }) selectedId = cars.firstOrNull()?.id.orEmpty()
             start = state?.getString("start") ?: today().take(4) + "-01-01"
@@ -109,14 +110,17 @@ class ServiceBookActivity : Activity() {
         ui.label(card, "Vehicle", 16f, ui.muted)
         fun label(car: Car) = car.details.label + " · " + car.details.year +
             (car.details.plate?.let { " · $it" } ?: "") + if (car.archived) " (Archived)" else ""
-        val vehicle = ui.action(card, label(cars.first { it.id == selectedId })) { }
-        vehicle.setOnClickListener {
-            AlertDialog.Builder(this).setTitle("Select vehicle")
-                .setSingleChoiceItems(cars.map(::label).toTypedArray(), cars.indexOfFirst { it.id == selectedId }) { dialog, which ->
-                    selectedId = cars[which].id
-                    vehicle.text = label(cars[which])
-                    dialog.dismiss()
-                }.setNegativeButton("Cancel", null).show()
+        if (!MULTI_VEHICLE_ENABLED) ui.label(card, label(cars.first { it.id == selectedId }), 18f, medium = true)
+        else {
+            val vehicle = ui.action(card, label(cars.first { it.id == selectedId })) { }
+            vehicle.setOnClickListener {
+                AlertDialog.Builder(this).setTitle("Select vehicle")
+                    .setSingleChoiceItems(cars.map(::label).toTypedArray(), cars.indexOfFirst { it.id == selectedId }) { dialog, which ->
+                        selectedId = cars[which].id
+                        vehicle.text = label(cars[which])
+                        dialog.dismiss()
+                    }.setNegativeButton("Cancel", null).show()
+            }
         }
         allHistory = check(card, "Full history", full)
         val dates = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }

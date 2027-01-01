@@ -120,6 +120,8 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
         if (records.size > PAGE_SIZE) ui.action(parent, "Older records") { offset += PAGE_SIZE; refresh() }
     }
 
+    fun recordNew(repo: ExpenseRepository, car: Car) = activity.attempt { form(repo, car, null) }
+
     private fun form(repo: ExpenseRepository, car: Car, record: ManualExpense?): Unit = with(activity) {
         val content = column()
         ui.label(content, if (record == null) "Add Expense" else "Edit Expense", 26f, medium = true)

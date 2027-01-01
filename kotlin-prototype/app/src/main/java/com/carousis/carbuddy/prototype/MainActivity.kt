@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -30,7 +31,7 @@ import java.util.Locale
 class MainActivity : Activity() {
     private enum class Page(val label: String, val icon: Int) {
         HOME("Home", R.drawable.ic_home), GARAGE("Garage", R.drawable.ic_garage),
-        MAINTENANCE("Maintenance", R.drawable.ic_maintenance), EXPENSES("Expenses", R.drawable.ic_expenses), SETTINGS("Settings", R.drawable.ic_settings)
+        MAINTENANCE("Maintenance", R.drawable.ic_maintenance), EXPENSES("Expenses", R.drawable.ic_expenses), TOOLS("Tools", R.drawable.ic_tools), SETTINGS("Settings", R.drawable.ic_settings)
     }
     private var page = Page.HOME
     private var store: Store? = null
@@ -48,7 +49,7 @@ class MainActivity : Activity() {
     private val expenseScreen by lazy { ExpenseScreen(this, ::render) }
     private val fuelScreen by lazy { FuelScreen(this, ::render) }
     internal val serviceScreen by lazy { ServiceScreen(this, ::render) }
-    private val maintenanceScreen: MaintenanceScreen by lazy { MaintenanceScreen(this, ::render) { page = Page.GARAGE; render() } }
+    private val maintenanceScreen: MaintenanceScreen by lazy { MaintenanceScreen(this, ::render) { page = if (MULTI_VEHICLE_ENABLED) Page.GARAGE else Page.SETTINGS; render() } }
     private val reminderSettings by lazy { ReminderSettingsScreen(this, ::refreshReminderSettings) }
     private val photos by lazy { PhotoStore(applicationContext) }
     private var photoResult: ((Uri) -> Unit)? = null
@@ -66,6 +67,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         ui = UiStyle(this, dark)
         page = Page.entries.firstOrNull { it.name == savedInstanceState?.getString("page") } ?: Page.HOME
+        if (!MULTI_VEHICLE_ENABLED && page == Page.GARAGE) page = Page.SETTINGS
         maintenanceScreen.restoreState(savedInstanceState)
         serviceScreen.restoreState(savedInstanceState)
         fuelScreen.restoreState(savedInstanceState)
@@ -115,7 +117,7 @@ class MainActivity : Activity() {
 
     private fun navigateReminder(route: ReminderRoute) = attempt {
         val db = store ?: Store(this) { ReminderScheduler.request(applicationContext) }.also { store = it }
-        val car = db.cars().firstOrNull { it.id == route.vehicleId && !it.archived }
+        val car = db.cars().firstOrNull { it.id == route.vehicleId && !it.archived && (MULTI_VEHICLE_ENABLED || it.id == db.activeId()) }
         if (car == null) {
             Toast.makeText(this, "Vehicle unavailable or archived.", Toast.LENGTH_LONG).show()
             return@attempt
@@ -133,7 +135,7 @@ class MainActivity : Activity() {
         expenseScreen.dismissEditor()
         expenseScreen.clear()
         reportScreen.clear()
-        if (db.activeId() != car.id) db.selectCar(car.id)
+        if (MULTI_VEHICLE_ENABLED && db.activeId() != car.id) db.selectCar(car.id)
         if (route.odometer) {
             page = Page.HOME
             render()
@@ -151,7 +153,7 @@ class MainActivity : Activity() {
         if (backupBusy) return
         if (resumedOnce && activeForm == null && !serviceScreen.isEditing && !fuelScreen.isEditing && !expenseScreen.isEditing && historyCarId == null) {
             if (page == Page.SETTINGS && !serviceScreen.isOpen) refreshReminderSettings()
-            else if (serviceScreen.isOpen || fuelScreen.isOpen || expenseScreen.isOpen || reportScreen.isOpen || page == Page.EXPENSES || page == Page.HOME ||
+            else if (serviceScreen.isOpen || fuelScreen.isOpen || expenseScreen.isOpen || reportScreen.isOpen || page == Page.EXPENSES || page == Page.HOME || page == Page.TOOLS ||
                 (page == Page.MAINTENANCE && !maintenanceScreen.hasDialog)) render()
         }
         resumedOnce = true
@@ -214,6 +216,13 @@ class MainActivity : Activity() {
         historyCarId = null
         body = column()
         val rail = wideNavigation
+        val plainHome = page == Page.HOME && !serviceScreen.isOpen && !fuelScreen.isOpen &&
+            !expenseScreen.isOpen && !reportScreen.isOpen
+        val compactHome = plainHome && resources.configuration.run {
+            fontScale <= 1.15f && if (orientation == Configuration.ORIENTATION_LANDSCAPE)
+                screenWidthDp >= 720 && screenHeightDp >= 400 else screenHeightDp >= 700 && screenWidthDp >= 340
+        }
+        if (plainHome) body.setPadding(dp(8), dp(6), dp(8), dp(6))
         val root = LinearLayout(this).apply {
             orientation = if (rail) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             fitsSystemWindows = true
@@ -223,7 +232,9 @@ class MainActivity : Activity() {
                 setBackgroundColor(ui.surface)
                 setPadding(dp(4), dp(4), dp(4), dp(4))
             }
-            for (destination in Page.entries) {
+            val destinations = if (MULTI_VEHICLE_ENABLED) Page.entries.filter { it != Page.SETTINGS }
+                else listOf(Page.HOME, Page.MAINTENANCE, Page.EXPENSES, Page.TOOLS)
+            for (destination in destinations) {
                 nav.addView(ui.navigation(destination.label, destination.icon, page == destination) {
                     serviceScreen.clear()
                     fuelScreen.clear()
@@ -234,9 +245,9 @@ class MainActivity : Activity() {
                     render()
                 }, if (rail) LinearLayout.LayoutParams(-1, -2) else LinearLayout.LayoutParams(0, -2, 1f))
             }
-            val content = scroll(body).apply { isFillViewport = true }
+            val content: View = if (compactHome) body else scroll(body).apply { isFillViewport = true }
             if (rail) {
-                addView(scroll(nav).apply { setBackgroundColor(ui.surface) }, LinearLayout.LayoutParams(dp(railWidth), -1))
+                addView(if (compactHome) nav else scroll(nav).apply { setBackgroundColor(ui.surface) }, LinearLayout.LayoutParams(dp(railWidth), -1))
                 addView(content, LinearLayout.LayoutParams(0, -1, 1f))
             } else {
                 addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -244,7 +255,26 @@ class MainActivity : Activity() {
             }
         }
         setContentView(root)
-        ui.label(body, "CarBuddy", 28f, medium = true).apply { setPadding(0, 0, 0, dp(16)) }
+        val header = ui.row(body).apply { gravity = Gravity.CENTER_VERTICAL }
+        header.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_carbuddy)
+            contentDescription = "CarBuddy"
+        }, LinearLayout.LayoutParams(dp(32), dp(32)))
+        header.addView(ImageView(this).apply {
+            setImageResource(R.drawable.carbuddy_wordmark)
+            setColorFilter(ui.primaryText)
+            scaleType = ImageView.ScaleType.FIT_START
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(0, dp(24), 1f).apply { marginStart = dp(8) })
+        ui.action(header, "Settings") {
+            serviceScreen.clear(); fuelScreen.clear(); expenseScreen.clear(); reportScreen.clear()
+            if (page == Page.MAINTENANCE) maintenanceScreen.back()
+            page = Page.SETTINGS; render()
+        }.apply {
+            textSize = 12f
+            setPadding(dp(8), 0, dp(8), 0)
+            layoutParams = LinearLayout.LayoutParams(dp(88), dp(48))
+        }
         if (page != Page.HOME && !serviceScreen.isOpen && !fuelScreen.isOpen && !expenseScreen.isOpen && !reportScreen.isOpen) text(body, page.label, 20f)
         try {
             val db = store ?: Store(this) { ReminderScheduler.request(applicationContext) }.also { store = it }
@@ -253,10 +283,14 @@ class MainActivity : Activity() {
             if (expenseScreen.isOpen) { expenseScreen.render(body, db); return }
             if (reportScreen.isOpen) { reportScreen.render(body, db); return }
             when (page) {
-                Page.HOME -> home(db)
-                Page.GARAGE -> garage(db)
+                Page.HOME -> {
+                    home(db)
+                    if (compactHome) allowHomeOverflow(body, root)
+                }
+                Page.GARAGE -> if (MULTI_VEHICLE_ENABLED) garage(db) else settings(db)
                 Page.MAINTENANCE -> maintenanceScreen.render(body, db)
                 Page.EXPENSES -> expenseHome(db)
+                Page.TOOLS -> quickTools(body)
                 Page.SETTINGS -> settings(db)
             }
         } catch (e: Exception) {
@@ -265,19 +299,34 @@ class MainActivity : Activity() {
         }
     }
 
+    // A compact Home has no ScrollView. If actual insets/available space are
+    // smaller than the configuration suggested, keep all controls reachable.
+    private fun allowHomeOverflow(content: LinearLayout, root: LinearLayout) {
+        content.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (content.height <= 0 || content.parent !== root) return@addOnLayoutChangeListener
+            val last = content.getChildAt(content.childCount - 1) ?: return@addOnLayoutChangeListener
+            if (last.bottom + content.paddingBottom <= content.height) return@addOnLayoutChangeListener
+            content.post {
+                if (body !== content || content.parent !== root) return@post
+                val index = root.indexOfChild(content)
+                val params = content.layoutParams
+                root.removeView(content)
+                root.addView(scroll(content).apply { isFillViewport = true }, index, params)
+            }
+        }
+    }
+
     private fun expenseHome(db: Store) {
         val car = db.cars().firstOrNull { it.id == db.activeId() && !it.archived }
         if (car == null) {
-            ui.label(body, "No active vehicle. Add or select a car in Garage.", color = ui.muted)
-            ui.action(body, "All Expenses") { reportScreen.show(null) }
-            ui.action(body, "Statistics") { reportScreen.show(null, true) }
+            ui.label(body, "Create your car profile in Settings.", color = ui.muted)
             return
         }
-        ui.label(body, car.details.label, 18f, medium = true)
-        ui.action(body, "Fuel Log") { fuelScreen.showHistory(car) }
-        ui.action(body, "Manual Expenses") { expenseScreen.showHistory(car) }
-        ui.action(body, "All Expenses") { reportScreen.show(car.id) }
-        ui.action(body, "Statistics") { reportScreen.show(car.id, true) }
+        val shortcuts = ui.row(body)
+        ui.compactAction(shortcuts, "Fuel Log") { fuelScreen.showHistory(car) }
+        ui.compactAction(shortcuts, "Manual Expenses") { expenseScreen.showHistory(car) }
+        ui.compactAction(shortcuts, "Add Expense", true) { expenseScreen.recordNew(db.expenses, car) }
+        reportScreen.dashboard(body, db, car.id)
     }
 
     private fun openExpenseSource(entry: ExpenseEntry) = attempt {
@@ -291,142 +340,100 @@ class MainActivity : Activity() {
     }
 
     private fun home(db: Store) {
-        val activeId = db.activeId()
-        val active = db.cars().firstOrNull { it.id == activeId && !it.archived }
+        val active = db.cars().firstOrNull { it.id == db.activeId() && !it.archived }
         if (active == null) {
-            val card = ui.card(body)
+            val card = ui.card(body, compact = true)
             ui.label(card, "No active car", 22f, medium = true)
-            ui.label(card, "Add or select a car to get started.", color = ui.muted)
-            ui.action(card, "Add car", primary = true) { attempt { vehicleForm(db, null) } }
-            ui.action(card, "My garage") { page = Page.GARAGE; render() }
-            quickTools(body)
+            ui.label(card, "Create your car profile to get started.", color = ui.muted)
+            ui.action(card, if (MULTI_VEHICLE_ENABLED) "Add car" else "Create Car Profile", primary = true) {
+                page = Page.SETTINGS
+                render()
+                attempt { vehicleForm(db, null) }
+            }
             return
         }
-
-        // Independent card columns leave room for real future shortcuts, without
-        // creating placeholder tools or adding a framework. Narrow screens stack.
-        val contentWidth = resources.configuration.screenWidthDp - (if (wideNavigation) railWidth else 0)
-        val wide = contentWidth >= 720 && resources.configuration.fontScale <= 1.3f
-        val sections = LinearLayout(this).apply {
-            orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        val wide = resources.configuration.run {
+            orientation == Configuration.ORIENTATION_LANDSCAPE &&
+                screenWidthDp - (if (wideNavigation) railWidth else 0) >= 500 && fontScale <= 1.3f
         }
+        val sections = LinearLayout(this).apply { orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL }
         body.addView(sections, LinearLayout.LayoutParams(-1, -2))
         fun section(first: Boolean) = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             sections.addView(this, if (wide) LinearLayout.LayoutParams(0, -2, 1f).apply {
-                if (first) marginEnd = ui.dimension(R.dimen.card_gap)
+                if (first) marginEnd = dp(6)
             } else LinearLayout.LayoutParams(-1, -2))
         }
-        val left = section(true)
-        val vehicle = ui.card(left)
-        val details = active.details
-        val titleRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        vehicle.addView(titleRow, LinearLayout.LayoutParams(-1, -2))
-        val labels = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, dp(12), 0)
-        }
-        titleRow.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
-        ui.label(labels, "Active vehicle", 13f, ui.accentText, medium = true)
-        ui.label(labels, details.label, 24f, medium = true)
-        val description = listOfNotNull(
-            if (details.nickname != null) "${details.brand} ${details.model}" else null,
-            details.year.toString(), details.transmission, details.plate
-        ).joinToString(" · ")
-        ui.label(labels, description, 14f, ui.muted)
-        val photo = photos.thumbnail(details.photoPath)
-        titleRow.addView(ImageView(this).apply {
-            if (photo != null) {
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                setImageBitmap(photo)
-                contentDescription = "${details.label} photo"
-            } else {
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                setPadding(dp(16), dp(16), dp(16), dp(16))
-                setImageResource(R.drawable.ic_garage)
-                setColorFilter(ui.accent)
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        fun shortLabel(parent: LinearLayout, value: String, size: Float, color: Int = ui.primaryText, medium: Boolean = false) =
+            ui.label(parent, value, size, color, medium).apply {
+                maxLines = 1; ellipsize = TextUtils.TruncateAt.END
             }
-        }, LinearLayout.LayoutParams(dp(80), dp(80)))
+        val left = section(true)
+        val vehicle = ui.card(left, compact = true)
+        val row = ui.row(vehicle).apply { gravity = Gravity.CENTER_VERTICAL }
+        row.addView(ImageView(this).apply {
+            val photo = photos.thumbnail(active.details.photoPath)
+            if (photo != null) { setImageBitmap(photo); scaleType = ImageView.ScaleType.CENTER_CROP }
+            else { setImageResource(R.drawable.ic_garage); setColorFilter(ui.accentText) }
+            contentDescription = "${active.details.label} photo"
+        }, LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginEnd = dp(8) })
+        val identity = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        row.addView(identity, LinearLayout.LayoutParams(0, -2, 1f))
+        shortLabel(identity, active.details.label, 18f, medium = true)
+        shortLabel(identity, "${active.details.year} · ${active.details.plate ?: active.details.fuelType ?: "Vehicle"}", 12f, ui.muted)
+        shortLabel(vehicle, active.km?.let { String.format(Locale.US, "%,d km", it) } ?: "Unknown odometer", 30f, medium = true)
+        db.latestReadingDate(active.id)?.let { shortLabel(vehicle, "Recorded $it", 12f, ui.muted) }
+        val readings = ui.row(vehicle)
+        ui.compactAction(readings, "Add odometer reading", true) { attempt { readingForm(db, active, null) } }
+        ui.compactAction(readings, "Odometer history") { attempt { history(db, active) } }
 
-        ui.label(vehicle, "Current odometer", 14f, ui.muted).apply { setPadding(0, dp(20), 0, 0) }
-        ui.label(vehicle, active.km?.let { String.format(Locale.US, "%,d km", it) } ?: "Unknown",
-            34f, medium = true)
-        db.latestReadingDate(active.id)?.let { ui.label(vehicle, "Recorded $it", 14f, ui.muted) }
-        ui.action(vehicle, "Add odometer reading", primary = true) { attempt { readingForm(db, active, null) } }
-        ui.action(vehicle, "Odometer history") { attempt { history(db, active) } }
-
-        val costs = ui.card(left)
-        ui.label(costs, "This month", 20f, medium = true)
+        val costs = ui.card(left, compact = true)
+        val metrics = ui.row(costs)
+        fun metric(label: String, value: String) {
+            val group = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            metrics.addView(group, LinearLayout.LayoutParams(0, -2, 1f))
+            shortLabel(group, label, 12f, ui.muted)
+            shortLabel(group, value, 18f, medium = true)
+        }
         try {
             val range = FuelPeriod.MONTH.range(today())
-            val entries = db.expenseReport.entries(ExpenseFilter(active.id, range))
-            val total = expenseSummary(entries)
-            ui.label(costs, if (total.incomplete > 0) "Known expenses (incomplete)" else "Total expenses", 14f, ui.muted)
-            ui.label(costs, expenseMoney(total.known), 24f, medium = true)
+            val total = expenseSummary(db.expenseReport.entries(ExpenseFilter(active.id, range)))
+            metric(if (total.incomplete > 0) "Month · incomplete" else "This month", expenseMoney(total.known))
             val fuel = db.fuel.statistics(active.id, range)
-            ui.label(costs, "Estimated fuel efficiency: ${fuel.estimatedKmPerLiter?.let { it.toPlainString() + " km/L" } ?: "Insufficient data"}", 14f, ui.muted)
-        } catch (_: Exception) {
-            ui.label(costs, "Expense summary unavailable.", 14f, ui.muted)
-        }
-        ui.action(costs, "View expenses") { reportScreen.show(active.id) }
+            metric("Est. fuel economy", fuel.estimatedKmPerLiter?.let { "${it.toPlainString()} km/L" } ?: "—")
+        } catch (_: Exception) { metric("Expenses", "Unavailable") }
 
         val actions = section(false)
-        val maintenance = ui.card(actions)
-        ui.label(maintenance, "Maintenance", 20f, medium = true)
-        // The existing repository/engine is the only source of status. Keep
-        // mileage actions usable even if this optional snapshot cannot load.
+        val maintenance = ui.card(actions, compact = true)
+        shortLabel(maintenance, "Maintenance status", 16f, medium = true)
         try {
             val dashboard = db.maintenance.dashboard(active.id)
-            if (dashboard.entries.isEmpty()) {
-                ui.label(maintenance, "No schedules yet.", color = ui.muted)
-            } else {
-                val counts = LinearLayout(this)
-                maintenance.addView(counts, LinearLayout.LayoutParams(-1, -2).apply {
-                    topMargin = dp(12)
-                    bottomMargin = dp(8)
-                })
-                fun count(label: String, value: Int, color: Int) {
-                    val group = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL
-                        gravity = Gravity.CENTER_HORIZONTAL
-                        contentDescription = "$label: $value"
-                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-                    }
-                    counts.addView(group, LinearLayout.LayoutParams(0, -2, 1f))
-                    ui.label(group, value.toString(), 26f, color, medium = true).apply {
-                        gravity = Gravity.CENTER
-                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    }
-                    ui.label(group, label, 13f, ui.muted).apply {
-                        gravity = Gravity.CENTER
-                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    }
+            val counts = ui.row(maintenance)
+            fun count(label: String, value: Int, color: Int) {
+                val group = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    contentDescription = "$label: $value"
                 }
-                count("Overdue", dashboard.count(DashboardStatus.OVERDUE), ui.overdue)
-                count("Due / soon", dashboard.count(DashboardStatus.DUE) +
-                    dashboard.count(DashboardStatus.DUE_SOON), ui.due)
-                count("Up to date", dashboard.count(DashboardStatus.UP_TO_DATE), ui.accentText)
-                val other = listOf(DashboardStatus.NOT_SCHEDULED, DashboardStatus.DISABLED)
-                    .mapNotNull { status -> dashboard.count(status).takeIf { it > 0 }?.let { "${status.label}: $it" } }
-                if (other.isNotEmpty()) ui.label(maintenance, other.joinToString(" · "), 14f, ui.muted)
-                dashboard.filtered(DashboardFilter.ATTENTION).firstOrNull()?.let {
-                    ui.label(maintenance, "${it.name} · ${it.status.label}", 15f)
-                }
+                counts.addView(group, LinearLayout.LayoutParams(0, -2, 1f))
+                shortLabel(group, value.toString(), 24f, color, true)
+                shortLabel(group, label, 11f, ui.muted)
             }
-        } catch (_: Exception) {
-            ui.label(maintenance, "Maintenance summary unavailable.", color = ui.muted)
-        }
-        ui.action(maintenance, "Maintenance") { page = Page.MAINTENANCE; render() }
-
-        val service = ui.card(actions)
-        ui.label(service, "Service", 20f, medium = true)
-        serviceScreen.actions(service, db.services, active)
-
-        quickTools(actions)
-
-        val switch = ui.card(actions)
-        ui.action(switch, "Switch car") { page = Page.GARAGE; render() }
+            count("Overdue", dashboard.count(DashboardStatus.OVERDUE), ui.overdue)
+            count("Due / soon", dashboard.count(DashboardStatus.DUE) + dashboard.count(DashboardStatus.DUE_SOON), ui.due)
+            count("Up to date", dashboard.count(DashboardStatus.UP_TO_DATE), ui.accentText)
+            if (dashboard.entries.isEmpty()) shortLabel(maintenance, "No schedules yet.", 13f, ui.muted)
+            else dashboard.filtered(DashboardFilter.ATTENTION).firstOrNull()?.let {
+                shortLabel(maintenance, "${it.name} · ${it.status.label}", 13f, ui.muted)
+            }
+        } catch (_: Exception) { shortLabel(maintenance, "Maintenance summary unavailable.", 13f, ui.muted) }
+        val quick = ui.card(actions, compact = true)
+        val first = ui.row(quick)
+        ui.compactAction(first, "Record Fuel", true) { fuelScreen.recordNew(db.fuel, active) }
+        ui.compactAction(first, "Record Service", true) { serviceScreen.recordNew(db.services, active) }
+        val second = ui.row(quick)
+        ui.compactAction(second, "Add Expense") { expenseScreen.recordNew(db.expenses, active) }
+        ui.compactAction(second, "Service History") { serviceScreen.showHistory(active) }
+        if (MULTI_VEHICLE_ENABLED) ui.action(quick, "Switch car") { page = Page.GARAGE; render() }
     }
 
     private fun quickTools(parent: LinearLayout) {
@@ -510,6 +517,13 @@ class MainActivity : Activity() {
     }
 
     private fun settings(db: Store) {
+        val profile = ui.card(body)
+        val car = db.cars().firstOrNull { it.id == db.activeId() && !it.archived }
+        ui.label(profile, "Car Profile", 20f, medium = true)
+        if (car != null) carHeader(profile, car, false)
+        ui.action(profile, if (car == null) "Create Car Profile" else "Edit Car Profile", primary = true) {
+            attempt { vehicleForm(db, car) }
+        }
         val appearance = ui.card(body)
         ui.label(appearance, "Appearance", 20f, medium = true)
         val choices = listOf("system", "light", "dark")
@@ -525,7 +539,7 @@ class MainActivity : Activity() {
         reminderSettings.render(body)
         val reports = ui.card(body)
         ui.label(reports, "Reports", 20f, medium = true)
-        ui.action(reports, "Service Book PDF") { openServiceBook() }
+        ui.action(reports, "Service Book PDF") { openServiceBook(car?.id) }.isEnabled = car != null || MULTI_VEHICLE_ENABLED
         val backup = ui.card(body)
         ui.label(backup, "Backup & Restore", 20f, medium = true)
         ui.label(backup, "Save all vehicles, records, photos and app settings. Choose a local folder. Backup files are not encrypted; keep them private.", 14f, ui.muted)
@@ -705,7 +719,7 @@ class MainActivity : Activity() {
         val fuel = field(form, "Fuel type", old?.fuelType)
         val purchaseDate = dateField(form, "Purchase date", old?.purchaseDate)
         val purchasePrice = field(form, "Purchase price IDR", old?.purchasePrice?.toString(), true)
-        dialog = saveForm(if (car == null) "Add car" else "Edit car", form, extraDirty = { selectedPath != old?.photoPath || photoBusy }, onDismiss = {
+        dialog = saveForm(if (MULTI_VEHICLE_ENABLED) { if (car == null) "Add car" else "Edit car" } else if (car == null) "Create Car Profile" else "Edit Car Profile", form, extraDirty = { selectedPath != old?.photoPath || photoBusy }, onDismiss = {
             photoResult = null
             if (!committed) photos.remove(stagedPath)
         }) {
@@ -717,6 +731,7 @@ class MainActivity : Activity() {
             if (car == null) db.addCar(details, km!!.requiredNumber(), date!!.value().orEmpty())
             else db.editCar(car.id, details)
             committed = true
+            if (car == null && !MULTI_VEHICLE_ENABLED) page = Page.HOME
             val previousPath = old?.photoPath
             if (previousPath != null && previousPath != selectedPath) {
                 runCatching { if (db.cars().none { it.details.photoPath == previousPath }) photos.remove(previousPath) }
@@ -807,8 +822,14 @@ class MainActivity : Activity() {
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { dialog.cancel() }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                if (!save.isEnabled) return@setOnClickListener
+                save.isEnabled = false
                 try { action(); dialog.dismiss() }
-                catch (e: Exception) { Toast.makeText(this, e.message ?: "Could not save", Toast.LENGTH_LONG).show() }
+                catch (e: Exception) {
+                    save.isEnabled = true
+                    Toast.makeText(this, e.message ?: "Could not save", Toast.LENGTH_LONG).show()
+                }
             }
         }
         dialog.show()

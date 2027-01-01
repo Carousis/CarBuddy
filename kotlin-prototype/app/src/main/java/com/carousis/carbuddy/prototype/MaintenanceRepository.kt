@@ -178,7 +178,10 @@ internal class MaintenanceRepository(
         val isArchived = archived(carId)
         val km = currentKm(carId)
         val date = currentDate()
-        MaintenanceDashboard(km, schedules(carId).map { detail(carId, isArchived, it, km, date).entry })
+        MaintenanceDashboard(km, schedules(carId).map {
+            val snapshot = detail(carId, isArchived, it, km, date)
+            snapshot.entry.copy(progress = maintenanceProgress(snapshot, date))
+        })
     }
 
     fun reminderDetails(carId: String, date: String): List<ScheduleDetail> = db.inTransaction {

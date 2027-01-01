@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline candidate: 0.0.5.00-kotlin (Phase 5.2 integration and calculation fixes). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline candidate: 0.0.5.01-kotlin (Phase 5.3 personal mode and UI rework). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -87,6 +87,25 @@ Canonical QA test plan and runnable checklist for **native Kotlin / Android View
 | P52-003 (A/D) | Two cars, shared service/fuel mileage, two tasks, paid part Rp320000, fractional labor Rp50000, unknown/free lines, two fills: car A Rp650000 known/1 incomplete, car B Rp50000, all Rp700000; 10.0 km/L, Rp1000/km; date/source and car filters, PDF snapshot, reminder eligibility and archived isolation. | PASS native SQL/independent arithmetic subset; combined Kotlin/device NOT RUN |
 
 Cross-reference prior ODO-004, QCK-003/005, SVC-004, FUEL-005, REM-005, SNZ-003 and relevant expense/PDF cases. See [Phase 5.2 report](PHASE_5_2_REPORT.md).
+
+## QA run — 2027-01-01, Phase 5.3 / 0.0.5.01
+
+Baseline `e9bb695a2ec62433cf8e84bd65961e3f0a2daed6`; owner installed .00 and reported safe on phone. 106 relevant baseline file hashes matched before editing. Owner authorized combined scope and brand assets. See [Phase 5.3 scope](PHASE_5_3_SCOPE.md).
+
+- **PASS (host portion):** 12/12 Python SQLite migration/integration/snapshot tests; regenerated schema v4 Git blob `c712eaa61e9b610b896149cadad91daaa3b0f6b7` unchanged. All 12 manifest/resource XML files parse. Host checks do not execute the new UI or Kotlin chart rules.
+- **NOT RUN:** Gradle/Kotlin/Robolectric, lint, resource compilation, signed APK size, actual layout fit, charts, theme, head-unit FPS/PSS and device regression. SDK/Gradle/Kotlin compiler/ADB unavailable. No CI polling. No complete device case checked off.
+
+| ID | Test / expected | Evidence |
+|---|---|---|
+| P53-001 (A/D/S) | Empty personal Home → Create Car Profile → Save required data → Home; Settings edits same car; no Garage/Select/Archive UI; Back and rotation work. | Android test added, NOT RUN |
+| P53-002 (A/D/S) | 1024×600 dp landscape and 800×480 dp target; normal font; Home no scrolling when content fits, 4 nav tabs and all actions visible; portrait ≥340×700 dp and small/font fallback remain reachable; keyboard/forms scroll. | Source implementation; Android/device NOT RUN |
+| P53-003 (A/D) | Expenses default breakdown donut, monthly bars, date/category filters, zero values, empty state, unknown subtotal, paid part counted once, transaction drill-down refresh. Check exact values and no fictitious points. | Prior SQL host portions PASS; new Android tests NOT RUN |
+| P53-004 (A/D) | Fuel interval line based on consecutive chronological fills, gaps for zero distance or unknown, latest ≤12 intervals in chosen period; summary still existing estimates. | Kotlin tests added, NOT RUN |
+| P53-005 (A/D) | Maintenance max known time/km interval percentage clamped 0–100; disabled/unknown omit unavailable bars, existing status/due/snooze unchanged. | Kotlin tests added, NOT RUN |
+| P53-006 (D) | Launcher icon and CarBuddy graphic wordmark, dark/light, contrast, 48dp shortcut touch targets, no duplicate Save, validation retains input, open/close Tools sensor absent/present. | XML parse PASS only, APK/device NOT RUN |
+| P53-007 (A/D) | Profile, odometer history, direct Fuel/Service/Expense forms, maintenance completion, reminders, PDF, backup/restore (disposable only), install in place and reopen. | Host existing 12 tests PASS only; Android/device NOT RUN |
+
+Garage multi-car UI cases (including switching/add-other/archive) are **N/A for personal mode**, deferred to Car Management; preserve historic checkboxes and storage/repository tests. No special multi-car upgrade/restore handling added. Expected APK `car_buddy_kotlin_test_0.0.5.01_universal_release.apk`; install after CI passes. Actual resolution/density and performance measurements are still required; Phase 5.4 not started.
 
 ## How to run and report
 

@@ -2,11 +2,8 @@ package com.carousis.carbuddy.prototype
 
 import android.app.AlertDialog
 import android.os.Bundle
-import android.view.View
 import android.widget.LinearLayout
-import java.math.BigDecimal
 import java.math.BigInteger
-import java.math.RoundingMode
 
 internal class ExpenseReportScreen(
     private val activity: MainActivity,
@@ -70,12 +67,23 @@ internal class ExpenseReportScreen(
 
     private fun changed() { offset = 0; refresh() }
 
-    fun render(parent: LinearLayout, store: Store): Unit = with(activity) {
-        ui.label(parent, if (statistics) "Expense Statistics" else "All Expenses", 26f, medium = true)
-        ui.action(parent, "Back") { back(); refresh() }
+    fun dashboard(parent: LinearLayout, store: Store, car: String) {
+        carId = car
+        render(parent, store, dashboard = true)
+    }
+
+    fun render(parent: LinearLayout, store: Store, dashboard: Boolean = false): Unit = with(activity) {
+        if (!dashboard) {
+            ui.label(parent, if (statistics) "Expense Statistics" else "All Expenses", 24f, medium = true)
+            ui.action(parent, "Back") { back(); refresh() }
+        }
         val cars = store.cars()
+        if (!MULTI_VEHICLE_ENABLED) {
+            carId = store.activeId()
+            if (carId == null) { ui.label(parent, "Create a car profile in Settings."); return@with }
+        }
         val selected = cars.firstOrNull { it.id == carId }
-        ui.action(parent, "Vehicle: ${if (carId == null) "All vehicles" else selected?.details?.label ?: "Unavailable"}") {
+        if (MULTI_VEHICLE_ENABLED) ui.action(parent, "Vehicle: ${if (carId == null) "All vehicles" else selected?.details?.label ?: "Unavailable"}") {
             AlertDialog.Builder(this).setTitle("Vehicle")
                 .setItems((listOf("All vehicles") + cars.map { it.details.label + if (it.archived) " · Archived" else "" }).toTypedArray()) { _, choice ->
                     carId = cars.getOrNull(choice - 1)?.id
@@ -83,7 +91,8 @@ internal class ExpenseReportScreen(
                 }.show()
         }
         val range = customRange ?: period.range(today())
-        ui.action(parent, "Period: ${if (customRange == null) period.label else "Custom range"}") {
+        val filters = ui.row(parent)
+        ui.compactAction(filters, "Period: ${if (customRange == null) period.label else "Custom range"}") {
             val periods = FuelPeriod.entries
             AlertDialog.Builder(this).setTitle("Period")
                 .setItems((periods.map { it.label } + "Custom range").toTypedArray()) { _, choice ->
@@ -105,10 +114,9 @@ internal class ExpenseReportScreen(
                     }
                 }.show()
         }
-        ui.label(parent, "${range.first} to ${range.second}", 14f, ui.muted)
         val categories = store.expenses.categories()
         val choices = listOf("All categories", "Fuel", "Service", "Manual expenses") + categories.map { "Manual · $it" }
-        ui.action(parent, "Category: ${manualCategory?.let { "Manual · $it" } ?: source?.label ?: "All"}") {
+        ui.compactAction(filters, "Category: ${manualCategory?.let { "Manual · $it" } ?: source?.label ?: "All"}") {
             AlertDialog.Builder(this).setTitle("Category")
                 .setItems(choices.toTypedArray()) { _, choice ->
                     source = when (choice) {
@@ -121,25 +129,73 @@ internal class ExpenseReportScreen(
                     changed()
                 }.show()
         }
+        ui.label(parent, "${range.first} to ${range.second}", 12f, ui.muted)
         val entries = store.expenseReport.entries(ExpenseFilter(carId, range, source, manualCategory))
         val total = expenseSummary(entries)
-        val card = ui.card(parent)
-        ui.label(card, if (total.incomplete > 0) "Known expenses" else "Total expenses", 14f, ui.muted)
-        ui.label(card, expenseMoney(total.known), 28f, medium = true)
+        val card = ui.card(parent, compact = true)
+        val summaryRow = ui.row(card)
+        val summary = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        summaryRow.addView(summary, LinearLayout.LayoutParams(0, -2, 1f))
+        ui.label(summary, if (total.incomplete > 0) "Known expenses" else "Total expenses", 13f, ui.muted)
+        ui.label(summary, expenseMoney(total.known), 26f, medium = true)
+        if (dashboard) ui.action(summaryRow, "All Expenses") {
+            isOpen = true; statistics = false; offset = 0; refresh()
+        }.apply {
+            textSize = 13f
+            layoutParams = LinearLayout.LayoutParams(ui.dp(132), ui.dp(48))
+        }
         if (total.incomplete > 0) ui.label(card, "${total.incomplete} service record(s) have unknown costs. Total is incomplete.", 14f, ui.muted)
         if (entries.isEmpty()) ui.label(card, "No expenses for this selection.", 14f, ui.muted)
-        ui.action(parent, if (statistics) "View transactions" else "View statistics") { statistics = !statistics; changed() }
-        if (statistics) {
-            val categoriesCard = ui.card(parent)
-            ui.label(categoriesCard, "Expense breakdown", 20f, medium = true)
-            val byCategory = entries.groupBy { if (it.source == ExpenseSource.MANUAL) "Manual · ${it.category}" else it.category }
-                .mapValues { expenseSummary(it.value).known }.toList().sortedByDescending { it.second }
-            bars(categoriesCard, byCategory)
-            val trends = ui.card(parent)
-            ui.label(trends, "Monthly expenses", 20f, medium = true)
-            val monthly = entries.groupBy { it.date.substring(0, 7) }.mapValues { expenseSummary(it.value).known }.toList().sortedBy { it.first }
-            ui.label(trends, if (monthly.size > 12) "Latest 12 months with recorded expenses" else "Months with recorded expenses", 14f, ui.muted)
-            bars(trends, monthly.takeLast(12))
+        if (!dashboard) ui.action(parent, if (statistics) "View transactions" else "View statistics") { statistics = !statistics; changed() }
+        if (dashboard || statistics) {
+            val wide = resources.configuration.run { screenWidthDp >= 720 && fontScale <= 1.2f }
+            val visuals = LinearLayout(this).apply { orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL }
+            parent.addView(visuals, LinearLayout.LayoutParams(-1, -2))
+            fun panel() = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                visuals.addView(this, if (wide) LinearLayout.LayoutParams(0, -2, 1f) else LinearLayout.LayoutParams(-1, -2))
+            }
+            val categoriesCard = ui.card(panel(), compact = true)
+            ui.label(categoriesCard, "Expense breakdown", 18f, medium = true)
+            val slices = expenseSlices(entries)
+            val colors = chartPalette(ui)
+            if (slices.isEmpty()) ui.label(categoriesCard, "No positive expense amounts.", color = ui.muted)
+            else {
+                val sideLegend = wide && resources.configuration.screenWidthDp >= 900
+                val chartRow = LinearLayout(this).apply {
+                    orientation = if (sideLegend) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                }
+                categoriesCard.addView(chartRow, LinearLayout.LayoutParams(-1, -2))
+                chartRow.addView(DashboardChart(this, ui, DashboardChart.Kind.DONUT,
+                    slices.map { it.label }, slices.map { amountRatio(it.amount, total.known) }, colors).apply {
+                    contentDescription = "Expense breakdown: " + slices.joinToString { "${it.label} ${expenseMoney(it.amount)}" }
+                }, LinearLayout.LayoutParams(if (sideLegend) ui.dp(132) else -1, ui.dp(132)))
+                val legend = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                chartRow.addView(legend, if (sideLegend) LinearLayout.LayoutParams(0, -2, 1f)
+                    else LinearLayout.LayoutParams(-1, -2))
+                slices.forEachIndexed { index, slice ->
+                    ui.label(legend, "${slice.label} · ${expenseMoney(slice.amount)} · ${(amountRatio(slice.amount, total.known) * 100).toInt()}%", 13f, colors[index], true)
+                }
+            }
+            val trends = ui.card(panel(), compact = true)
+            ui.label(trends, "Monthly spending", 18f, medium = true)
+            // Short selections still get a meaningful six-month context; the category filter is shared.
+            val trendRange = if (range.first.take(7) == range.second.take(7)) {
+                addCalendarInterval(range.second.take(7) + "-01", -5, "month") to range.second
+            } else range
+            val trendEntries = if (trendRange == range) entries else store.expenseReport.entries(
+                ExpenseFilter(carId, trendRange, source, manualCategory))
+            val monthly = expenseMonths(trendEntries, trendRange)
+            val max = monthly.maxOfOrNull { it.amount } ?: BigInteger.ZERO
+            ui.label(trends, if (trendRange != range) "Six months ending ${range.second.take(7)}" else "Selected period · latest 12 months", 12f, ui.muted)
+            ui.label(trends, "Peak: ${expenseMoney(max)}", 12f, ui.muted)
+            if (expenseSummary(trendEntries).incomplete > 0) ui.label(trends, "Known amounts only · incomplete", 12f, ui.muted)
+            trends.addView(DashboardChart(this, ui, DashboardChart.Kind.BAR,
+                monthly.map { it.label.takeLast(2) }, monthly.map { amountRatio(it.amount, max) }).apply {
+                contentDescription = "Monthly spending: " + monthly.joinToString { "${it.label} ${expenseMoney(it.amount)}" }
+            }, LinearLayout.LayoutParams(-1, ui.dp(if (wide) 124 else 156)))
+            monthly.takeLast(3).forEach { ui.label(trends, "${it.label} · ${expenseMoney(it.amount)}", 13f) }
         } else {
             if (offset >= entries.size) offset = 0
             val labels = cars.associate { it.id to it.details.label }
@@ -152,22 +208,6 @@ internal class ExpenseReportScreen(
             }
             if (offset > 0) ui.action(parent, "Newer records") { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }
             if (offset + PAGE_SIZE < entries.size) ui.action(parent, "Older records") { offset += PAGE_SIZE; refresh() }
-        }
-    }
-
-    private fun bars(parent: LinearLayout, values: List<Pair<String, BigInteger>>): Unit = with(activity) {
-        val max = values.maxOfOrNull { it.second } ?: BigInteger.ZERO
-        if (values.isEmpty()) ui.label(parent, "No expenses recorded.", color = ui.muted)
-        for ((name, amount) in values) {
-            ui.label(parent, "$name · ${expenseMoney(amount)}", 15f)
-            val ratio = if (max.signum() > 0) BigDecimal(amount).divide(BigDecimal(max), 4, RoundingMode.HALF_UP).toFloat() else 0f
-            val bar = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                setBackgroundColor(ui.background)
-            }
-            parent.addView(bar, LinearLayout.LayoutParams(-1, ui.dp(8)).apply { bottomMargin = ui.dp(12) })
-            if (ratio > 0) bar.addView(View(this).apply { setBackgroundColor(ui.accent) }, LinearLayout.LayoutParams(0, -1, ratio))
-            if (ratio < 1) bar.addView(View(this), LinearLayout.LayoutParams(0, -1, 1f - ratio))
         }
     }
 

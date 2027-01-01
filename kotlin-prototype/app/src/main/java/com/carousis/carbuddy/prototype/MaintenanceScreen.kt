@@ -72,28 +72,38 @@ internal class MaintenanceScreen(
             filter = DashboardFilter.ALL
         }
         if (car == null) {
-            text(parent, "No active car. Add or select a car first.")
-            button(parent, "Open Garage", openGarage)
+            text(parent, "Create your car profile in Settings.")
+            button(parent, if (MULTI_VEHICLE_ENABLED) "Open Garage" else "Car Profile", openGarage)
             return@with
         }
         val repo = store.maintenance
-        val vehicle = ui.card(parent)
+        val vehicle = ui.card(parent, compact = true)
         ui.label(vehicle, car.details.label, 22f, medium = true)
         ui.label(vehicle, "Current odometer: ${mileage(car.km)}", 16f, ui.muted)
-        serviceScreen.actions(vehicle, store.services, car)
+        val actions = ui.row(vehicle)
+        ui.compactAction(actions, "Record Service", true) { serviceScreen.recordNew(store.services, car) }
+        ui.compactAction(actions, "Service History") { serviceScreen.showHistory(car) }
         val selected = detailId
         if (selected != null) {
             button(parent, "Back to schedules") { back(); refresh() }
             showDetail(parent, repo, car, repo.scheduleDetail(car.id, selected))
         } else {
             val dashboard = repo.dashboard(car.id)
-            val summary = ui.card(parent)
-            ui.label(summary, "Maintenance status", 20f, medium = true)
-            ui.label(summary, "Overdue: ${dashboard.count(DashboardStatus.OVERDUE)}", 18f, ui.overdue)
-            ui.label(summary, "Due or due soon: ${dashboard.count(DashboardStatus.DUE) + dashboard.count(DashboardStatus.DUE_SOON)}", 18f, ui.due)
-            ui.label(summary, "Up to date: ${dashboard.count(DashboardStatus.UP_TO_DATE)}", 18f, ui.accentText)
-            ui.action(summary, "Add schedule", primary = true) { attempt { chooseTemplate(repo, car) } }
-            ui.action(summary, "Filter: ${filter.label}") {
+            val summary = ui.card(parent, compact = true)
+            ui.label(summary, "Maintenance status", 18f, medium = true)
+            val counts = ui.row(summary)
+            fun count(label: String, count: Int, color: Int) {
+                val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                counts.addView(column, LinearLayout.LayoutParams(0, -2, 1f))
+                ui.label(column, count.toString(), 25f, color, true)
+                ui.label(column, label, 12f, ui.muted)
+            }
+            count("Overdue", dashboard.count(DashboardStatus.OVERDUE), ui.overdue)
+            count("Due / soon", dashboard.count(DashboardStatus.DUE) + dashboard.count(DashboardStatus.DUE_SOON), ui.due)
+            count("Up to date", dashboard.count(DashboardStatus.UP_TO_DATE), ui.accentText)
+            val controls = ui.row(summary)
+            ui.compactAction(controls, "Add schedule", primary = true) { attempt { chooseTemplate(repo, car) } }
+            ui.compactAction(controls, "Filter: ${filter.label}") {
                 AlertDialog.Builder(this).setTitle("Filter schedules").setSingleChoiceItems(
                     DashboardFilter.entries.map { it.label }.toTypedArray(), filter.ordinal
                 ) { dialog, index ->
@@ -106,7 +116,7 @@ internal class MaintenanceScreen(
             if (dashboard.entries.isEmpty()) text(parent, "No schedules yet. Add one to start tracking maintenance.")
             else if (entries.isEmpty()) text(parent, "No schedules match this filter.")
             for (entry in entries) {
-                val card = ui.card(parent)
+                val card = ui.card(parent, compact = true)
                 val statusColor = when (entry.status) {
                     DashboardStatus.OVERDUE -> ui.overdue
                     DashboardStatus.DUE, DashboardStatus.DUE_SOON -> ui.due
@@ -119,6 +129,7 @@ internal class MaintenanceScreen(
                     refresh()
                 }
                 ui.label(card, dueLabel(entry.due), 14f, ui.muted)
+                entry.progress?.let { ui.addProgress(card, it, statusColor) }
                 entry.snoozedUntil?.let { ui.label(card, "Reminders snoozed until ${snoozeLabel(it)}", 14f, ui.muted) }
             }
         }
@@ -137,6 +148,7 @@ internal class MaintenanceScreen(
         })
         ui.label(card, intervalLabel(plan))
         ui.label(card, dueLabel(entry.due))
+        maintenanceProgress(detail, today())?.let { ui.addProgress(card, it, if (entry.status == DashboardStatus.OVERDUE) ui.overdue else if (entry.status.needsAttention) ui.due else ui.accentText) }
         text(parent, "Original due: ${entry.due.originalDate ?: "—"} · ${mileage(entry.due.originalKm)}")
         text(parent, if (detail.completedDate == null) "Initial basis" else "Latest recorded completion", 18f)
         text(parent, "${detail.baselineDate ?: "Date unknown"} · ${mileage(detail.baselineKm)}")

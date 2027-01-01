@@ -98,7 +98,7 @@ class ReminderSchedulerTest {
         assertEquals(0, shadowOf(manager).allNotifications.size)
     }
 
-    @Test fun groupsAndRoutesAreIsolatedByVehicleAndDismissalDoesNotRepost() {
+    @Test fun personalRemindersGroupActiveVehicleAndDismissalDoesNotRepost() {
         prefs.save(ReminderSettings(enabled = true, odometer = false))
         val (a, b, oil) = Store(context).use { store ->
             store.addCar(VehicleDetails("A", "One", 2004), 1000L, today())
@@ -106,15 +106,16 @@ class ReminderSchedulerTest {
             val oil = store.maintenance.saveSchedule(a, MaintenancePlan("Oil", intervalKm = 1000L, initialKm = 0L))
             store.maintenance.saveSchedule(a, MaintenancePlan("Filter", intervalKm = 1000L, initialKm = 0L))
             store.addCar(VehicleDetails("B", "Two", 2010), 1000L, today())
-            Triple(a, store.activeId()!!.also {
-                store.maintenance.saveSchedule(it, MaintenancePlan("Oil", intervalKm = 1000L, initialKm = 0L))
-            }, oil)
+            val b = store.activeId()!!
+            store.maintenance.saveSchedule(b, MaintenancePlan("Oil", intervalKm = 1000L, initialKm = 0L))
+            store.selectCar(a)
+            Triple(a, b, oil)
         }
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         ReminderScheduler.reconcile(context)
         fun summaries() = manager.activeNotifications.filter { it.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0 }
-        assertEquals(setOf("reminders:$a", "reminders:$b"), summaries().map { it.tag }.toSet())
-        assertEquals(5, manager.activeNotifications.size)
+        assertEquals(setOf("reminders:$a"), summaries().map { it.tag }.toSet())
+        assertEquals(3, manager.activeNotifications.size)
         val child = manager.activeNotifications.single { it.tag == "maintenance:$oil" }
         val route = ReminderRoute(a, oil)
         assertEquals("reminders:$a", child.notification.group)
@@ -123,7 +124,7 @@ class ReminderSchedulerTest {
         assertEquals(ReminderRoute(a), ReminderRoute.from(shadowOf(summary.notification.contentIntent).savedIntent))
         manager.cancel(child.tag, child.id)
         ReminderScheduler.reconcile(context)
-        assertEquals(4, manager.activeNotifications.size)
+        assertEquals(2, manager.activeNotifications.size)
         assertFalse(manager.activeNotifications.any { it.tag == child.tag })
         Store(context).use { it.archiveCar(a) }
         ReminderScheduler.reconcile(context)

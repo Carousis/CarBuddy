@@ -26,7 +26,7 @@ import org.robolectric.shadows.ShadowAlertDialog
 @Config(sdk = [28])
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class MaintenanceScreenTest {
-    @Test fun templateReviewCancelSaveAndSwitchCar() {
+    @Test fun templateReviewCancelSaveAndProfileNavigation() {
         val context: Context = RuntimeEnvironment.getApplication()
         context.deleteDatabase("carbuddy.sqlite")
         try {
@@ -68,11 +68,11 @@ class MaintenanceScreenTest {
                     assertEquals(1, store.readings(carId).size)
                     assertTrue(store.maintenance.scheduleTemplates(carId).first { it.id == template.id }.added)
                 }
-                click(root(), "Garage")
-                click(root(), "Select")
-                click(root(), "Maintenance")
-                assertTrue(hasText(root(), "No schedules yet. Add one to start tracking maintenance."))
-                assertTrue(hasText(root(), "B Two"))
+                assertFalse(hasText(root(), "Garage"))
+                click(root(), "Settings")
+                assertTrue(hasText(root(), "Car Profile"))
+                assertTrue(hasText(root(), "Edit Car Profile"))
+                assertFalse(hasText(root(), "B Two"))
             } finally {
                 controller.pause().stop().destroy()
             }
@@ -212,14 +212,13 @@ class MaintenanceScreenTest {
                 assertTrue(views(root()).any { it.contentDescription == "Overdue: 1" })
                 assertTrue(views(root()).any { it.contentDescription == "Up to date: 1" })
                 assertFalse(hasText(root(), "Toyota Avanza"))
-                click(root(), "Switch car")
-                assertTrue(nav("Garage").isSelected)
-                click(root(), "Select")
+                assertFalse(hasText(root(), "Switch car"))
+                assertFalse(hasText(root(), "Garage"))
+                click(root(), "Settings")
+                assertTrue(hasText(root(), "Edit Car Profile"))
+                assertFalse(hasText(root(), "Toyota Avanza"))
                 click(root(), "Home")
-                assertTrue(hasText(root(), "Toyota Avanza"))
-                assertTrue(hasText(root(), "92,000 km"))
-                assertTrue(hasText(root(), "No schedules yet."))
-                assertFalse(views(root()).any { it.contentDescription == "Overdue: 1" })
+                assertTrue(hasText(root(), "185,000 km"))
                 Store(context).use { store ->
                     assertEquals(2, store.maintenance.schedules(firstId).size)
                     assertEquals(1, store.readings(firstId).size)
@@ -247,7 +246,7 @@ class MaintenanceScreenTest {
                 assertTrue(home.isSelected)
                 assertNotNull(home.compoundDrawables[1])
                 assertEquals(activity.getColor(R.color.light_accent_text), home.currentTextColor)
-                click(root, "Add car")
+                click(root, "Create Car Profile")
                 assertTrue(hasText(latestDialog().window!!.decorView, "Brand"))
                 latestDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
                 idle()

@@ -199,6 +199,8 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
             "Protected record · Additional or inconsistent historical data cannot be changed safely.", 14f, ui.muted)
     }
 
+    fun recordNew(repo: ServiceRepository, car: Car) = activity.attempt { form(repo, car, null) }
+
     private fun form(repo: ServiceRepository, car: Car, record: ServiceRecord?) = with(activity) {
         val content = column()
         ui.label(content, if (record == null) "Record Service" else "Edit Service", 26f, medium = true)

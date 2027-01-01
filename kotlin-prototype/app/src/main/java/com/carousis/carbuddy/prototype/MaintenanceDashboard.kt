@@ -24,7 +24,7 @@ internal data class ScheduleTemplate(val id: String, val plan: MaintenancePlan, 
 internal data class Schedule(val id: String, val templateId: String?, val plan: MaintenancePlan)
 
 internal data class MaintenanceEntry(val id: String, val name: String, val enabled: Boolean, val due: MaintenanceDue,
-                                     val snoozedUntil: Long? = null) {
+                                     val snoozedUntil: Long? = null, val progress: Float? = null) {
     val status get() = if (!enabled) DashboardStatus.DISABLED else when (due.status) {
         MaintenanceStatus.OVERDUE -> DashboardStatus.OVERDUE
         MaintenanceStatus.DUE -> DashboardStatus.DUE
@@ -66,4 +66,18 @@ internal fun previewSchedule(
     val oldDue = if (sameCycle) previous?.entry?.due else null
     return calculateMaintenanceDue(plan, date, currentKm, previous?.completedDate, previous?.completedKm,
         oldDue?.dueDate, oldDue?.dueKm)
+}
+
+internal fun maintenanceProgress(detail: ScheduleDetail, date: String): Float? {
+    if (!detail.entry.enabled) return null
+    val due = detail.entry.due
+    fun fraction(start: Long?, end: Long?, now: Long?): Float? {
+        if (start == null || end == null || now == null || end <= start) return null
+        return ((now - start).toDouble() / (end - start)).coerceIn(0.0, 1.0).toFloat()
+    }
+    val km = fraction(detail.baselineKm, due.dueKm, detail.currentKm)
+    val days = if (detail.baselineDate != null && due.dueDate != null)
+        fraction(0, reminderDaysBetween(detail.baselineDate!!, due.dueDate),
+            reminderDaysBetween(detail.baselineDate!!, date)) else null
+    return listOfNotNull(km, days).maxOrNull()
 }

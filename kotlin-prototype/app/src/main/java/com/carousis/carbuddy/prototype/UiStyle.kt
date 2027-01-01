@@ -37,13 +37,13 @@ internal class UiStyle(private val context: Context, val dark: Boolean) {
         RippleDrawable(ColorStateList.valueOf((foreground and 0x00FFFFFF) or 0x24000000),
             shape(fill, radius), null)
 
-    fun card(parent: LinearLayout) = LinearLayout(context).apply {
+    fun card(parent: LinearLayout, compact: Boolean = false) = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         background = shape(surface, dimension(R.dimen.card_radius))
-        val padding = dimension(R.dimen.page_padding)
+        val padding = if (compact) dp(10) else dimension(R.dimen.page_padding)
         setPadding(padding, padding, padding, padding)
         parent.addView(this, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dimension(R.dimen.card_gap)
+            bottomMargin = if (compact) dp(6) else dimension(R.dimen.card_gap)
         })
     }
 
@@ -73,6 +73,22 @@ internal class UiStyle(private val context: Context, val dark: Boolean) {
         setOnClickListener { onClick() }
         parent.addView(this, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
     }
+
+    fun row(parent: LinearLayout) = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        parent.addView(this, LinearLayout.LayoutParams(-1, -2))
+    }
+
+    fun compactAction(parent: LinearLayout, title: String, primary: Boolean = false, onClick: () -> Unit) =
+        action(parent, title, primary, onClick).apply {
+            textSize = 13f
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            maxLines = 2
+            layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                marginEnd = dp(3)
+                topMargin = dp(3)
+            }
+        }
 
     fun navigation(title: String, icon: Int, selected: Boolean, onClick: () -> Unit) = Button(context).apply {
         text = title

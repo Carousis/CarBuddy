@@ -30,6 +30,7 @@ class InclinometerScreenTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         try {
             val activity = controller.get()
+            button(activity.window.decorView, "Tools").performClick()
             val views = views(activity.window.decorView).toList()
             assertNull(inclinometerSensor(sensorManager(activity)))
             assertFalse(views.filterIsInstance<Button>().first { it.text == "Inclinometer" }.isEnabled)
@@ -50,6 +51,7 @@ class InclinometerScreenTest {
             val shadow = shadowOf(sensorManager(activity)!!)
             shadow.addSensor(ShadowSensor.newInstance(Sensor.TYPE_ACCELEROMETER))
             controller.pause().resume()
+            button(activity.window.decorView, "Tools").performClick()
             val tool = button(activity.window.decorView, "Inclinometer")
             assertTrue(tool.isEnabled)
             assertTrue(shadow.listeners.isEmpty())

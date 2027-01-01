@@ -52,7 +52,8 @@ internal object ReminderScheduler {
             timeZone = now.timeZone
         }.format(now.time)
         val candidates = Store(context).use { store ->
-            store.reminderCandidates(date, settings, timeReached)
+            val active = store.activeId()
+            store.reminderCandidates(date, settings, timeReached).filter { MULTI_VEHICLE_ENABLED || it.vehicleId == active }
         }.filter { notifications.canPost(it.channel) }.associateBy { it.tag }
 
         // Keep deduplication state after the user dismisses a notification. Remove it

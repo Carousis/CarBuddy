@@ -2,6 +2,13 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.01 — Kotlin Phase 5.3 personal mode & UI rework (test)
+- Owner accepted .00 on phone and approved combined scope in one APK, single-car head-unit personal mode, Garage hidden through flag (implementation/data remain for future Car Management), Car Profile in Settings, Home/Maintenance/Expenses/Tools navigation. No multi-vehicle compatibility/migration work; unchanged backup archive.
+- Compact Home with direct odometer/fuel/service/expense entry, current mileage and monthly data, maintenance summary, landscape columns and scroll fallback for constrained layouts. Existing forms/history may scroll.
+- Expenses default dashboard with native static donut and monthly bar charts, date/category filters and source drill-down; existing report amounts retain paid-part and incomplete semantics. Fuel recent chronological interval estimated trend and maintenance real interval progress. No new runtime dependencies or animation loop.
+- Original vector launcher icon, CarBuddy wordmark, app display label CarBuddy; unchanged application ID, signing, schema v8/permissions.
+- 12/12 host SQLite tests PASS, schema generated unchanged, 12 resource/manifest XML files parse; Kotlin/Android, resource build, lint, size and actual head-unit fit/performance NOT RUN locally. Added chart/profile/nav regression tests. No CI polling. See PHASE_5_3_SCOPE.md and QAChecklist.md.
+
 ## 0.0.5.00 — Kotlin Phase 5.2 integration and calculations (test)
 - Fix same-date maintenance completion selection: valid linked odometer sequence before creation time, consistently for due/history/cycle cleanup, with legacy unknown-mileage fallback. Preserve earlier position for same-date correction of an exclusively owned service/fuel/Quick Complete observation; shared/manual and exact-date/km reuse remain protected.
 - Added host query regression (baseline FAIL, fixed PASS) and integration read-query fixture; three Robolectric end-to-end/correction/cycle tests added. Host 12/12 passed; generated v4 schema unchanged. Android/Kotlin tests, lint, signed APK size and device acceptance not run locally; no CI polling.

@@ -97,7 +97,7 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
         ui.label(parent, "Fuel Log", 26f, medium = true)
         if (isOpen) ui.action(parent, "Back") { back(); refresh() }
         if (car == null) {
-            ui.label(parent, "No active vehicle. Add or select a car in Garage.", color = ui.muted)
+            ui.label(parent, "No car profile. Create one in Settings.", color = ui.muted)
             return@with
         }
         ui.label(parent, car.details.label + if (car.archived) " · Archived" else "", 16f, ui.muted)
@@ -122,6 +122,16 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
             ui.label(summary, "Estimated efficiency: ${stats.estimatedKmPerLiter?.let { it.toPlainString() + " km/L" } ?: "Insufficient data"}")
             ui.label(summary, "Estimated fuel cost: ${stats.estimatedCostPerKm?.let { "Rp" + it.toPlainString() + "/km" } ?: "Insufficient data"}")
             ui.label(summary, "Estimates use distance and purchases after the first fuel entry; tank level and missing fills can affect accuracy.", 14f, ui.muted)
+            val trend = fuelTrend(repo.history(car.id, limit = 13, range = range).asReversed())
+            ui.label(summary, "Estimated km/L · recent fuel intervals", 18f, medium = true)
+            if (trend.none { it.estimate != null }) ui.label(summary, "Insufficient data for a trend.", 14f, ui.muted)
+            else {
+                summary.addView(DashboardChart(this, ui, DashboardChart.Kind.LINE,
+                    trend.map { it.date.substring(5) }, trend.map { it.estimate?.toFloat() }).apply {
+                    contentDescription = "Estimated km/L: " + trend.joinToString { "${it.date}: ${it.estimate?.toPlainString() ?: "Unknown"}" }
+                }, LinearLayout.LayoutParams(-1, ui.dp(140)))
+                ui.label(summary, "Latest interval: ${trend.last().estimate?.let { "${it.toPlainString()} km/L" } ?: "Insufficient data"}", 14f, ui.muted)
+            }
         }
         val range = period.range(today())
         var records = if (focusedRecord != null) listOfNotNull(repo.record(car.id, focusedRecord!!))
@@ -152,6 +162,8 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
         if (offset > 0) ui.action(parent, "Newer records") { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }
         if (records.size > PAGE_SIZE) ui.action(parent, "Older records") { offset += PAGE_SIZE; refresh() }
     }
+
+    fun recordNew(repo: FuelRepository, car: Car) = activity.attempt { form(repo, car, null) }
 
     private fun form(repo: FuelRepository, car: Car, record: FuelRecord?): Unit = with(activity) {
         val content = column()
