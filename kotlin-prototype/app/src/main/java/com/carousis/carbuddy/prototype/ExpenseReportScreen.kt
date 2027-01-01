@@ -220,7 +220,7 @@ internal class ExpenseReportScreen(
                                 labels: Map<String, String>, compact: Boolean = false) = with(activity) {
         val row = ui.card(parent, compact)
         ui.label(row, entry.description, 18f, medium = true)
-        val vehicle = if (compact && !MULTI_VEHICLE_ENABLED) "" else " · ${labels[entry.carId] ?: "Vehicle unavailable"}"
+        val vehicle = if (!MULTI_VEHICLE_ENABLED) "" else " · ${labels[entry.carId] ?: "Vehicle unavailable"}"
         ui.label(row, "${entry.date}$vehicle · ${entry.category}", 14f, ui.muted)
         ui.label(row, expenseMoney(entry.amount) + if (entry.incomplete) " · Known subtotal" else "", 20f, medium = true)
         ui.action(row, "Open record", icon = R.drawable.ic_forward) { openSource(entry) }

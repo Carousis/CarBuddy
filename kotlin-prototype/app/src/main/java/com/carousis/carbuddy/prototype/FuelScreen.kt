@@ -100,7 +100,8 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
             ui.label(parent, "No car profile. Create one in Settings.", color = ui.muted)
             return@with
         }
-        ui.label(parent, car.details.label + if (car.archived) " · Archived" else "", 16f, ui.muted)
+        if (MULTI_VEHICLE_ENABLED || car.archived)
+            ui.label(parent, car.details.label + if (car.archived) " · Archived" else "", 16f, ui.muted)
         val repo = store.fuel
         if (!car.archived && focusedRecord == null) ui.action(parent, "Record Fuel", primary = true, icon = R.drawable.ic_fuel) { attempt { form(repo, car, null) } }
         if (focusedRecord == null) {
@@ -190,7 +191,7 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
     private fun form(repo: FuelRepository, car: Car, record: FuelRecord?): Unit = with(activity) {
         val content = column()
         ui.label(content, if (record == null) "Record Fuel" else "Edit Fuel", 26f, medium = true)
-        ui.label(content, car.details.label, 18f, medium = true)
+        if (MULTI_VEHICLE_ENABLED) ui.label(content, car.details.label, 18f, medium = true)
         val date = dateField(content, "Fuel date", record?.date ?: today())
         val km = field(content, "Actual odometer (km) *", record?.km?.toString(), true)
         ui.label(content, "Last recorded: ${car.km?.let { "$it km" } ?: "Unavailable"}", 14f, ui.muted)

@@ -41,7 +41,9 @@ class FuelScreenTest {
                 }
                 click("Expenses")
                 click("Fuel Log")
+                assertFalse(views(root()).filterIsInstance<TextView>().any { it.text.toString() == "A One" })
                 click("Record Fuel")
+                assertFalse(views(root()).filterIsInstance<TextView>().any { it.text.toString() == "A One" })
                 assertFalse(views(root()).filterIsInstance<Button>().any { it.text.toString() == "Expenses" })
                 val fields = views(root()).filterIsInstance<EditText>().toList()
                 assertEquals(today(), fields[0].text.toString())
@@ -62,6 +64,12 @@ class FuelScreenTest {
                     assertEquals(120L, it.cars().single().km!!)
                 }
                 assertTrue(views(root()).filterIsInstance<Button>().any { it.text.toString() == "Edit Fuel" })
+                click("Back")
+                click("All Expenses")
+                click("Open record")
+                assertFalse(views(root()).filterIsInstance<TextView>().any { it.text.toString() == "A One" })
+                click("Edit Fuel")
+                assertFalse(views(root()).filterIsInstance<TextView>().any { it.text.toString() == "A One" })
             } finally { controller.pause().stop().destroy() }
         } finally { context.deleteDatabase("carbuddy.sqlite") }
     }

@@ -53,6 +53,7 @@ class PersonalDashboardTest {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
             shadowOf(Looper.getMainLooper()).idle()
             assertFalse(views(content()).any { it is ScrollView })
+            assertTrue(views(content()).filterIsInstance<TextView>().any { it.text.toString() == "Suzuki Aerio" })
             assertTrue(views(content()).filterIsInstance<Button>().none { it.text.toString() == "Garage" })
             val brandIcon = views(content()).filterIsInstance<ImageView>()
                 .single { it.contentDescription == "CarBuddy" }
@@ -76,6 +77,7 @@ class PersonalDashboardTest {
             assertEquals((48 * activity.resources.displayMetrics.density + 0.5f).toInt(), settings.layoutParams.width)
             assertTrue(settings.performClick())
             assertTrue(views(content()).filterIsInstance<Button>().any { it.text.toString() == "Edit Car Profile" })
+            assertTrue(views(content()).filterIsInstance<TextView>().any { it.text.toString() == "Suzuki Aerio" })
         } finally {
             controller.pause().stop().destroy()
             context.deleteDatabase("carbuddy.sqlite")

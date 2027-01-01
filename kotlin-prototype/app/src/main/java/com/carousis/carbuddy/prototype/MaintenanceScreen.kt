@@ -83,7 +83,7 @@ internal class MaintenanceScreen(
         val (controlsParent, entriesParent) = if (wide && selected == null)
             dashboardPanes(parent, 0.45f) else parent to parent
         val vehicle = ui.card(controlsParent, compact = true)
-        ui.label(vehicle, car.details.label, 22f, medium = true)
+        if (MULTI_VEHICLE_ENABLED) ui.label(vehicle, car.details.label, 22f, medium = true)
         ui.label(vehicle, "Current odometer: ${mileage(car.km)}", 16f, ui.muted)
         val actions = ui.row(vehicle)
         ui.compactAction(actions, "Record Service", true, icon = R.drawable.ic_maintenance) { serviceScreen.recordNew(store.services, car) }
@@ -248,7 +248,7 @@ internal class MaintenanceScreen(
         repo: MaintenanceRepository, car: Car, detail: ScheduleDetail, previous: Completion? = null
     ) = with(activity) {
         val content = column()
-        ui.label(content, car.details.label, 22f, medium = true)
+        if (MULTI_VEHICLE_ENABLED) ui.label(content, car.details.label, 22f, medium = true)
         ui.label(content, detail.entry.name, 18f, medium = true)
         val date = dateField(content, "Date completed", previous?.date ?: today())
         val km = field(content, "Actual odometer (km, required)", previous?.km?.toString(), true)
@@ -317,7 +317,7 @@ internal class MaintenanceScreen(
 
     private fun chooseTemplate(repo: MaintenanceRepository, car: Car) = with(activity) {
         val content = column()
-        ui.label(content, car.details.label, 22f, medium = true)
+        if (MULTI_VEHICLE_ENABLED) ui.label(content, car.details.label, 22f, medium = true)
         text(content, "Starter intervals are examples. Adjust them for your vehicle.")
         val picker = AlertDialog.Builder(this).setTitle("Add schedule")
             .setView(scroll(content)).setNegativeButton("Cancel", null).create()
@@ -347,7 +347,7 @@ internal class MaintenanceScreen(
         val currentKm = car.km
         val editing = detail != null
         val content = column()
-        ui.label(content, car.details.label, 22f, medium = true)
+        if (MULTI_VEHICLE_ENABLED) ui.label(content, car.details.label, 22f, medium = true)
         val name = field(content, "Task name", old.name)
         text(content, "Interval mode")
         val mode = Spinner(this).apply {
@@ -469,7 +469,8 @@ internal class MaintenanceScreen(
                     review.isEnabled = false
                     reviewDialog = AlertDialog.Builder(this)
                         .setTitle("Save ${plan.name}?")
-                        .setMessage("${car.details.label}\n${intervalLabel(plan)}\n$status\n${dueLabel(projected)}$cycleWarning")
+                        .setMessage((if (MULTI_VEHICLE_ENABLED) "${car.details.label}\n" else "") +
+                            "${intervalLabel(plan)}\n$status\n${dueLabel(projected)}$cycleWarning")
                         .setNegativeButton("Back", null)
                         .setPositiveButton("Save") { _, _ ->
                             attempt {

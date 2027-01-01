@@ -731,7 +731,7 @@ class MainActivity : Activity() {
         val root = column()
         root.setBackgroundColor(ui.background)
         ui.label(root, "Odometer history", 26f, medium = true)
-        ui.label(root, car.details.label, 16f, ui.muted)
+        if (MULTI_VEHICLE_ENABLED || car.archived) ui.label(root, car.details.label, 16f, ui.muted)
         ui.action(root, "Back", icon = R.drawable.ic_back) { render() }
         if (!car.archived) ui.action(root, "Add reading", primary = true, icon = R.drawable.ic_add) { attempt { readingForm(db, car, null) } }
         val readings = db.readings(car.id)
@@ -865,7 +865,7 @@ class MainActivity : Activity() {
 
     private fun readingForm(db: Store, car: Car, reading: Reading?) {
         val form = column()
-        ui.label(form, car.details.label, 22f, medium = true)
+        if (MULTI_VEHICLE_ENABLED) ui.label(form, car.details.label, 22f, medium = true)
         if (reading == null) ui.label(form, "Last recorded: ${car.km?.let { "$it km" } ?: "Unknown"}", 14f, ui.muted)
         val km = field(form, "Odometer km", reading?.km?.toString(), true)
         val date = dateField(form, "Date", reading?.date ?: today())

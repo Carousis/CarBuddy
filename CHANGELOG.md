@@ -2,6 +2,11 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.13 — Cleaner personal-mode screens (test)
+
+- Hide repeated vehicle names in Service History/Record, Fuel Log/record, Manual Expenses/record, All Expenses transaction cards, Odometer History, Maintenance overview/detail, and record/edit and maintenance schedule/completion forms and review. Keep car identification on Home, Settings/Car Profile, Service Book PDF, archived history and notifications. Preserve labels in multi-vehicle mode and leave data, navigation, signing, permissions and dependencies unchanged.
+- Host regression 19/19 PASS; generated schema unchanged. Added assertions to existing native UI workflow tests; Android tests/lint, signed APK/size and device checks not run locally. No CI polling. See QA checklist.
+
 ## 0.0.5.12 — Sharp vehicle profile photos (test)
 
 - Home (64 dp), Settings/Garage (72 dp) and Edit Car Profile (96 dp) now load thumbnails at physical screen pixel size and account for the shorter side when center-cropping; retain at most a 512 px square per view. The old 216 px longest-edge decode could produce a 150×100 px bitmap from a 1200×800 px stored photo.

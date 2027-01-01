@@ -40,7 +40,9 @@ class ExpenseReportScreenTest {
                 fun hasText(text: String) = viewsNow().filterIsInstance<TextView>().any { it.text.toString() == text }
                 click("Expenses")
                 click("Manual Expenses")
+                assertFalse(hasText("A One"))
                 click("Add Expense")
+                assertFalse(hasText("A One"))
                 val fields = viewsNow().filterIsInstance<EditText>().toList()
                 assertEquals(today(), fields[0].text.toString())
                 fields[1].setText("Parking")
@@ -54,9 +56,12 @@ class ExpenseReportScreenTest {
                 }
                 click("Back")
                 click("All Expenses")
+                assertFalse(viewsNow().filterIsInstance<TextView>().any { it.text.toString().contains("A One") })
                 assertTrue(hasText("Rp5,000"))
                 click("Open record")
+                assertFalse(hasText("A One"))
                 click("Edit Expense")
+                assertFalse(hasText("A One"))
                 viewsNow().filterIsInstance<EditText>().toList()[3].setText("6000")
                 click("Save Expense")
                 click("Back")

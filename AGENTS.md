@@ -1,5 +1,9 @@
 # CarBuddy agent instructions
 
+## Current authority — 0.0.5.13 personal-mode label cleanup (2027-01-02)
+
+Owner approved removing redundant car names in single-car personal mode. Guard repeated labels on service/fuel/manual expense list and detail, full expense transactions, odometer history, maintenance overview and record/schedule/completion forms/review with existing MULTI_VEHICLE_ENABLED flag. Keep Home, Car Profile, Service Book PDF, archived history identification and notification context. No data, navigation, schema, signing, permission or dependency change. Host 19/19 PASS; native UI assertions added but Android/device checks not run locally; no CI polling.
+
 ## Current authority — 0.0.5.12 vehicle profile photo clarity (2027-01-02)
 
 Owner requested a fix for blurry profile photos. Use actual view pixels for the square-crop thumbnails in Home, Settings/Garage and profile editor; keep decoded source bounded at 1200 px and retained avatars at 512 px maximum. Existing PNG files, picker/import/EXIF, backup/PDF, schema, app ID, signing, permissions and dependencies unchanged. Host 19/19 PASS, schema unchanged; Android graphics/UI tests added but not run locally, physical acceptance and signed APK pending. See docs/QAChecklist.md. Do not poll CI.

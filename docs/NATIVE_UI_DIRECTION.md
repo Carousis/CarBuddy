@@ -73,3 +73,8 @@ Home and Maintenance use 16 dp leading icons with a 4 dp gap, existing text, min
 ## 0.0.5.10 — Approved CarBuddy branding
 
 Use the generated Fuel & Service icon (left-facing car, nozzle, wrench and gauge) and the transparent Glossy Swoosh wordmark in their original colors. The shared header retains a 32 dp icon, 32 dp aspect-preserving wordmark and weighted layout, a single accessible CarBuddy label, and existing 48 dp Settings action. Old devices use the legacy bitmap launcher while API 26+ use a dark-background adaptive icon with inset foreground. No other UI or feature changes; verify light/dark, compact phone and head-unit layouts in BRAND-001–004.
+
+
+## Personal-mode cleanup — 0.0.5.13
+
+In single-car mode, display the vehicle's identity on Home and Car Profile (Settings), in the Service Book PDF and its options, and when identifying an archived vehicle or notification. Omit repeated car-name subtitles in list/detail pages (Service, Fuel, Manual Expenses, Odometer), Maintenance overview, full expense transaction cards, record/edit forms and maintenance schedule/completion dialogs. Keep page titles, Back buttons, record data, current odometer, warning/archived states and actions unchanged. The existing multi-vehicle flag retains names when vehicle selection is relevant. See UI-007–009 in QAChecklist.md.

@@ -1,6 +1,19 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.12-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.13-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+
+## QA run — 2027-01-02, personal-mode label cleanup (.13)
+
+Baseline: main `22a8920cb34ef1ea30d1f0ac09615a12c9418e5d` (.12), local tree verified identical. Source audit found repeated unguarded vehicle labels; active single-car views now omit them. No APK/device reproduction in this environment.
+
+| Case | Expected | Verification |
+|---|---|---|
+| UI-007 (A/D) | Service History/Record, Fuel Log/focused record, Manual Expenses/focused record, Maintenance overview/detail, Odometer History and full expense transaction cards omit the active car name; Back, navigation, dates, amounts and maintenance status remain. | Source verified; native workflow assertions added, NOT RUN |
+| UI-008 (A/D) | Record/edit service, fuel, expense and odometer; schedule picker/form/review, completion/correction omit redundant name. Required inputs, prior mileage, preview, dirty guard and save/cancel remain. | Source verified; native workflow assertions added, NOT RUN |
+| UI-009 (A/D) | Home and Settings profile retain name/photo; PDF options/report, archived history identification and notification context retained. Portrait/landscape and multi-vehicle labels remain consistent; in-place update preserves records. | Source verified; Home/Settings and rotation assertions added, Android/device NOT RUN |
+
+- PASS host: `python3 -m unittest discover -s test/kotlin_migration -v` (19/19); `python3 scripts/generate_native_schema.py` (unchanged schema); `git diff --check`.
+- BLOCKED locally: native UI tests, lint, signed APK/size and physical device checks (no Android SDK/Gradle/ADB available). No CI polling. Expected APK: `car_buddy_kotlin_test_0.0.5.13_universal_release.apk`; install in place and verify UI-007–009 and existing relevant regression cases. No full-device cases marked passed.
 
 ## QA run — 2027-01-02, sharp profile photos (.12)
 

@@ -122,7 +122,8 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
             ui.label(parent, "Vehicle unavailable.", color = ui.muted)
             return@with true
         }
-        ui.label(parent, car.details.label + if (car.archived) " · Archived" else "", 16f, ui.muted)
+        if (MULTI_VEHICLE_ENABLED || car.archived)
+            ui.label(parent, car.details.label + if (car.archived) " · Archived" else "", 16f, ui.muted)
         if (selectedId == null) history(parent, store.services, car)
         else detail(parent, store.services, car, selectedId)
         true
@@ -204,7 +205,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
     private fun form(repo: ServiceRepository, car: Car, record: ServiceRecord?) = with(activity) {
         val content = column()
         ui.label(content, if (record == null) "Record Service" else "Edit Service", 26f, medium = true)
-        ui.label(content, car.details.label, 18f, medium = true)
+        if (MULTI_VEHICLE_ENABLED) ui.label(content, car.details.label, 18f, medium = true)
         val date = dateField(content, "Service date", record?.date ?: today())
         val km = field(content, "Actual odometer (km) *", record?.km?.toString(), true)
         ui.label(content, "Last recorded: ${mileage(car.km)}", 14f, ui.muted)

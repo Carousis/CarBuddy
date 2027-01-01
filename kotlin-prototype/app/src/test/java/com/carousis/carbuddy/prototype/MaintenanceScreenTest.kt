@@ -42,11 +42,16 @@ class MaintenanceScreenTest {
                 val activity = controller.get()
                 fun root() = activity.window.decorView
                 click(root(), "Maintenance")
+                assertFalse(hasText(root(), "A One"))
                 assertTrue(hasText(root(), "No schedules yet. Add one to start tracking maintenance."))
                 click(root(), "Add schedule")
+                assertFalse(hasText(latestDialog().window!!.decorView, "A One"))
                 click(latestDialog().window!!.decorView, template.plan.name)
                 val form = latestDialog()
+                assertFalse(hasText(form.window!!.decorView, "A One"))
                 click(form.window!!.decorView, "Review")
+                assertFalse(views(latestDialog().window!!.decorView).filterIsInstance<TextView>()
+                    .any { it.text.toString().contains("A One") })
                 val review = latestDialog()
                 assertTrue(hasText(review.window!!.decorView, "Save ${template.plan.name}?"))
                 review.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
@@ -96,6 +101,7 @@ class MaintenanceScreenTest {
                 val form = latestDialog()
                 val root = form.window!!.decorView
                 val mileage = views(root).filterIsInstance<EditText>().first()
+                assertFalse(hasText(root, "A One"))
                 assertEquals("", mileage.text.toString())
                 assertTrue(hasText(root, "Last recorded: 185000 km"))
                 click(root, "Save")
@@ -296,10 +302,12 @@ class MaintenanceScreenTest {
                 Store(context).use { assertEquals(3, it.readings(id).size) }
                 click(form.window!!.decorView, "Save")
                 assertTrue(hasText(root(), "Odometer history"))
+                assertFalse(hasText(root(), "A One"))
                 RuntimeEnvironment.setQualifiers("w1024dp-h600dp-land")
                 activity.onConfigurationChanged(activity.resources.configuration)
                 idle()
                 assertTrue(hasText(root(), "Odometer history"))
+                assertFalse(hasText(root(), "A One"))
                 click(root(), "Back")
                 assertEquals(LinearLayout.VERTICAL, navOrientation())
                 Store(context).use { assertEquals(2100L, it.readings(id).first().km) }
@@ -329,6 +337,7 @@ class MaintenanceScreenTest {
                 click(root(), "Mark as completed")
                 val first = latestDialog()
                 assertEquals("", views(first.window!!.decorView).filterIsInstance<EditText>().toList()[1].text.toString())
+                assertFalse(hasText(first.window!!.decorView, "A One"))
                 click(first.window!!.decorView, "Cancel")
                 Store(context).use { assertTrue(it.maintenance.completionHistory(carId, scheduleId).isEmpty()) }
                 click(root(), "Mark as completed")
@@ -352,6 +361,7 @@ class MaintenanceScreenTest {
                 }
                 click(root(), "Correct completion")
                 val correction = latestDialog()
+                assertFalse(hasText(correction.window!!.decorView, "A One"))
                 val correctionKm = views(correction.window!!.decorView).filterIsInstance<EditText>().toList()[1]
                 correctionKm.setText("")
                 click(correction.window!!.decorView, "Save correction")
@@ -398,6 +408,7 @@ class MaintenanceScreenTest {
                 assertFalse(hasText(root, "Home"))
                 assertFalse(ShadowAlertDialog.getLatestAlertDialog()?.isShowing == true)
                 val formRoot = root
+                assertFalse(hasText(formRoot, "A One"))
                 val header = views(formRoot).filterIsInstance<EditText>().toList()
                 assertEquals("", header[1].text.toString())
                 click(formRoot, "Save Service")
@@ -447,12 +458,14 @@ class MaintenanceScreenTest {
                 assertTrue(hasText(root, "Record Service"))
                 click(root, "Oil · Up to date")
                 click(root, "Open Service Record")
+                assertFalse(hasText(root, "A One"))
                 assertTrue(hasText(root, "Combined service"))
                 assertTrue(hasText(root, "Total unknown · No priced items"))
                 assertTrue(hasText(root, "Oil"))
                 assertTrue(hasText(root, "Filter"))
                 assertTrue(views(root).none { it is EditText })
                 click(root, "Edit Service")
+                assertFalse(hasText(root, "A One"))
                 assertTrue(activity.serviceScreen.isEditing)
                 val editOptions = views(root).filterIsInstance<CheckBox>().toList()
                 assertEquals(2, editOptions.count { it.isChecked })
@@ -479,6 +492,7 @@ class MaintenanceScreenTest {
                 }
                 click(root, "Back")
                 click(root, "Service History")
+                assertFalse(hasText(root, "A One"))
                 assertTrue(hasText(root, "1 item · 1 maintenance task"))
                 click(root, "Record Service")
                 assertTrue(activity.serviceScreen.isEditing)

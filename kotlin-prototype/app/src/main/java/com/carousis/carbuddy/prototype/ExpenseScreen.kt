@@ -90,7 +90,8 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
             return@with
         }
         val repo = store.expenses
-        ui.label(parent, car.details.label + if (car.archived) " · Archived" else "", 16f, ui.muted)
+        if (MULTI_VEHICLE_ENABLED || car.archived)
+            ui.label(parent, car.details.label + if (car.archived) " · Archived" else "", 16f, ui.muted)
         if (!car.archived && focusedRecord == null) ui.action(parent, "Add Expense", primary = true, icon = R.drawable.ic_add) { attempt { form(repo, car, null) } }
         var records = if (focusedRecord != null) listOfNotNull(repo.record(car.id, focusedRecord!!))
             else repo.history(car.id, offset, PAGE_SIZE + 1)
@@ -125,7 +126,7 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
     private fun form(repo: ExpenseRepository, car: Car, record: ManualExpense?): Unit = with(activity) {
         val content = column()
         ui.label(content, if (record == null) "Add Expense" else "Edit Expense", 26f, medium = true)
-        ui.label(content, car.details.label, 18f, medium = true)
+        if (MULTI_VEHICLE_ENABLED) ui.label(content, car.details.label, 18f, medium = true)
         val date = dateField(content, "Expense date", record?.date ?: today())
         val category = field(content, "Category *", record?.category)
         ui.action(content, "Choose category", icon = R.drawable.ic_filter) {
