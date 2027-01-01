@@ -154,6 +154,18 @@ Repeat applicable prior regression, including P53-008–010 and backup/restore o
 
 [Run 53065412618](https://github.com/Carousis/CarBuddy/actions/runs/53065412618): host 13/13 PASS and Android Kotlin compilation completed. Android 105/106 PASS; P54-004 start/cancel test PASS; P54-003 synthetic SQLite isolation test FAIL (ClassCastException at PerformanceDiagnosticsTest.kt:34, short stack log). Replaced SQLiteOpenHelper.use with explicit close matching existing backup initialization; explicitly close SQLiteStatement; initialize schema transactionally. Full exception logging enabled. Host 13/13 PASS after fix. Android retry, lint/build/size and physical QA not confirmed; no CI polling. No test disabled or version bump.
 
+### Phase 5.4 source memory/lifecycle audit — 2027-01-01
+
+Baseline b7ff907dd998747f69eb71898872c7b750df33ac (.04). Prior CI [run #45](https://github.com/Carousis/CarBuddy/actions/runs/53067536534) succeeded. Owner supplied two actual head-unit diagnostic runs (different profile states); present performance acceptable. See [full source audit](PHASE_5_4_MEMORY_AUDIT.md). Host 13/13 PASS on rerun; runtime code unchanged. These static results are not equivalent to Android heap testing.
+
+| ID | Case / expected result | Result |
+| --- | --- | --- |
+| P54-006 (S) | Review Activity/View lifetime, sensor register/unregister, gauge frame callbacks, diagnostics listeners and Handler cleanup; no evidenced unbounded retention. | PASS (source review only) |
+| P54-007 (S) | Review database/cursor/statement, ZIP/streams, bitmap/PDF and worker resource ownership and cleanup. | PASS (source review only; bounded retention and blocked I/O caveats recorded) |
+| P54-008 (D) | Repeated navigation, rotation, background/resume, sensor and PDF use under the same workload; confirm old Activities/bitmaps become collectible and retained heap does not grow without bound. | NOT RUN (no heap instrumentation or soak evidence; only investigate further if needed) |
+
+P54-005 remains incomplete: two non-equivalent device runs are evidence, not the three comparable runs or all manual checks specified. Phase 5.4 source audit complete for owner-selected scope; no rebuild or version bump, no CI polling. Phase 5.5 requires owner direction.
+
 ## How to run and report
 
 - Copy this checklist for each build or record a separate QA run; keep permanent IDs and expected results unchanged unless requirements change. Mark only cases actually executed and passed. Record **PASS / FAIL / BLOCKED / NOT RUN / N/A**, observed result, reproduction steps, build/commit and device. A general owner approval is not an individual case result.
