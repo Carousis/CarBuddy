@@ -9,6 +9,8 @@ All notable project changes are documented here. This is an unreleased technical
 - Original vector launcher icon, CarBuddy wordmark, app display label CarBuddy; unchanged application ID, signing, schema v8/permissions.
 - 12/12 host SQLite tests PASS, schema generated unchanged, 12 resource/manifest XML files parse; Kotlin/Android, resource build, lint, size and actual head-unit fit/performance NOT RUN locally. Added chart/profile/nav regression tests. No CI polling. See PHASE_5_3_SCOPE.md and QAChecklist.md.
 
+- CI compile-test fix: run #39 failed at compileDebugUnitTestKotlin because PersonalDashboardTest omitted the RobolectricTestRunner import. Production debug/release Kotlin compilation and host SQL checks succeeded; unit tests, lint completion and signed APK were not confirmed. Added the missing import, no runtime change or version bump; retry pending, no polling.
+
 ## 0.0.5.00 — Kotlin Phase 5.2 integration and calculations (test)
 - Fix same-date maintenance completion selection: valid linked odometer sequence before creation time, consistently for due/history/cycle cleanup, with legacy unknown-mileage fallback. Preserve earlier position for same-date correction of an exclusively owned service/fuel/Quick Complete observation; shared/manual and exact-date/km reuse remain protected.
 - Added host query regression (baseline FAIL, fixed PASS) and integration read-query fixture; three Robolectric end-to-end/correction/cycle tests added. Host 12/12 passed; generated v4 schema unchanged. Android/Kotlin tests, lint, signed APK size and device acceptance not run locally; no CI polling.

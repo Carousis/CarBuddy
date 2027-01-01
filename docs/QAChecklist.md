@@ -107,6 +107,10 @@ Baseline `e9bb695a2ec62433cf8e84bd65961e3f0a2daed6`; owner installed .00 and rep
 
 Garage multi-car UI cases (including switching/add-other/archive) are **N/A for personal mode**, deferred to Car Management; preserve historic checkboxes and storage/repository tests. No special multi-car upgrade/restore handling added. Expected APK `car_buddy_kotlin_test_0.0.5.01_universal_release.apk`; install after CI passes. Actual resolution/density and performance measurements are still required; Phase 5.4 not started.
 
+### CI follow-up — run #39
+
+- [Run 53060272790](https://github.com/Carousis/CarBuddy/actions/runs/53060272790), job 164303317630: SQL schema/12 host tests and production Kotlin debug/release compilation succeeded. Unit-test compilation failed at PersonalDashboardTest.kt:21, missing RobolectricTestRunner import; signed APK build skipped. Lint completion and Android test execution not confirmed. Corrected the import only; version remains 0.0.5.01. Local host tests rerun, no CI polling. P53 device cases still NOT RUN.
+
 ## How to run and report
 
 - Copy this checklist for each build or record a separate QA run; keep permanent IDs and expected results unchanged unless requirements change. Mark only cases actually executed and passed. Record **PASS / FAIL / BLOCKED / NOT RUN / N/A**, observed result, reproduction steps, build/commit and device. A general owner approval is not an individual case result.

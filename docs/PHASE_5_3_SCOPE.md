@@ -19,3 +19,6 @@
 
 ## Handoff
 Expected car_buddy_kotlin_test_0.0.5.01_universal_release.apk after CI succeeds. Check Home on phone portrait/landscape and actual head-unit resolution/density, record screenshots if clipping, check chart totals and real entries, profile, Forms, Tools and prior features. Phase 5.4 measured performance remains separate and not authorized in this change; no emergency backup entry or OBD work.
+
+## CI follow-up
+Run #39 ([53060272790](https://github.com/Carousis/CarBuddy/actions/runs/53060272790)) failed before executing Android unit tests: missing RobolectricTestRunner import in PersonalDashboardTest. Production debug/release Kotlin compilation and host SQL checks succeeded; signed build skipped and lint completion unconfirmed. Fixed the test import; no application behavior or version change. Retry not inspected.
