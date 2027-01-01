@@ -12,6 +12,8 @@ All notable project changes are documented here. This is an unreleased technical
 
 - Follow-up: prior CI run #45 succeeded; owner supplied two .04 head-unit reports and accepted practical performance. Static memory/lifecycle audit across 43 native production Kotlin files found no confirmed leak requiring a fix; 13/13 host tests PASS. [Audit report](docs/PHASE_5_4_MEMORY_AUDIT.md) documents bounded retention, blocked I/O and dynamic GC/heap limitations. Documentation only, no runtime change, version bump or CI polling.
 
+- Combined Phase 5.5 + 5.6 final regression: Phase 4 archive and schema code unchanged; host 13/13 PASS, synthetic one-car archive/reopen parity PASS. Added a single-car backup/restore regression (Android execution pending). Fixed CI artifact naming to derive from packaged versionName instead of hardcoded .04.06. Six shell fixtures PASS. No runtime version/schema/signing/dependency change, no new local APK or CI polling. See [final regression report](docs/PHASE_5_FINAL_REGRESSION.md).
+
 ## 0.0.5.03 — Phase 5.3 landscape activation fix (test)
 - Owner reports .02 overview layout did not change. Source inspection found Maintenance/Expenses required a navigation rail, >=400 dp height and font scale <=1.15, unlike Home.
 - Share Home's existing landscape predicate: >=500 dp available content width (subtract rail only when present), font scale <=1.3. Use independent panes at >=280 dp height; very short windows keep columns with one outer scroll. Portrait and child screens remain unchanged.

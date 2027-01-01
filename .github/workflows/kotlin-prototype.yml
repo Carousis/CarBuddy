@@ -80,6 +80,7 @@ jobs:
           unset CARBUDDY_KEYSTORE_BASE64
           gradle -p kotlin-prototype --no-daemon assembleRelease
       - name: Verify certificate, package identity and APK size
+        id: signed_apk
         run: |
           set -euo pipefail
           apk=kotlin-prototype/app/build/outputs/apk/release/app-release.apk
@@ -107,11 +108,15 @@ jobs:
           PY
           echo "Signed Kotlin universal APK: $size bytes" | tee "$report/size.txt" >> "$GITHUB_STEP_SUMMARY"
           sha256sum "$apk" | tee "$report/sha256.txt"
-          cp "$apk" "$RUNNER_TEMP/car_buddy_kotlin_test_0.0.4.06_universal_release.apk"
+          version="$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" "$report/badging.txt")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]{2}-kotlin$ ]]
+          artifact_name="car_buddy_kotlin_test_${version%-kotlin}_universal_release"
+          cp "$apk" "$RUNNER_TEMP/$artifact_name.apk"
+          echo "artifact_name=$artifact_name" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: car_buddy_kotlin_test_0.0.4.06_universal_release
-          path: ${{ runner.temp }}/car_buddy_kotlin_test_0.0.4.06_universal_release.apk
+          name: ${{ steps.signed_apk.outputs.artifact_name }}
+          path: ${{ runner.temp }}/${{ steps.signed_apk.outputs.artifact_name }}.apk
           if-no-files-found: error
           retention-days: 14
           compression-level: 6

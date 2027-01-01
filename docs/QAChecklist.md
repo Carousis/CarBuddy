@@ -166,6 +166,21 @@ Baseline b7ff907dd998747f69eb71898872c7b750df33ac (.04). Prior CI [run #45](http
 
 P54-005 remains incomplete: two non-equivalent device runs are evidence, not the three comparable runs or all manual checks specified. Phase 5.4 source audit complete for owner-selected scope; no rebuild or version bump, no CI polling. Phase 5.5 requires owner direction.
 
+### Combined Phase 5.5 + 5.6 — final personal regression (2027-01-01)
+
+Baseline 825ea2f37388619b213fad02135702899be31899 (0.0.5.04-kotlin). Owner approved combining backup/update and final regression. See [final regression report](PHASE_5_FINAL_REGRESSION.md). No runtime/version/schema change. The CI artifact naming bug is fixed; new Android test and full CI rerun not locally executed.
+
+| ID | Case / expected result | Result |
+| --- | --- | --- |
+| P55-001 (S/A) | Phase 4 format/schema compatible with current app; archived data and settings reopen with unchanged records. | PASS (11 identical baseline files; synthetic host archive/reopen parity, 17 tables/29 rows; real Android old-APK archive restore NOT RUN) |
+| P55-002 (A/D) | Personal-mode active car, theme, reminders, odometer, maintenance, linked expenses, service and fuel survive normal backup → restore into an empty disposable test DB. | Host simulation PASS; added Kotlin BackupRestoreTest method NOT RUN; physical SAF workflow NOT RUN |
+| P55-003 (S/A/D) | Update in place retains records/settings; identical schema, valid app ID and signing, no destructive migration. | PASS (source and host migration/SQLite reopen only; prior general owner installation reports; current physical before/after update NOT RUN) |
+| P56-001 (A) | Re-run all available host regression and regenerate native SQL; totals/chronology, ownership, migration, rollback, prior purchase, snapshot and large synthetic data correct. | 13/13 PASS; generated v4 schema identical |
+| P56-002 (A/S) | Downloadable APK artifact name matches packaged version, bad version rejected; signature/package/size gates retained. | PASS for 6 shell fixtures and output wiring; actual signed APK/upload NOT RUN |
+| P56-003 (A/D) | Current Android suite, UI/navigation, sensor, reminders, PDF and device workflow regression. | Prior .04 CI succeeded; current Android suite and new physical checks NOT RUN; carry existing case-specific evidence, do not blanket-pass |
+
+No CI polling. Keep installed .04; changes are QA/docs/CI only. Physical release acceptance remains owner-gated; no uninstall or clear of real data. No disaster recovery or Phase 6 implementation.
+
 ## How to run and report
 
 - Copy this checklist for each build or record a separate QA run; keep permanent IDs and expected results unchanged unless requirements change. Mark only cases actually executed and passed. Record **PASS / FAIL / BLOCKED / NOT RUN / N/A**, observed result, reproduction steps, build/commit and device. A general owner approval is not an individual case result.

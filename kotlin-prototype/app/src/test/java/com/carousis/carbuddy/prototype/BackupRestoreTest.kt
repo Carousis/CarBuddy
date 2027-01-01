@@ -99,6 +99,48 @@ class BackupRestoreTest {
         assertFalse(oldPhoto.exists())
     }
 
+    @Test fun personalProfileRoundTripRestoresActiveCarAndLinkedRecordsIntoEmptyDatabase() {
+        assertFalse(MULTI_VEHICLE_ENABLED)
+        val day = "2024-12-03"
+        val range = "2024-12-01" to "2024-12-31"
+        val settings = ReminderSettings(enabled = true, hour = 11)
+        val carId = Store(context).use { store ->
+            store.addCar(VehicleDetails("A", "One", 2004), 100, range.first)
+            val id = store.activeId()!!
+            store.setTheme("dark")
+            val oil = store.maintenance.saveSchedule(id, MaintenancePlan("Oil", intervalKm = 100, initialKm = 100))
+            val purchase = store.expenses.save(id, "2024-12-02", "Spare Parts", "Part", 50000, null)
+            store.fuel.save(id, day, 200, "Gas", 20000, 200000, null)
+            store.services.save(id, day, 200, null, null, listOf(
+                ServiceItem("Part", ItemCategory.PART, 1000, 50000, purchase),
+                ServiceItem("Labor", ItemCategory.LABOR, 1000, 30000)
+            ), scheduleIds = setOf(oil))
+            id
+        }
+        val before = Store(context).use { it.serviceBook(ServiceBookOptions(carId, range)) }
+        assertEquals("280000", expenseSummary(before.expenses).known.toString())
+        // Same v1/schema-v8 archive writer as Phase 4.2/4.3. Use only the test application's DB.
+        val bytes = archive(settings)
+        assertTrue(context.deleteDatabase("carbuddy.sqlite"))
+        ReminderPreferences(context).save(ReminderSettings(), sync = true)
+        Store(context).use { assertNull(it.activeId()); assertTrue(it.cars().isEmpty()) }
+        BackupArchive.read(context, ByteArrayInputStream(bytes)).use { preview ->
+            assertEquals(1, preview.vehicles)
+            BackupRestore.restore(context, preview)
+        }
+        // A new Store simulates restarting the app after restore.
+        Store(context).use { store ->
+            assertEquals(carId, store.activeId())
+            assertEquals("dark", store.theme())
+            assertEquals(1, store.cars().size)
+            val after = store.serviceBook(ServiceBookOptions(carId, range))
+            assertEquals(before, after)
+            assertEquals("280000", expenseSummary(after.expenses).known.toString())
+            assertEquals(300L, store.maintenance.due(carId, store.maintenance.schedules(carId).single().id).dueKm!!)
+        }
+        assertEquals(settings, ReminderPreferences(context).load())
+    }
+
     @Test fun injectedFailureRollsBackDatabaseSettingsAndPhotos() {
         fixture(photo = true)
         val bytes = archive(ReminderSettings(enabled = true, hour = 11))

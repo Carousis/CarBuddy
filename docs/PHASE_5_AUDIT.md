@@ -56,3 +56,7 @@ Version `0.0.5.00` is tentative for the first later app change; do not increment
 2. Create and restore backup with records and photo, then compare; test update in place without clearing data. Use a separate test profile/device for fresh installation, only if available.
 3. Generate/open a multi-page PDF, check dates, values and selected car; if printer is available, test page selection.
 4. Capture Settings diagnostics (cold startup and settled PSS with date, device, OS, app version, orientation/data size), then repeat same on head unit when convenient.
+
+## Final scope decision (2027-01-01)
+
+Owner combined 5.5 and 5.6 to avoid redoing Phase 4 backup work or adding speculative features. See [final regression report](PHASE_5_FINAL_REGRESSION.md) for current evidence and remaining physical acceptance. Earlier rows above preserve the original plan.

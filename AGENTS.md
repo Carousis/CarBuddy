@@ -12,6 +12,8 @@ Owner accepted .03 as sufficient for now and authorized Phase 5.4 diagnostics in
 
 Owner supplied two .04 head-unit diagnostic reports and accepts present performance. Owner authorized source memory/lifecycle audit only; completed against b7ff907dd998747f69eb71898872c7b750df33ac, with no confirmed leak requiring a runtime fix. Host 13/13 PASS; no heap/soak proof. See docs/PHASE_5_4_MEMORY_AUDIT.md. Keep version .04 and do not add speculative optimization. Phase 5.5 requires owner direction.
 
+Owner approved combining Phase 5.5 and 5.6 final regression and personal release review. Current baseline 825ea2f37388619b213fad02135702899be31899; host 13/13 PASS, archive/schema compatibility and synthetic one-car host parity verified. Fixed CI artifact basename to derive from packaged version; added Android personal-profile round-trip regression, not run locally. No runtime edits or version bump; no CI polling. See docs/PHASE_5_FINAL_REGRESSION.md and docs/QAChecklist.md. Physical acceptance remains with owner; Phase 6 and feature work require explicit direction.
+
 ## Scope and authority
 
 - Read README.md and all six documents in docs/ before starting a feature. PRODUCT_SPEC.md defines product behavior; DATA_MODEL.md defines data invariants; ROADMAP.md and TEST_PLAN.md define phase boundaries and gates. docs/QAChecklist.md is the canonical QA test plan and runnable checklist; update it for every new feature/fix and include prior-feature regression, stable case IDs, expected results and honest verification status. Resolve contradictions with the owner before implementation; do not silently expand scope.
