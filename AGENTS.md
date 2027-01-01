@@ -1,5 +1,9 @@
 # CarBuddy agent instructions
 
+## Current authority — 0.0.5.11 historical linked odometer fix (2027-01-01)
+
+Owner approved fixing the .10 historical record audit. Native Record Service, Record Fuel and Mark as Completed share transactional same-day insertion: give a new linked reading a chronological position by mileage, shifting only the sequence metadata of later readings on that date. Preserve reading IDs, dates, actual km, timestamps, source and linked records; exact observations reused; same-day exclusively owned corrections keep their existing position. Manual odometer entry/correction retains strict behavior. Cross-date contradictions remain blocked with adjacent mileage bounds; no soft override, duplicate-fuel confirmation or extra Quick Complete cost feature. Service history orders date then reading sequence. No schema, permissions, dependency, backup, app-ID/signing change. Local Android tests 176/176 PASS (historical 55/55), Kotlin probe 15/15, Python 19/19, schema unchanged and release lint PASS. Signed APK and device acceptance pending. See docs/QAChecklist.md. Do not poll CI.
+
 ## Current authority — 0.0.5.10 branding (2027-01-01)
 
 Owner approved the generated Fuel & Service icon and transparent Glossy Swoosh wordmark on main. Use only optimized local WebP derivatives with original colors; keep the shared Home/header layout, accessible CarBuddy label and Settings shortcut. Android 24–25 use the legacy bitmap launcher; 26+ use adaptive launcher with inset foreground. No business, schema, dependency, permission, app-ID or signing change. Host 19/19 PASS, asset/XML checks PASS; Android tests/build/device and APK size pending. Do not poll CI.

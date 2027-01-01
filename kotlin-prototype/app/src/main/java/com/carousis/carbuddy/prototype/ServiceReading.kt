@@ -14,11 +14,20 @@ internal fun SQLiteDatabase.linkedReading(
     removeUnusedLinkedReading(carId, replacingReadingId)
     val readings = vehicleReadings(carId)
     readings.firstOrNull { it.date == date && it.km == km }?.let { return it.id }
-    val sequence = previous?.takeIf { old -> old.date == date && readings.none { it.id == old.id } }?.sequence
-        ?: ((readings.maxOfOrNull { it.sequence } ?: 0) + 1)
-    val reading = Reading(UUID.randomUUID().toString(), date, km,
-        sequence, source)
-    validateChronology(readings, reading, currentDate)
+    val originalSequence = previous?.takeIf { old -> old.date == date && readings.none { it.id == old.id } }?.sequence
+    val sequence = originalSequence ?: ((readings.maxOfOrNull { it.sequence } ?: 0) + 1)
+    val reading = Reading(UUID.randomUUID().toString(), date, km, sequence, source)
+    if (originalSequence != null) {
+        // Correcting an exclusively owned same-day reading retains its known position.
+        validateChronology(readings, reading, currentDate)
+    } else {
+        // A forgotten event can occur earlier than a later reading on the same date.
+        // Update only sequence metadata, never the existing reading IDs/km/timestamps.
+        for (shifted in planNewLinkedReading(readings, reading, currentDate)) {
+            check(update("odometer_readings", ContentValues().apply { put("sequence", shifted.sequence) },
+                "id=? AND vehicle_id=?", arrayOf(shifted.id, carId)) == 1)
+        }
+    }
     insertOrThrow("odometer_readings", null, ContentValues().apply {
         put("id", reading.id); put("vehicle_id", carId); put("reading_date", date)
         put("reading_km", km); put("sequence", reading.sequence); put("source", reading.source)

@@ -293,8 +293,10 @@ class MaintenanceRepositoryTest {
         assertThrows(IllegalArgumentException::class.java) {
             repo.saveCompletion("a", schedule, "2024-12-31", 185100, null)
         }
+        // An earlier date cannot exceed a later observation. A lower same-day
+        // completion is valid historical input (covered by HistoricalRecordTest).
         assertThrows(IllegalArgumentException::class.java) {
-            repo.saveCompletion("a", schedule, "2024-12-30", 184999, null)
+            repo.saveCompletion("a", schedule, "2024-12-29", 185001, null)
         }
         db.execSQL("CREATE TRIGGER fail_event BEFORE INSERT ON maintenance_events BEGIN SELECT RAISE(ABORT, 'test failure'); END")
         assertThrows(android.database.sqlite.SQLiteException::class.java) {

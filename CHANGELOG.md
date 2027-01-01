@@ -2,6 +2,12 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.11 — Historical linked odometer fix (test)
+
+- Allow forgotten same-day Service, Fuel and Quick Complete entries at an earlier recorded mileage when consistent with adjacent dates. Shift only later same-day sequence metadata during the same SQLite transaction. Keep the highest valid same-day mileage current; preserve reading IDs, timestamps, records and shared references.
+- Keep strict adjacent-date and established correction checks; show allowed mileage bounds when available. Service History follows date and reading sequence rather than entry time alone.
+- Existing fuel estimation, reset, reminders, costs and schema unchanged. Four original red historical cases now pass, plus rollback, snooze and isolation regressions. Android tests 176/176 (historical 55/55), Kotlin probe 15/15, host 19/19 and release lint PASS. Signed APK/device pending; no CI polling. See QA checklist.
+
 ## 0.0.5.10 — CarBuddy branding (test)
 
 - Replace launcher artwork with the approved left-facing car, fuel nozzle, wrench and gauge; Android 24–25 legacy bitmap and 26+ adaptive icon share one optimized image.

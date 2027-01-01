@@ -54,7 +54,7 @@ internal class ServiceRepository(
         LEFT JOIN odometer_readings r ON r.id=s.odometer_reading_id AND r.vehicle_id=s.vehicle_id
             AND r.reading_date=s.service_date
         WHERE s.vehicle_id=? ${if (id == null) "" else "AND s.id=?"}
-        ORDER BY s.service_date DESC, s.created_at DESC, s.id DESC LIMIT ? OFFSET ?
+        ORDER BY s.service_date DESC, r.sequence DESC, s.created_at DESC, s.id DESC LIMIT ? OFFSET ?
     """.trimIndent(), (listOfNotNull(carId, id) + listOf(limit.toString(), offset.toString())).toTypedArray()).use { c ->
         buildList {
             while (c.moveToNext()) {

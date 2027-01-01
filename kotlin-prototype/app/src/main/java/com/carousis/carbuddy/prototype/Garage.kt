@@ -45,9 +45,32 @@ internal fun validateChronology(existing: List<Reading>, candidate: Reading, tod
         "This reading is already recorded for that date."
     }
     val sorted = (rest + candidate).sortedWith(compareBy({ it.date }, { it.sequence }, { it.id }))
+    val index = sorted.indexOf(candidate)
+    val lower = sorted.getOrNull(index - 1)?.km
+    val upper = sorted.getOrNull(index + 1)?.km
+    require((lower == null || candidate.km >= lower) && (upper == null || candidate.km <= upper)) {
+        val allowed = when {
+            lower != null && upper != null -> "between $lower and $upper km"
+            lower != null -> "at least $lower km"
+            else -> "at most $upper km"
+        }
+        "Reading conflicts with mileage history. For ${candidate.date}, enter $allowed."
+    }
     require(sorted.zipWithNext().all { (a, b) -> a.km <= b.km }) {
         "Reading conflicts with mileage history. Correct the date or mileage."
     }
+}
+
+// New linked observations infer same-day order from mileage, while preserving the
+// relative order of existing observations. Only later rows on that date need new
+// sequences. The caller must apply the plan and insert in the same transaction.
+internal fun planNewLinkedReading(existing: List<Reading>, candidate: Reading, today: String): List<Reading> {
+    val shifted = existing.filter { it.date == candidate.date && it.km > candidate.km }
+        .sortedWith(compareBy({ it.sequence }, { it.id }))
+        .mapIndexed { index, reading -> reading.copy(sequence = candidate.sequence + index + 1) }
+    val byId = shifted.associateBy { it.id }
+    validateChronology(existing.map { byId[it.id] ?: it }, candidate, today)
+    return shifted
 }
 
 internal fun validPhotoPath(path: String) = Regex("^vehicle_photos/[a-f0-9-]+\\.png$").matches(path)

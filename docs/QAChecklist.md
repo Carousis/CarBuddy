@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.10-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.11-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -516,3 +516,101 @@ Baseline `bd1b1445b12ce7bc82110c3a7a7937d14a697983`. Owner approved generated ic
 - [ ] BRAND-004 (A/D): Android resource tests/lint/signed build pass, unchanged package/signing and existing 25 MB size gate; record actual APK bytes/delta and device startup/PSS when available.
 
 Host PASS: `python3 -m unittest discover -s test/kotlin_migration -v` (19/19); schema regeneration matches baseline. All resource XML parsed and launcher resource routing, 288×288/576×133 WebP decode, transparency and 94,270-byte combined artwork checked. Reviewed optimized assets visually. Added `BrandingResourceTest` (API 24 and 28) and updated `PersonalDashboardTest`; not executed locally (no SDK/Gradle/ADB). Android lint/build, APK bytes/delta, actual launcher masks and phone/head-unit tests NOT RUN. No full QA cases marked passed; no CI polling.
+
+### Historical record audit — 0.0.5.10 (test-only, not a fix)
+
+Baseline main `8c72e9a423eb683e56d684d889664e64d5eaf0e8`. Owner requested audit and tests before implementing a fix. No production source, schema, version, or CI edits. No push or CI polling. All dates and values are synthetic test data, not vehicle measurements.
+
+**Fixture:** 25 Nov 2024 initial manual 179,000 km; 1 Dec oil service 180,000 km; 10 Dec full fuel 184,000 km (20 L), 15 Dec partial 184,150 km (10 L), 25 Dec full 185,200 km (35 L); 31 Dec manual 185,500 km. As-of 31 Dec 2024; oil 5,000 km / 6 months, filter 10,000 km; tank 45 L. Each test starts with a fresh isolated Android SQLite DB. Additional fixtures are explicit in code. Fuel amounts are synthetic, not an accuracy claim.
+
+**Status definitions:** PASS/FAIL require executed assertions at the specified layer. BLOCKED means end-to-end behavior was not executed or the requested action is not exposed. Source-audit predictions are **not** runtime results. The 47 original scenarios map to 47 repository test methods; four additional same-day regression methods (RS-03b, RF-13b, MC-03b, IT-07b) bring the total to 51. RF-05 confirmation and MC-07 direct cost are UI/product requirements, not asserted by the repository-only cases; IT-09 real installed APK upgrade is a separate device gate.
+
+| ID | Expected behavior | Repo test | Actual behavior / root cause |
+|---|---|---|---|
+| RS-01 | Save 31 Dec 185,500; unchanged current | **PASS** | Expected repository assertions satisfied. Exact date/km reuses existing reading |
+| RS-02 | Save 31 Dec 185,600; current 185,600 | **PASS** | Expected repository assertions satisfied. JVM validator PASS; new sequence and higher mileage compatible |
+| RS-03 | Save 20 Dec 185,000; current 185,500, oil due 190,000 | **PASS** | Expected repository assertions satisfied. JVM validator PASS for different dates |
+| RS-04 | Save 5 Dec 182,000; oil due 187,000 | **PASS** | Expected repository assertions satisfied. JVM validator PASS |
+| RS-05 | Save 12 Dec after 20 Dec completion; due 190,000 | **PASS** | Expected repository assertions satisfied. Completion SQL sorts by actual date, then reading sequence |
+| RS-06 | Conflict 18 Dec 185,600: clear warning, no silent corruption | **PASS** | Expected repository assertions satisfied. JVM hard rejection PASS for safety; soft confirmation policy not implemented/approved |
+| RS-07 | Negative km rejected atomically | **PASS** | Expected repository assertions satisfied. JVM validator PASS |
+| RS-08 | Future date rejected atomically | **PASS** | Expected repository assertions satisfied. JVM validator PASS |
+| RS-09 | Edit 20 Dec to 21 Dec 185,100, cost 175k; due 190,100; original cost removed | **PASS** | Expected repository assertions satisfied. Transaction detaches old links and replaces observation |
+| RS-10 | Delete latest historical service; due returns to 185,000 | **PASS** | Expected repository assertions satisfied. Transaction cascades events and removes unused reading |
+| RS-11 | Link oil + filter; due 190,000/195,000; cost counted once | **PASS** | Expected repository assertions satisfied. ServiceRepository independently updates selected schedules |
+| RS-12 | Standalone service appears in history/expenses, does not change oil due | **PASS** | Expected repository assertions satisfied. No linked maintenance events |
+| RF-01 | Save current km | **PASS** | Expected repository assertions satisfied. Exact observation reuse |
+| RF-02 | Save higher km; advance current | **PASS** | Expected repository assertions satisfied. JVM validator PASS |
+| RF-03 | Backfill 15 L on 20 Dec; 26.67 → 20.00 km/L, both windows | **PASS** | Expected repository assertions satisfied. JVM estimates PASS; real Kotlin method |
+| RF-04 | Backfill historical full anchor; both windows 20.00 | **PASS** | Expected repository assertions satisfied. Chronological full-to-full query |
+| RF-05 | Two purchases at same date/km share reading; ask duplicate confirmation | **PASS** | Expected repository assertions satisfied. Repo reuses reading and allows duplicate purchase; FuelScreen saves directly without warning; confirmation gap |
+| RF-06 | Backfill earlier first full anchor; recompute baseline | **PASS** | Expected repository assertions satisfied. History/read model sorts by date/sequence |
+| RF-07 | Backfill before reset; included in expenses but excluded from both estimates | **PASS** | Expected repository assertions satisfied. Both date and created_at cutoff in production SQL |
+| RF-08 | Edit partial liters; 20.00 km/L, correct cost | **PASS** | Expected repository assertions satisfied. Repository updates unchanged linked reading; query recalculates |
+| RF-09 | Delete partial liters; estimates 34.29, no expense | **PASS** | Expected repository assertions satisfied. Delete removes unused observation and queries source rows |
+| RF-10 | Conflict 18 Dec 185,400: warning and no estimate contamination | **PASS** | Expected repository assertions satisfied. JVM validation rejects, corrupt sample returns unavailable; no soft confirmation |
+| RF-11 | Zero/negative fuel volume rejected | **PASS** | Expected repository assertions satisfied. JVM fuelPricePerLiter PASS |
+| RF-12 | Future date rejected | **PASS** | Expected repository assertions satisfied. JVM validator PASS |
+| RF-13 | Historical 29 Dec 185,400 after manual 31 Dec; current unchanged | **PASS** | Expected repository assertions satisfied. Different-date sequence compatible |
+| MC-01 | Completion current mileage; due 190,500 | **PASS** | Expected repository assertions satisfied. Exact reuse; completion basis date/km |
+| MC-02 | Higher completion km; current 185,600, due 190,600 | **PASS** | Expected repository assertions satisfied. JVM validator PASS |
+| MC-03 | Complete 24 Dec 185,100 after update; due 190,100, current unchanged | **PASS** | Expected repository assertions satisfied. Different dates compatible |
+| MC-04 | Older completion after latest completion; keep latest due | **PASS** | Expected repository assertions satisfied. SQL sorts date/reading sequence |
+| MC-05 | Complete overdue task historically; due from actual date/km | **PASS** | Expected repository assertions satisfied. Due calculation uses completed date/km |
+| MC-06 | Completion 180,000, due 185,000, current 185,500 → Overdue | **PASS** | Expected repository assertions satisfied. JVM calculateMaintenanceDue PASS |
+| MC-07 | Record historic completion cost on actual date | **PASS** | Expected repository assertions satisfied. Quick Complete has no cost field by design; test adds cost via linked Record Service |
+| MC-08 | Edit old completion to 185,100; due 190,100 | **PASS** | Expected repository assertions satisfied. Atomic replacement |
+| MC-09 | Remove latest completion; prior completion due 189,100 | **PASS** | Expected repository assertions satisfied. Cascades owned service and recalculates latest basis |
+| MC-10 | Future completion rejected without write | **PASS** | Expected repository assertions satisfied. JVM validator PASS |
+| MC-11 | Time-only completion: due 20 Jun 2025; no due km | **PASS** | Expected repository assertions satisfied. Calendar computation uses completed date |
+| MC-12 | Combined completion: due 190,000 or 20 Jun 2025 | **PASS** | Expected repository assertions satisfied. JVM due calculation PASS |
+| IT-01 | Update manual then service prior date; current stays 185,700 | **PASS** | Expected repository assertions satisfied. Shared reading helper accepts consistent previous dates |
+| IT-02 | Fuel then prior service; fuel history and both estimates unchanged | **PASS** | Expected repository assertions satisfied. Fuel query only includes fuel rows |
+| IT-03 | Service then historical fuel; oil due unchanged | **PASS** | Expected repository assertions satisfied. Maintenance query uses linked events |
+| IT-04 | Manual advance then old completion; current 185,800, due 190,000 | **PASS** | Expected repository assertions satisfied. Shared helper/current query |
+| IT-05 | Reset, backfill before start; current estimate unchanged, count increases | **PASS** | Expected repository assertions satisfied. Date + creation cutoff |
+| IT-06 | Quick Complete then duplicate service for same task/date/km rejected | **PASS** | Expected repository assertions satisfied. Explicit duplicate-completion guard |
+| IT-07 | Reverse entry of different dates; chronological completion, estimates, current | **PASS** | Expected repository assertions satisfied. Queries order by date/sequence, not creation alone |
+| IT-08 | Close/reopen DB, retain all data and recalculated values | **PASS** | Expected repository assertions satisfied. Repository uses persisted SQLite; device restart separate |
+| IT-09 | Upgrade APK without losing data | **PASS** | Expected repository assertions satisfied. Test reopens v9 DB; real signed install upgrade BLOCKED without device |
+| IT-10 | Edit/delete service sharing a fuel reading; fuel retained | **PASS** | Expected repository assertions satisfied. removeUnusedLinkedReading protects remaining references |
+| RS-03b | 31 Dec service 185,400 entered after manual 185,500; save, keep current, due 190,400 | **FAIL** | **Repository and JVM FAIL** — appended sequence makes same-day mileage decrease |
+| RF-13b | 31 Dec fuel 185,400 entered after manual 185,500; save, keep current | **FAIL** | **Repository and JVM FAIL** — same shared validation |
+| MC-03b | Same-day completion 185,600 after fuel 185,700; save, keep current/due | **FAIL** | **Repository and JVM FAIL** — shared validator reproduces lower same-day mileage |
+| IT-07b | Fuel 185,800, then service 185,600, then fuel 185,700 same day; all retained in actual order | **FAIL** | Service save throws chronology error before subsequent fuel input; stack trace reaches shared validator. |
+
+**Root cause:** `ServiceReading.kt:linkedReading` uses max sequence + 1 for every unmatched new linked observation, except an exclusively owned same-date replacement retains its sequence. `Garage.kt:validateChronology` sorts date, sequence, ID and rejects any decreasing mileage. `Store.kt:insertReading` uses the same append strategy. Service, fuel and Quick Complete all invoke linkedReading; exact same-date/km reuse returns before validation. Current-mileage and maintenance/fuel query ordering also depends on sequence, so simply permitting decreasing mileage would corrupt derived state. Existing history dates, genuinely contradictory cross-date mileage, duplicate-completion and invalid volume/date guards should remain protected. Consider inserting same-day observations by actual mileage order (including edit cases) rather than weakening validation; no implementation until owner approval. Same-date/same-km fuel purchases can have distinct fill ordering; duplicate/confirmation and soft warnings need an explicit policy.
+
+**Executed component checks:** `HistoricalLogicProbe.kt` compiled with Kotlin 2.3.20 from Gradle 9.5.0, using unchanged production `Garage.kt`, `Due.kt`, `FuelRecord.kt`, `FuelQuality.kt`. 12 PASS / 3 FAIL (same-day lower-miles service/fuel/completion). The hypothetical control with candidate sequence before the later manual observation passes; it does not modify DB or production code. Probe tests pure logic only, not actual Android transaction writes. Host `python3 -m unittest discover -s test/kotlin_migration -v`: 19/19 PASS (existing tests, including fuel query/oracle and migrations); schema generation unchanged. Actual full repository suite results recorded below.
+
+**Run repository cases:** `gradle -p kotlin-prototype --no-daemon :app:testDebugUnitTest --tests '*HistoricalRecordTest'`. Tests intentionally assert desired behavior and can fail on the current baseline. At the audit stage, do not merge or run on main until owner approves fix (subsequently approved for .11 below). No full-case checkboxes marked as passed on component evidence alone.
+
+**Executed Android repository suite (local, 2027-01-01):** Gradle 9.5.0, unmodified AGP 9.3.1, JDK 21, SDK 36, Robolectric API 28 native SQLite. `gradle -p kotlin-prototype --no-daemon :app:testDebugUnitTest --tests '*HistoricalRecordTest'` compiled production and test Kotlin, processed resources, and ran **51 tests: 47 PASS, 4 FAIL, 0 skipped, 0 errors** (test suite 11.788 s). FAIL: RS-03b, RF-13b, MC-03b, IT-07b, all `IllegalArgumentException: Reading conflicts with mileage history. Correct the date or mileage.` from Garage.kt:48 → ServiceReading.kt:21 → ServiceRepository.kt:125 / FuelRepository.kt:111 / MaintenanceRepository.kt:136. The original 47 **repository assertions** passed, including chronological different-date inputs, both adaptive estimates, reset cutoffs, shared-reading protection, chronological maintenance due, expenses, duplicates and rollback. The suite intentionally remains RED until the issue is fixed. Gradle initially failed because of local dependency/proxy setup and missing javac; installed the full local JDK/SDK and successfully executed the final run. No repo build changes were necessary.
+
+**Blocked / partial product checks (outside the 51 repository assertions):**
+- RF-05: duplicate purchase confirmation UI is not implemented (source audit), although registering two distinct fills with shared mileage passes.
+- RS-06/RF-10: soft warning/override of truly inconsistent cross-date mileage is unimplemented and not yet agreed. Repository rejection and no mutation/estimate contamination pass; do not weaken these safeguards silently.
+- MC-07: direct cost input in Quick Complete is unavailable by design; existing linked-service edit path with historical expense passes.
+- IT-09: v9 DB reopen with preserved records passes, previous migration suite 19/19 passes; actual signed APK in-place upgrade on device BLOCKED (not run). UI/end-to-end device tests not run.
+
+Raw results: local Gradle XML `kotlin-prototype/app/build/test-results/testDebugUnitTest/TEST-com.carousis.carbuddy.prototype.HistoricalRecordTest.xml`. No CI polling or push. Test sources and this checklist only; local audit branch, production unchanged.
+
+### 0.0.5.11 — Historical linked odometer fix
+
+Owner approved implementation after .10 baseline audit (47 PASS / 4 FAIL). Preserve the .10 audit results above as historical evidence. Implement same-day insertion in the shared linked reading helper; no schema/backup/business calculation changes. Strict cross-date and exclusive correction checks remain; no soft override. Manual Update Odometer retains its existing behavior. Service History now uses reading sequence for known same-date observations.
+
+- [ ] **HIST-001 (A/D):** Repeat RS-03b, RF-13b, MC-03b and IT-07b, including mixed Service/Fuel/Quick Complete. Current odometer remains highest, same-day histories chronological, due based on latest actual completion, both fuel windows correct (30.00 km/L in synthetic IT-07b).
+- [ ] **HIST-002 (A/D):** RS-03c: earlier same-day reading below prior date rejected, message includes mileage bounds, no mutation.
+- [ ] **HIST-003 (A/D):** MC-03c: historical same-day completion does not reset latest maintenance cycle or remove its snooze.
+- [ ] **HIST-004 (A):** IT-07c: force a service INSERT failure after resequencing; original read IDs, sequence, km, due and all rows restored.
+- [ ] **HIST-005 (A/D):** IT-07d: confirm later shared Fuel/Service reading retains identity & metadata other than sequence; other car and other dates unaffected; same-day Service History ordered by actual mileage.
+- [ ] **HIST-006 (A/D):** All 47 original scenarios, including dates, cost, reset cutoff, due, undo/edit, shared reading and schema checks, plus prior native regression. No automatic loss of current mileage due to adding older reading.
+- [ ] **HIST-007 (D):** In-place signed .10→.11 upgrade on phone and head unit; enter actual forgotten earlier same-day service/fuel/completion and inspect histories, Home, maintenance, expenses, estimates and backup. Do not uninstall/clear data. Actual device acceptance pending.
+
+Scope exclusions: duplicate-fuel confirmation, Quick Complete direct cost, and soft override for genuinely contradictory mileage remain unchanged. Same-date/same-km fuel fills retain existing creation tie-break; no clock/time input added.
+
+**Automated verification detail:** One pre-existing MaintenanceRepositoryTest expected lower same-day quick completion to be rejected. This expectation is superseded by the approved historical insertion policy; the invalid-input assertion now tests an earlier date with mileage greater than a later observation. Future date, wrong vehicle, exclusive correction, injected failure and no-partial-write assertions remain. The valid lower same-day case is independently covered by MC-03b.
+
+**Local automated results (2027-01-01):** Android test suite using Gradle 9.5.0, AGP 9.3.1, JDK 21, SDK 36 and Robolectric native SQLite: 176 PASS / 0 FAIL / 0 skipped (29 test classes), including HistoricalRecordTest 55/55: 47 original, four previously failing cases, four added cases. Pure production Kotlin historical probe 15/15 PASS; existing host Python tests 19/19 PASS; regenerated schema byte-identical. HIST-001–006 automated portions PASS; real-device portions and HIST-007 remain open.
+
+Release lint PASS: `gradle -p kotlin-prototype --no-daemon :app:testDebugUnitTest :app:lintRelease` BUILD SUCCESSFUL (1m 32s); lint report: 0 errors, 17 warnings. Signed APK, actual APK size and device upgrade remain pending; expected artifact `car_buddy_kotlin_test_0.0.5.11_universal_release.apk`. CI not polled.
