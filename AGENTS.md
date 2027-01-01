@@ -51,6 +51,8 @@ Owner approved combining Phase 5.5 and 5.6 final regression and personal release
 
 ## Engineering rules
 
+- For bug diagnosis, read the project-local [investigate-bug skill](.agents/skills/investigate-bug/SKILL.md). Scale investigation to risk: quick triage for obvious isolated defects, evidence-led reproduction and use-case/cross-feature regression tests for deeper issues. Preserve the owner’s investigate-only/approval boundaries and keep fixes simple.
+
 - Kotlin migration: separate native UI, pure business rules, and SQLite repository; legacy Flutter uses feature-based MVVM with Riverpod; keep UI, state, pure business logic, repository/database and platform adapters separated. Keep handwritten code simple and readable. Avoid unnecessary abstractions, empty scaffolding, dependencies and speculative features.
 - Local SQLite is the source of truth; native SQLite starts from the historical Drift v4 schema and upgrades with explicit native migrations; v5 adds nullable service item prices, v6 fuel records, v7 manual expenses/categories, v8 nullable prior-purchase links. Do not alter historical Flutter data. Use explicit vehicle IDs and validated foreign keys; never infer a write target from mutable active-vehicle state.
 - Atomic multi-table saves; rollback on failure. Reconcile notifications only after commit, with retry if scheduling fails. Do not duplicate costs or store independently mutable derived totals/statuses. Maintain historical snapshots.
