@@ -222,7 +222,13 @@ class MainActivity : Activity() {
             fontScale <= 1.15f && if (orientation == Configuration.ORIENTATION_LANDSCAPE)
                 screenWidthDp >= 720 && screenHeightDp >= 400 else screenHeightDp >= 700 && screenWidthDp >= 340
         }
-        if (plainHome) body.setPadding(dp(8), dp(6), dp(8), dp(6))
+        val wideDashboard = rail && resources.configuration.run {
+            screenHeightDp >= 400 && fontScale <= 1.15f
+        } && !serviceScreen.isOpen && !fuelScreen.isOpen && !expenseScreen.isOpen &&
+            !reportScreen.isOpen && (page == Page.EXPENSES ||
+            (page == Page.MAINTENANCE && maintenanceScreen.isOverview))
+        val directBody = compactHome || wideDashboard
+        if (plainHome || wideDashboard) body.setPadding(dp(8), dp(6), dp(8), dp(6))
         val root = LinearLayout(this).apply {
             orientation = if (rail) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             fitsSystemWindows = true
@@ -245,9 +251,9 @@ class MainActivity : Activity() {
                     render()
                 }, if (rail) LinearLayout.LayoutParams(-1, -2) else LinearLayout.LayoutParams(0, -2, 1f))
             }
-            val content: View = if (compactHome) body else scroll(body).apply { isFillViewport = true }
+            val content: View = if (directBody) body else scroll(body).apply { isFillViewport = true }
             if (rail) {
-                addView(if (compactHome) nav else scroll(nav).apply { setBackgroundColor(ui.surface) }, LinearLayout.LayoutParams(dp(railWidth), -1))
+                addView(if (directBody) nav else scroll(nav).apply { setBackgroundColor(ui.surface) }, LinearLayout.LayoutParams(dp(railWidth), -1))
                 addView(content, LinearLayout.LayoutParams(0, -1, 1f))
             } else {
                 addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -288,8 +294,8 @@ class MainActivity : Activity() {
                     if (compactHome) allowHomeOverflow(body, root)
                 }
                 Page.GARAGE -> if (MULTI_VEHICLE_ENABLED) garage(db) else settings(db)
-                Page.MAINTENANCE -> maintenanceScreen.render(body, db)
-                Page.EXPENSES -> expenseHome(db)
+                Page.MAINTENANCE -> maintenanceScreen.render(body, db, wideDashboard)
+                Page.EXPENSES -> expenseHome(db, wideDashboard)
                 Page.TOOLS -> quickTools(body)
                 Page.SETTINGS -> settings(db)
             }
@@ -316,7 +322,20 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun expenseHome(db: Store) {
+    // A fixed header with independently scrollable panes, not nested page scrolls.
+    internal fun dashboardPanes(parent: LinearLayout, leftWeight: Float): Pair<LinearLayout, LinearLayout> {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        parent.addView(row, LinearLayout.LayoutParams(-1, 0, 1f))
+        fun pane(weight: Float, gap: Int): LinearLayout {
+            val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            row.addView(scroll(content).apply { isFillViewport = true },
+                LinearLayout.LayoutParams(0, -1, weight).apply { marginEnd = dp(gap) })
+            return content
+        }
+        return pane(leftWeight, 8) to pane(1f - leftWeight, 0)
+    }
+
+    private fun expenseHome(db: Store, wide: Boolean) {
         val car = db.cars().firstOrNull { it.id == db.activeId() && !it.archived }
         if (car == null) {
             ui.label(body, "Create your car profile in Settings.", color = ui.muted)
@@ -326,7 +345,8 @@ class MainActivity : Activity() {
         ui.compactAction(shortcuts, "Fuel Log") { fuelScreen.showHistory(car) }
         ui.compactAction(shortcuts, "Manual Expenses") { expenseScreen.showHistory(car) }
         ui.compactAction(shortcuts, "Add Expense", true) { expenseScreen.recordNew(db.expenses, car) }
-        reportScreen.dashboard(body, db, car.id)
+        val (charts, transactions) = if (wide) dashboardPanes(body, 0.56f) else body to null
+        reportScreen.dashboard(charts, db, car.id, transactions)
     }
 
     private fun openExpenseSource(entry: ExpenseEntry) = attempt {

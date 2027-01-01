@@ -67,12 +67,12 @@ internal class ExpenseReportScreen(
 
     private fun changed() { offset = 0; refresh() }
 
-    fun dashboard(parent: LinearLayout, store: Store, car: String) {
+    fun dashboard(parent: LinearLayout, store: Store, car: String, transactions: LinearLayout? = null) {
         carId = car
-        render(parent, store, dashboard = true)
+        render(parent, store, dashboard = true, transactions = transactions)
     }
 
-    fun render(parent: LinearLayout, store: Store, dashboard: Boolean = false): Unit = with(activity) {
+    fun render(parent: LinearLayout, store: Store, dashboard: Boolean = false, transactions: LinearLayout? = null): Unit = with(activity) {
         if (!dashboard) {
             ui.label(parent, if (statistics) "Expense Statistics" else "All Expenses", 24f, medium = true)
             ui.action(parent, "Back") { back(); refresh() }
@@ -138,7 +138,7 @@ internal class ExpenseReportScreen(
         summaryRow.addView(summary, LinearLayout.LayoutParams(0, -2, 1f))
         ui.label(summary, if (total.incomplete > 0) "Known expenses" else "Total expenses", 13f, ui.muted)
         ui.label(summary, expenseMoney(total.known), 26f, medium = true)
-        if (dashboard) ui.action(summaryRow, "All Expenses") {
+        if (dashboard && transactions == null) ui.action(summaryRow, "All Expenses") {
             isOpen = true; statistics = false; offset = 0; refresh()
         }.apply {
             textSize = 13f
@@ -148,7 +148,7 @@ internal class ExpenseReportScreen(
         if (entries.isEmpty()) ui.label(card, "No expenses for this selection.", 14f, ui.muted)
         if (!dashboard) ui.action(parent, if (statistics) "View transactions" else "View statistics") { statistics = !statistics; changed() }
         if (dashboard || statistics) {
-            val wide = resources.configuration.run { screenWidthDp >= 720 && fontScale <= 1.2f }
+            val wide = transactions == null && resources.configuration.run { screenWidthDp >= 720 && fontScale <= 1.2f }
             val visuals = LinearLayout(this).apply { orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL }
             parent.addView(visuals, LinearLayout.LayoutParams(-1, -2))
             fun panel() = LinearLayout(this).apply {
@@ -161,7 +161,7 @@ internal class ExpenseReportScreen(
             val colors = chartPalette(ui)
             if (slices.isEmpty()) ui.label(categoriesCard, "No positive expense amounts.", color = ui.muted)
             else {
-                val sideLegend = wide && resources.configuration.screenWidthDp >= 900
+                val sideLegend = (wide || transactions != null) && resources.configuration.screenWidthDp >= 900
                 val chartRow = LinearLayout(this).apply {
                     orientation = if (sideLegend) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
                     gravity = android.view.Gravity.CENTER_VERTICAL
@@ -194,21 +194,36 @@ internal class ExpenseReportScreen(
             trends.addView(DashboardChart(this, ui, DashboardChart.Kind.BAR,
                 monthly.map { it.label.takeLast(2) }, monthly.map { amountRatio(it.amount, max) }).apply {
                 contentDescription = "Monthly spending: " + monthly.joinToString { "${it.label} ${expenseMoney(it.amount)}" }
-            }, LinearLayout.LayoutParams(-1, ui.dp(if (wide) 124 else 156)))
+            }, LinearLayout.LayoutParams(-1, ui.dp(if (wide || transactions != null) 124 else 156)))
             monthly.takeLast(3).forEach { ui.label(trends, "${it.label} · ${expenseMoney(it.amount)}", 13f) }
+            if (transactions != null) {
+                val heading = ui.card(transactions, compact = true)
+                ui.label(heading, "Recent transactions", 18f, medium = true)
+                ui.action(heading, "All Expenses") {
+                    isOpen = true; statistics = false; offset = 0; refresh()
+                }
+                if (entries.isEmpty()) ui.label(transactions, "No expenses for this selection.", color = ui.muted)
+                val labels = cars.associate { it.id to it.details.label }
+                // Same filtered entries and ordering as the full report; no second query.
+                for (entry in entries.take(5)) transactionCard(transactions, entry, labels, compact = true)
+            }
         } else {
             if (offset >= entries.size) offset = 0
             val labels = cars.associate { it.id to it.details.label }
-            for (entry in entries.drop(offset).take(PAGE_SIZE)) {
-                val row = ui.card(parent)
-                ui.label(row, entry.description, 18f, medium = true)
-                ui.label(row, "${entry.date} · ${labels[entry.carId] ?: "Vehicle unavailable"} · ${entry.category}", 14f, ui.muted)
-                ui.label(row, expenseMoney(entry.amount) + if (entry.incomplete) " · Known subtotal" else "", 20f, medium = true)
-                ui.action(row, "Open record") { openSource(entry) }
-            }
+            for (entry in entries.drop(offset).take(PAGE_SIZE)) transactionCard(parent, entry, labels)
             if (offset > 0) ui.action(parent, "Newer records") { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }
             if (offset + PAGE_SIZE < entries.size) ui.action(parent, "Older records") { offset += PAGE_SIZE; refresh() }
         }
+    }
+
+    private fun transactionCard(parent: LinearLayout, entry: ExpenseEntry,
+                                labels: Map<String, String>, compact: Boolean = false) = with(activity) {
+        val row = ui.card(parent, compact)
+        ui.label(row, entry.description, 18f, medium = true)
+        val vehicle = if (compact && !MULTI_VEHICLE_ENABLED) "" else " · ${labels[entry.carId] ?: "Vehicle unavailable"}"
+        ui.label(row, "${entry.date}$vehicle · ${entry.category}", 14f, ui.muted)
+        ui.label(row, expenseMoney(entry.amount) + if (entry.incomplete) " · Known subtotal" else "", 20f, medium = true)
+        ui.action(row, "Open record") { openSource(entry) }
     }
 
     companion object { private const val PAGE_SIZE = 20 }

@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline candidate: 0.0.5.01-kotlin (Phase 5.3 personal mode and UI rework). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline candidate: 0.0.5.02-kotlin (Phase 5.3 personal mode and UI rework). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -114,6 +114,17 @@ Garage multi-car UI cases (including switching/add-other/archive) are **N/A for 
 ### CI follow-up — run #40
 
 - [Run 53060661811](https://github.com/Carousis/CarBuddy/actions/runs/53060661811), job 164304616536: schema and 12 host tests PASS; Android unit tests executed, 102/103 PASS, including four DashboardVisualsTest methods, PersonalDashboardTest and all ReminderSchedulerTest methods. Sole failure MaintenanceScreenTest.notificationRoutesSelectTheCorrectVehicleAndRejectCrossVehicleSchedule (line 524) expected implicit car switching from a hidden-car reminder, contrary to Personal Mode. Adapted the assertion and fixture to verify correct active car route, hidden-car rejection, foreign task fallback, and odometer action. No runtime change; final lint/signed build not confirmed. New test not yet executed; next CI not polled. Physical head-unit/device checks remain NOT RUN.
+
+## QA run — 2027-01-01, Phase 5.3 / 0.0.5.02
+
+Owner reports .01 installed and safe on phone (general acceptance only). Base cd318f23c25ddb340a5df7d983a4c34a2099424f. Host 12/12 SQLite tests PASS, v4 schema unchanged. Android tests, lint, signed APK/size and device checks NOT RUN locally (SDK/Gradle/Kotlin/ADB unavailable). No CI polling.
+
+| ID | Test / expected | Evidence |
+|---|---|---|
+| P53-008 (A/D/S) | Maintenance 1024×600 and 800×480 dp landscape, normal font: fixed header/nav; left profile/odometer, status, Record Service, Service History, add/filter; right schedule cards, no outer page scroll; scroll independently when long. Rotate portrait: stacked list, retained filter/status; detail/completion/snooze and back work; empty profile, no schedules, empty filter, short/narrow/font fallback reachable. | New adaptive dashboard Android test added, NOT RUN; physical fit NOT RUN |
+| P53-009 (A/D/S) | Expenses in the same orientations: fixed shortcuts in wide landscape, left filters/total/donut/monthly, right at most five latest matching transactions; All Expenses opens full filtered report with existing pagination and drill-down; empty, unknown cost and zero data handled. Rotate portrait/back: retain filters and totals; no phantom rows or record changes, full histories/edit forms scroll. | New adaptive dashboard Android test added, NOT RUN; physical fit NOT RUN |
+
+Repeat applicable P53-001–007 and prior regression. Expected APK `car_buddy_kotlin_test_0.0.5.02_universal_release.apk` after CI succeeds; install in place. No performance claim before physical head-unit measurement.
 
 ## How to run and report
 

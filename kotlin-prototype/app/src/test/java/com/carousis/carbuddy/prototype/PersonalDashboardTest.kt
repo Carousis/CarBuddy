@@ -8,6 +8,8 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.LinearLayout
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,4 +67,94 @@ class PersonalDashboardTest {
             context.deleteDatabase("carbuddy.sqlite")
         }
     }
+
+    @Test fun adaptiveDashboardsKeepFiltersAndRecordAccessAcrossRotation() {
+        val context: Context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("carbuddy.sqlite")
+        try {
+            val id = Store(context).use { store ->
+                store.addCar(VehicleDetails("Suzuki", "Aerio", 2004), 1000, today())
+                val id = store.activeId()!!
+                store.maintenance.saveSchedule(id, MaintenancePlan("Oil", intervalKm = 1000L, initialKm = 0L))
+                store.maintenance.saveSchedule(id, MaintenancePlan("Filter", intervalKm = 100000L, initialKm = 1000L))
+                repeat(6) { store.expenses.save(id, today(), "Parking", "Parking $it", 5000, null) }
+                id
+            }
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                val activity = controller.get()
+                fun content() = activity.findViewById<View>(android.R.id.content)
+                fun named(label: String) = views(content()).filterIsInstance<TextView>()
+                    .first { it.text.toString() == label }
+                fun click(label: String) {
+                    assertTrue(views(content()).filterIsInstance<Button>()
+                        .first { it.text.toString() == label && it.isEnabled }.performClick())
+                    shadowOf(Looper.getMainLooper()).idle()
+                }
+                fun choose(index: Int) {
+                    val dialog = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
+                    val list = dialog.listView
+                    assertTrue(list.performItemClick(null, index, list.adapter.getItemId(index)))
+                    shadowOf(Looper.getMainLooper()).idle()
+                }
+                fun pane(view: View): ScrollView {
+                    var ancestor = view.parent
+                    while (ancestor is View) {
+                        if (ancestor is ScrollView) return ancestor
+                        ancestor = ancestor.parent
+                    }
+                    error("Missing scroll container")
+                }
+                fun separate(left: View, right: View) {
+                    val leftPane = pane(left)
+                    val rightPane = pane(right)
+                    assertNotSame(leftPane, rightPane)
+                    assertSame(leftPane.parent, rightPane.parent)
+                    assertEquals(LinearLayout.HORIZONTAL, (leftPane.parent as LinearLayout).orientation)
+                }
+                fun rotate(qualifiers: String) {
+                    RuntimeEnvironment.setQualifiers(qualifiers)
+                    activity.onConfigurationChanged(activity.resources.configuration)
+                    shadowOf(Looper.getMainLooper()).idle()
+                }
+                click("Maintenance")
+                separate(named("Add schedule"), named("Oil · Due"))
+                click("Filter: All")
+                choose(1)
+                assertFalse(views(content()).filterIsInstance<TextView>().any { it.text.toString() == "Filter · Up to date" })
+                rotate("w400dp-h800dp-port")
+                assertSame(pane(named("Filter: Needs attention")), pane(named("Oil · Due")))
+                click("Oil · Due")
+                named("Mark as completed")
+                rotate("w1024dp-h600dp-land")
+                named("Mark as completed")
+                click("Back to schedules")
+                separate(named("Filter: Needs attention"), named("Oil · Due"))
+
+                click("Expenses")
+                separate(named("Total expenses"), named("Recent transactions"))
+                assertEquals(2, views(content()).filterIsInstance<DashboardChart>().count())
+                assertEquals(5, views(content()).filterIsInstance<Button>().count { it.text.toString() == "Open record" })
+                named("Rp30,000")
+                click("Category: All")
+                choose(3)
+                rotate("w400dp-h800dp-port")
+                assertSame(pane(named("Category: Manual")), pane(named("Total expenses")))
+                named("Rp30,000")
+                assertFalse(views(content()).filterIsInstance<TextView>().any { it.text.toString() == "Recent transactions" })
+                rotate("w1024dp-h600dp-land")
+                separate(named("Total expenses"), named("Recent transactions"))
+                click("Open record")
+                named("Edit Expense")
+                click("Back")
+                click("All Expenses")
+                assertEquals(6, views(content()).filterIsInstance<Button>().count { it.text.toString() == "Open record" })
+                Store(context).use { store ->
+                    assertEquals(6, store.expenses.history(id).size)
+                    assertEquals(2, store.maintenance.schedules(id).size)
+                }
+            } finally { controller.pause().stop().destroy() }
+        } finally { context.deleteDatabase("carbuddy.sqlite") }
+    }
+
 }

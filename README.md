@@ -8,7 +8,7 @@ Owner selected Kotlin following successful head-unit installation and reported 1
 
 See the [QA checklist for every implemented feature](docs/QAChecklist.md) and the [Phase 2.6 scope and verification](docs/PHASE_2_6_SCOPE.md), [Phase 2.5 scope and verification](docs/PHASE_2_5_SCOPE.md), [Phase 2.4 scope and verification](docs/PHASE_2_4_SCOPE.md) and the [final Kotlin migration review](docs/KOTLIN_FINAL_REVIEW.md) for remaining risks and verification limits.
 
-**Current native candidate: 0.0.5.01 (Phase 5.3).** Single-car personal dashboard, Car Profile in Settings, compact Home, native expense/fuel charts, maintenance interval bars and CarBuddy launcher icon/wordmark. Garage UI is disabled; underlying data remains. [Phase 5.3 scope](docs/PHASE_5_3_SCOPE.md). Owner accepted .00 on phone. [Audit](docs/PHASE_5_AUDIT.md) · [Integration and calculation report](docs/PHASE_5_2_REPORT.md). Android build and device acceptance pending; install in place after successful CI.
+**Current native candidate: 0.0.5.02 (Phase 5.3).** Single-car personal dashboard, Car Profile in Settings, compact Home, native expense/fuel charts, maintenance interval bars and CarBuddy launcher icon/wordmark. Garage UI is disabled; underlying data remains. [Phase 5.3 scope](docs/PHASE_5_3_SCOPE.md). Owner accepted .01 on phone; .02 adapts Maintenance and Expenses to landscape with independent panes and a recent expense preview. [Audit](docs/PHASE_5_AUDIT.md) · [Integration and calculation report](docs/PHASE_5_2_REPORT.md). Android build and device acceptance pending; install in place after successful CI.
 
 ## Legacy Flutter status
 

@@ -30,6 +30,8 @@ internal class MaintenanceScreen(
     private var formDialog: AlertDialog? = null
     private var reviewDialog: AlertDialog? = null
 
+    val isOverview get() = detailId == null
+
     val hasDialog: Boolean
         get() = formDialog?.isShowing == true || reviewDialog?.isShowing == true
 
@@ -63,7 +65,7 @@ internal class MaintenanceScreen(
         formDialog?.dismiss()
     }
 
-    fun render(parent: LinearLayout, store: Store) = with(activity) {
+    fun render(parent: LinearLayout, store: Store, wide: Boolean = false) = with(activity) {
         val activeId = store.activeId()
         val car = store.cars().firstOrNull { it.id == activeId && !it.archived }
         if (carId != car?.id) {
@@ -77,19 +79,21 @@ internal class MaintenanceScreen(
             return@with
         }
         val repo = store.maintenance
-        val vehicle = ui.card(parent, compact = true)
+        val selected = detailId
+        val (controlsParent, entriesParent) = if (wide && selected == null)
+            dashboardPanes(parent, 0.45f) else parent to parent
+        val vehicle = ui.card(controlsParent, compact = true)
         ui.label(vehicle, car.details.label, 22f, medium = true)
         ui.label(vehicle, "Current odometer: ${mileage(car.km)}", 16f, ui.muted)
         val actions = ui.row(vehicle)
         ui.compactAction(actions, "Record Service", true) { serviceScreen.recordNew(store.services, car) }
         ui.compactAction(actions, "Service History") { serviceScreen.showHistory(car) }
-        val selected = detailId
         if (selected != null) {
             button(parent, "Back to schedules") { back(); refresh() }
             showDetail(parent, repo, car, repo.scheduleDetail(car.id, selected))
         } else {
             val dashboard = repo.dashboard(car.id)
-            val summary = ui.card(parent, compact = true)
+            val summary = ui.card(controlsParent, compact = true)
             ui.label(summary, "Maintenance status", 18f, medium = true)
             val counts = ui.row(summary)
             fun count(label: String, count: Int, color: Int) {
@@ -113,20 +117,22 @@ internal class MaintenanceScreen(
                 }.setNegativeButton("Cancel", null).show()
             }
             val entries = dashboard.filtered(filter)
-            if (dashboard.entries.isEmpty()) text(parent, "No schedules yet. Add one to start tracking maintenance.")
-            else if (entries.isEmpty()) text(parent, "No schedules match this filter.")
+            if (dashboard.entries.isEmpty()) text(entriesParent, "No schedules yet. Add one to start tracking maintenance.")
+            else if (entries.isEmpty()) text(entriesParent, "No schedules match this filter.")
             for (entry in entries) {
-                val card = ui.card(parent, compact = true)
+                val card = ui.card(entriesParent, compact = true)
                 val statusColor = when (entry.status) {
                     DashboardStatus.OVERDUE -> ui.overdue
                     DashboardStatus.DUE, DashboardStatus.DUE_SOON -> ui.due
                     DashboardStatus.UP_TO_DATE -> ui.accentText
                     else -> ui.muted
                 }
-                ui.label(card, entry.status.label, 14f, statusColor, medium = true)
                 ui.action(card, "${entry.name} · ${entry.status.label}") {
                     detailId = entry.id
                     refresh()
+                }.apply {
+                    setTextColor(statusColor)
+                    layoutParams = LinearLayout.LayoutParams(-1, -2)
                 }
                 ui.label(card, dueLabel(entry.due), 14f, ui.muted)
                 entry.progress?.let { ui.addProgress(card, it, statusColor) }

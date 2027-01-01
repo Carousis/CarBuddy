@@ -2,6 +2,12 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.02 — Phase 5.3 adaptive Maintenance and Expenses (test)
+- Owner reports .01 installed safely on phone; requests both overview menus adapt to portrait/landscape like Home.
+- Landscape at >=720×400 dp and normal font (<=1.15): fixed navigation/header, Maintenance vehicle/status/actions/filter on left and schedule cards on right; Expenses fixed shortcuts, filters/total/charts on left and five latest filtered transactions with source drill-down/full report on right. Each pane scrolls independently only as needed; no outer page scroll. Smaller displays, large fonts, portrait and detail/history/forms retain scrollable stacked layouts.
+- Removed redundant maintenance card status label; status remains in the colored schedule action. Existing calculations, chart time context, filter state, due/snooze, service/fuel/manual history and database unchanged. No new dependencies, permissions, schema, app ID or signing changes.
+- Added adaptive dashboard regression for pane hierarchy, rotation, filter retention, source/detail access and unchanged records. Host tests 12/12 PASS; generated schema unchanged. Android compilation/tests/lint/APK size and real-device layout/performance NOT RUN locally; no CI polling.
+
 ## 0.0.5.01 — Kotlin Phase 5.3 personal mode & UI rework (test)
 - Owner accepted .00 on phone and approved combined scope in one APK, single-car head-unit personal mode, Garage hidden through flag (implementation/data remain for future Car Management), Car Profile in Settings, Home/Maintenance/Expenses/Tools navigation. No multi-vehicle compatibility/migration work; unchanged backup archive.
 - Compact Home with direct odometer/fuel/service/expense entry, current mileage and monthly data, maintenance summary, landscape columns and scroll fallback for constrained layouts. Existing forms/history may scroll.
