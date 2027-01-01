@@ -2,6 +2,12 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## Phase 6.0 — Repository and CI transition (no APK version change)
+
+- Owner approved stable native personal baseline on main, preserving migration/kotlin-native and Flutter history; feature/obd2 branches from updated main for isolated experiments.
+- Kotlin CI targets main and feature/obd2; legacy Flutter workflow restricted to the old phase-2.1-database branch. Existing compiled APK version, signing, package, schema, build and size gates retained.
+- Phase 6.1–6.7 scope documented; no OBD implementation or Bluetooth permissions. Host 13/13 PASS; generated schema identical; workflow YAML and 23 shell blocks checked. Actual CI/build/device tests not performed locally; no CI polling.
+
 ## 0.0.5.04 — Phase 5.4 on-demand performance diagnostics (test)
 - Owner accepted .03 UI for now and requested a benchmark usable on an Android head unit without ADB.
 - Settings → Device diagnostics: process-start-to-first-draw estimate, PSS/Java and native heap, device/app dimensions/RAM and active profile row counts (no IDs or values). Explicit run cycles Home, Maintenance, Expenses, Settings and Fuel Log (when a profile exists) three times, measuring navigation to first draw, sampled PSS and window frame metrics. Back, pause, configuration change and incoming reminder cancel and restore Settings. No continuous monitoring.

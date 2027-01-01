@@ -1,8 +1,8 @@
-name: Kotlin native migration
+name: Kotlin Native CI
 
 on:
   push:
-    branches: [migration/kotlin-native]
+    branches: [main, feature/obd2]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   kotlin-native:
-    if: github.ref == 'refs/heads/migration/kotlin-native'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/obd2'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -66,7 +66,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
           compression-level: 6
-      - name: Build signed Kotlin migration release
+      - name: Build signed Kotlin Native release
         env:
           CARBUDDY_KEYSTORE_BASE64: ${{ secrets.CARBUDDY_KEYSTORE_BASE64 }}
           CARBUDDY_KEYSTORE_PASSWORD: ${{ secrets.CARBUDDY_KEYSTORE_PASSWORD }}

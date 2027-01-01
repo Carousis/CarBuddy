@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline candidate: 0.0.5.04-kotlin (Phase 5.4 on-demand performance diagnostics). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branches `main` (stable personal baseline) and `feature/obd2` (experimental). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline: 0.0.5.04-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -180,6 +180,20 @@ Baseline 825ea2f37388619b213fad02135702899be31899 (0.0.5.04-kotlin). Owner appro
 | P56-003 (A/D) | Current Android suite, UI/navigation, sensor, reminders, PDF and device workflow regression. | Prior .04 CI succeeded; current Android suite and new physical checks NOT RUN; carry existing case-specific evidence, do not blanket-pass |
 
 No CI polling. Keep installed .04; changes are QA/docs/CI only. Physical release acceptance remains owner-gated; no uninstall or clear of real data. No disaster recovery or Phase 6 implementation.
+
+### Phase 6.0 — repository and CI transition (2027-01-01)
+
+Baseline native source 515002c8e599e62701f2761b0e9871d3655c91f6. Owner authorized branch/CI/documentation only; no OBD functionality or APK version change. [Scope and verification](PHASE_6_SCOPE.md).
+
+| ID | Case / expected result | Result |
+| --- | --- | --- |
+| P60-001 (S) | Main is an ancestor of native baseline; preserve history, prepare CI/docs before moving main, derive experimental branch from updated main without changes to runtime. | PASS (ancestry and source tree checked; ref operations verified separately at publication) |
+| P60-002 (S/A) | Kotlin CI push/manual targeting main and feature/obd2; no legacy Flutter jobs on active branches; existing native verification steps unchanged. | PASS (YAML parse, trigger/guard inspection, 23 shell run blocks pass bash syntax) |
+| P60-003 (A) | Native SQL generator and existing host tests pass with unchanged schema. | 13/13 PASS; generated v4 blob unchanged |
+| P60-004 (A/D) | Actual CI tests/lint/signed artifact and physical acceptance. | NOT RUN locally; no CI polling; no new installation needed for CI/docs-only transition |
+| P60-005 (D) | OBD hardware and feature testing. | N/A for 6.0; no adapter or OBD implementation |
+
+Remaining Phase 5 case-specific physical checks are unchanged; keep current APK and data. Future Phase 6.1+ work only on feature/obd2 after owner direction.
 
 ## How to run and report
 

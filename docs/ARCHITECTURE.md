@@ -1,6 +1,6 @@
 # Technical architecture
 
-**Current migration branch:** Kotlin, Android Views and system SQLite, API 24 minimum / compile and target 36. Retain the SQLite v4 data contracts and pure domain/repository separation. Native CI runs without Flutter, NDK or new runtime dependencies. The Flutter architecture below is the baseline reference. See [Kotlin migration](KOTLIN_MIGRATION.md).
+**Current native baseline (main):** Kotlin, Android Views and system SQLite, API 24 minimum / compile and target 36, native schema v8 derived from v4. Retain existing data contracts and pure domain/repository separation. Native CI on main and feature/obd2 runs without Flutter, NDK or new runtime dependencies. OBD development remains isolated and unimplemented at Phase 6.0; see [Phase 6 scope](PHASE_6_SCOPE.md). The Flutter architecture below is the historical baseline reference. See [Kotlin migration](KOTLIN_MIGRATION.md).
 
 Status: Phase 0 and Phase 1 accepted; Phase 2.1 database foundation underway. Flutter 3.50.4 / Dart 3.14.4; application ID com.carousis.carbuddy; min API 24, compile/target 36, NDK 28.2.13676358 and Java 21 CI (Java 17 bytecode), Flutter-generated Android template. Direct versions in pubspec.yaml, transitive lock in pubspec.lock. Material UI is the separate material_ui package on this Flutter version. Phase 0 and Phase 1 test APKs use disposable debug signing only; stable signing and recovery gate before real data.
 

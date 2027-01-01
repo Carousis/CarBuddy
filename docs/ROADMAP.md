@@ -54,10 +54,13 @@ Owner selected personal use, approved the six-step breakdown and requested audit
 
 Gate: relevant automated and practical owner-device checks reported honestly; individual case outcomes are not inferred from general .06 acceptance. Backup/restore normal workflow verified with disposable data, updates preserve records, real-device/head-unit measurements recorded when available. No public-release or app-ID migration requirement.
 
-## 6 — OBD2 diagnostics (1.1)
-Only after stable 1.0. Verify Classic ELM327 protocol and physical adapter/ECU; separate transport/protocol, simulator, supported PID detection, read-only gauges/DTC/freeze frame, data logger/graphs/CSV, alert thresholds and service linkage. No performance dyno, vehicle commands or clearing codes.
+## 6 — OBD2 diagnostics (experimental branch)
 
-Gate: real adapter connects and verified ECU data read; unsupported/stale PIDs identified, DTC/freeze frame correctly handled, session save and CSV, reconnect/error/permission handling tested; no fake data, no regression offline/non-OBD features; release APK and owner signoff. If hardware incompatibility blocks it, report honestly and retain stable 1.0.
+Owner approved Phase 6.0 repository transition only: fast-forward main to the stabilized Kotlin Personal .04 baseline plus CI/docs transition, retain migration history and create feature/obd2. Kotlin Native CI runs on main and feature/obd2; legacy Flutter CI restricted to historical branch. No runtime/permission/schema/version change or OBD implementation. See [Phase 6 scope and verification](PHASE_6_SCOPE.md).
+
+6.1 foundation and simulator; 6.2 ELM327 parser and PID decoder fixtures; 6.3 adaptive live-dashboard prototype; pause until an adapter is available. 6.4 physical Bluetooth/ECU validation; 6.5 read-only DTC/freeze frame; 6.6 local logging/charts/CSV; 6.7 hardware regression and owner review. Each implementation step requires owner authorization. No assumed ECU support, no code clearing, no simulated data in genuine vehicle history, no commands altering vehicle state. Keep main safe for personal use and require hardware validation and owner approval before merging OBD. No automatic 1.0/1.1 version label.
+
+Gate: real adapter connected and verified ECU data, stale/unsupported states, DTC/freeze frame supported or explicitly unavailable, selected sample logging/export if authorized, reconnect/error/permission handling and offline core regression. If hardware is unavailable or incompatible, retain main and report honestly.
 
 ## 7 — Tax & Workshop (deferred)
 Manual annual/five-year due dates and payment/breakdown, confirmation of next dates, tax reminders and report integration; shared personal workshop directory, categories/location filters, hyperlink external launch, optional service association.

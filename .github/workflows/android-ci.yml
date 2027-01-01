@@ -1,9 +1,10 @@
-name: Android CI
+name: Legacy Flutter CI
 
 on:
   push:
-    branches: [main, phase-2.1-database]
+    branches: [phase-2.1-database]
   pull_request:
+    branches: [phase-2.1-database]
   workflow_dispatch:
 
 permissions:
@@ -31,7 +32,7 @@ jobs:
       - uses: actions/checkout@v6
       - name: Restore Flutter SDK archive
         id: flutter-cache
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/phase-2.1-database'
         continue-on-error: true
         uses: actions/cache/restore@v4
         with:
@@ -49,7 +50,7 @@ jobs:
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - name: Restore Pub dependencies
         id: pub-cache
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/phase-2.1-database'
         continue-on-error: true
         uses: actions/cache/restore@v4
         with:
@@ -78,7 +79,7 @@ jobs:
 
   verify-and-build:
     needs: prepare-generated
-    if: ${{ !cancelled() && (needs.prepare-generated.result == 'success' || needs.prepare-generated.result == 'skipped') }}
+    if: ${{ !cancelled() && (github.ref == 'refs/heads/phase-2.1-database' || (github.event_name == 'pull_request' && github.base_ref == 'phase-2.1-database')) && (needs.prepare-generated.result == 'success' || needs.prepare-generated.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -96,7 +97,7 @@ jobs:
           java-version: '21'
       - name: Restore Flutter SDK archive
         id: flutter-cache
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/phase-2.1-database'
         continue-on-error: true
         uses: actions/cache/restore@v4
         with:
@@ -113,7 +114,7 @@ jobs:
           tar -xf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - name: Save Flutter SDK archive
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database') && steps.flutter-cache.outputs.cache-hit != 'true'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/phase-2.1-database' && steps.flutter-cache.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
@@ -148,7 +149,7 @@ jobs:
           fi
       - name: Restore Pub dependencies
         id: pub-cache
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/phase-2.1-database'
         continue-on-error: true
         uses: actions/cache/restore@v4
         with:
@@ -159,7 +160,7 @@ jobs:
       - name: Resolve dependencies
         run: flutter --suppress-analytics --no-version-check pub get --enforce-lockfile
       - name: Save Pub dependencies
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database') && steps.pub-cache.outputs.cache-hit != 'true'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/phase-2.1-database' && steps.pub-cache.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
@@ -193,7 +194,7 @@ jobs:
           echo "APK_NAME=car_buddy_${full_version}_arm64_release" >> "$GITHUB_ENV"
       - name: Restore Gradle dependencies
         id: gradle-cache
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/phase-2.1-database'
         continue-on-error: true
         uses: actions/cache/restore@v4
         with:
@@ -203,7 +204,7 @@ jobs:
           key: gradle-${{ runner.os }}-${{ runner.arch }}-java21-flutter3.50.4-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
       - name: Build signed ARM64 release APK
         # Never expose signing secrets to pull-request code or arbitrary branches.
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/phase-2.1-database'
         shell: bash
         env:
           CARBUDDY_KEYSTORE_BASE64: ${{ secrets.CARBUDDY_KEYSTORE_BASE64 }}
@@ -221,7 +222,7 @@ jobs:
           unset CARBUDDY_KEYSTORE_BASE64
           flutter --suppress-analytics --no-version-check build apk --release --target-platform android-arm64 --split-per-abi --analyze-size --no-pub --build-name "$CARBUDDY_VERSION" --build-number "$GITHUB_RUN_NUMBER"
       - name: Verify APK signing identity and version
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/phase-2.1-database'
         shell: bash
         run: |
           set -euo pipefail
@@ -241,7 +242,7 @@ jobs:
           grep -F "name='com.carousis.carbuddy' versionCode='$expected_code' versionName='$CARBUDDY_VERSION'" build/apk-report/apk-version.txt
           mv "$apk" "build/app/outputs/flutter-apk/$APK_NAME.apk"
       - name: Inspect APK and enforce size budget
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/phase-2.1-database'
         shell: bash
         run: |
           set -euo pipefail
@@ -252,7 +253,7 @@ jobs:
           cat build/apk-report/apk-size.md >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
       - name: Upload APK
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database')
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/phase-2.1-database'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.APK_NAME }}
@@ -261,7 +262,7 @@ jobs:
           retention-days: 14
           compression-level: 6
       - name: Save Gradle dependencies
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2.1-database') && steps.gradle-cache.outputs.cache-hit != 'true'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/phase-2.1-database' && steps.gradle-cache.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:

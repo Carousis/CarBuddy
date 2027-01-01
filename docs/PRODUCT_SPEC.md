@@ -1,10 +1,10 @@
 # CarBuddy product specification
 
-Status: agreed planning baseline, 2026-12-29. Phase 0 and Phase 1 accepted on 2026-12-30; Phase 2.1 schema/migration authorized. Remaining substeps are gated.
+Status: original planning baseline 2026-12-29; active implementation as of Phase 6.0 is native Kotlin Personal Mode on main (0.0.5.04). Single-car Car Profile is active; multi-vehicle UI is deferred while underlying storage remains. Older requirements below describe the product roadmap, not a claim that all features are implemented. OBD is experimental in a separate branch and not yet implemented; see [Phase 6 scope](PHASE_6_SCOPE.md).
 
 ## Purpose and constraints
 
-A free personal vehicle ownership and maintenance assistant, useful without OBD2. Android only; Flutter/Dart; multiple cars; English-first labels with user-entered text in any language; minimalist Material 3 light/dark themes. Initial units: km, liters, °C and IDR. Distribution through APK/GitHub Releases (after signing and testing). No backend, login, synchronization, monetization or recurring API costs. No AI, community, motorcycle support, GPS trip tracking, embedded map, vehicle document vault, performance dyno or advanced ECU coding. External URLs are the only intended network-dependent interaction in core features.
+A free personal vehicle ownership and maintenance assistant, useful without OBD2. Android only; Kotlin Native / Android Views with system SQLite; single-car Personal Mode now, multi-car management deferred; English-first labels with user-entered text in any language; minimalist Material 3 light/dark themes. Initial units: km, liters, °C and IDR. Distribution through APK/GitHub Releases (after signing and testing). No backend, login, synchronization, monetization or recurring API costs. No AI, community, motorcycle support, GPS trip tracking, embedded map, vehicle document vault, performance dyno or advanced ECU coding. External URLs are the only intended network-dependent interaction in core features.
 
 ## Functional requirements
 

@@ -1,5 +1,7 @@
 # Native Kotlin migration
 
+Phase 6.0 update (2027-01-01): the Kotlin Personal 0.0.5.04 baseline is promoted to main, with migration/kotlin-native retained as the historical branch. Native CI targets main and feature/obd2. [Current scope](PHASE_6_SCOPE.md). The checkpoints below preserve the historical migration record; project location, package ID and schema remain unchanged.
+
 ## Decision and scope
 
 Owner chose native Kotlin after the diagnostic APK installed on the head unit (Flutter diagnostic APK failed to install). Owner reported 15 MB RAM/PSS and startup “0.9 ms”; the precise startup unit has not been independently confirmed. Flutter ARM64 compatibility may explain the install failure but the cause is not verified. Phone tests are preferred for now while the owner travels; no immediate head-unit acceptance required.
