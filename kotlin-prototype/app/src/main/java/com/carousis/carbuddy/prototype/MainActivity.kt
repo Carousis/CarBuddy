@@ -417,7 +417,7 @@ class MainActivity : Activity() {
         val vehicle = ui.card(left, compact = true)
         val row = ui.row(vehicle).apply { gravity = Gravity.CENTER_VERTICAL }
         row.addView(ImageView(this).apply {
-            val photo = photos.thumbnail(active.details.photoPath)
+            val photo = photos.profileThumbnail(active.details.photoPath, dp(64))
             if (photo != null) { setImageBitmap(photo); scaleType = ImageView.ScaleType.CENTER_CROP }
             else { setImageResource(R.drawable.ic_garage); setColorFilter(ui.accentText) }
             contentDescription = "${active.details.label} photo"
@@ -542,7 +542,7 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply { setPadding(0, dp(12), 0, dp(4)) }
         val image = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            val photo = photos.thumbnail(car.details.photoPath)
+            val photo = photos.profileThumbnail(car.details.photoPath, dp(72))
             if (photo != null) setImageBitmap(photo) else { setImageResource(R.drawable.ic_garage); setColorFilter(ui.accent) }
             contentDescription = "${car.details.label} photo"
         }
@@ -765,7 +765,7 @@ class MainActivity : Activity() {
         val photoStatus = TextView(this)
         form.addView(photoStatus)
         fun refreshPhoto() {
-            val image = photos.thumbnail(selectedPath)
+            val image = photos.profileThumbnail(selectedPath, dp(96))
             photoView.setImageBitmap(image)
             photoView.visibility = if (image == null) View.GONE else View.VISIBLE
             photoStatus.text = if (selectedPath == null) "No photo (optional)" else "Vehicle photo stored locally"

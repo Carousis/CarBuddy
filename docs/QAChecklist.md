@@ -1,6 +1,19 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.11-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.12-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+
+## QA run — 2027-01-02, sharp profile photos (.12)
+
+Baseline: main `06c0fe227a4831caac6d931320378b20d7e16d0e` (.11 plus investigation skill). Source trace: 216 px longest-edge power-of-two sampling of 1200×800 yields 150×100, while a square 96 dp view at 3× requires 288×288. Center crop therefore enlarges 100 px to 288 px. Real-device reproduction not available.
+
+| Case | Expected | Verification |
+|---|---|---|
+| PHOTO-003 (A/D) | Home/Settings/Edit on 1×–4× density use physical-pixel thumbnails, including 192/216/288 px at 3×; square center crop without stretch. | Source fix; native graphics/UI tests added, NOT RUN |
+| PHOTO-004 (A/D) | Portrait and landscape/wide source keep center crop; small existing photo not artificially enlarged in storage; output capped at 512 px. | Native graphics tests added, NOT RUN |
+| PHOTO-005 (A/D) | Existing PNG bytes unchanged, missing/corrupt photo falls back; restart/replace/cancel/remove and backup round-trip preserve PHOTO-001/002 and BKP-002. PDF photo unchanged (PDF-002). | Native graphics tests added; host data regression 19/19 PASS; Android/device NOT RUN |
+
+- PASS host: `python3 -m unittest discover -s test/kotlin_migration -v` (19/19); `python3 scripts/generate_native_schema.py` (unchanged schema); `git diff --check`.
+- BLOCKED locally: Android SDK/Gradle unavailable; native `PhotoStoreTest` (five cases), existing Android suite, lint, signed APK/size and actual phone/head-unit sharpness not run. No CI polling. Expected APK: `car_buddy_kotlin_test_0.0.5.12_universal_release.apk`; install in place, check same photo on Home, Settings, editor and after restart. Re-select original only if current stored photo itself is low-resolution.
 
 ## QA run — 2026-12-31, host regression
 

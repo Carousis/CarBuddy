@@ -1,5 +1,9 @@
 # CarBuddy agent instructions
 
+## Current authority — 0.0.5.12 vehicle profile photo clarity (2027-01-02)
+
+Owner requested a fix for blurry profile photos. Use actual view pixels for the square-crop thumbnails in Home, Settings/Garage and profile editor; keep decoded source bounded at 1200 px and retained avatars at 512 px maximum. Existing PNG files, picker/import/EXIF, backup/PDF, schema, app ID, signing, permissions and dependencies unchanged. Host 19/19 PASS, schema unchanged; Android graphics/UI tests added but not run locally, physical acceptance and signed APK pending. See docs/QAChecklist.md. Do not poll CI.
+
 ## Current authority — 0.0.5.11 historical linked odometer fix (2027-01-01)
 
 Owner approved fixing the .10 historical record audit. Native Record Service, Record Fuel and Mark as Completed share transactional same-day insertion: give a new linked reading a chronological position by mileage, shifting only the sequence metadata of later readings on that date. Preserve reading IDs, dates, actual km, timestamps, source and linked records; exact observations reused; same-day exclusively owned corrections keep their existing position. Manual odometer entry/correction retains strict behavior. Cross-date contradictions remain blocked with adjacent mileage bounds; no soft override, duplicate-fuel confirmation or extra Quick Complete cost feature. Service history orders date then reading sequence. No schema, permissions, dependency, backup, app-ID/signing change. Local Android tests 176/176 PASS (historical 55/55), Kotlin probe 15/15, Python 19/19, schema unchanged and release lint PASS. Signed APK and device acceptance pending. See docs/QAChecklist.md. Do not poll CI.

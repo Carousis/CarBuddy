@@ -2,6 +2,12 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.12 — Sharp vehicle profile photos (test)
+
+- Home (64 dp), Settings/Garage (72 dp) and Edit Car Profile (96 dp) now load thumbnails at physical screen pixel size and account for the shorter side when center-cropping; retain at most a 512 px square per view. The old 216 px longest-edge decode could produce a 150×100 px bitmap from a 1200×800 px stored photo.
+- Existing stored photos automatically benefit; no re-import required unless the stored source itself lacks detail. PNG storage, EXIF handling, backup contract, PDF photo behavior, schema, signing and runtime dependencies unchanged.
+- Host 19/19 PASS, schema unchanged; five native graphics/UI regressions added, Android tests/lint, signed APK and device checks pending (SDK/Gradle not available locally). No CI polling.
+
 ## 0.0.5.11 — Historical linked odometer fix (test)
 
 - Allow forgotten same-day Service, Fuel and Quick Complete entries at an earlier recorded mileage when consistent with adjacent dates. Shift only later same-day sequence metadata during the same SQLite transaction. Keep the highest valid same-day mileage current; preserve reading IDs, timestamps, records and shared references.

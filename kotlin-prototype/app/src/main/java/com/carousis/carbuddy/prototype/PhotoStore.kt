@@ -3,6 +3,9 @@ package com.carousis.carbuddy.prototype
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
@@ -54,12 +57,17 @@ internal class PhotoStore(private val context: Context) {
         } finally { source.delete() }
     }
 
-    private fun decode(source: File, limit: Int): Bitmap? {
+    private fun decode(source: File, limit: Int, cropSize: Int = 0): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(source.path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var sample = 1
         while ((maxOf(bounds.outWidth, bounds.outHeight).toLong() + sample - 1) / sample > limit) sample *= 2
+        // For a square center crop, the shorter side must cover the physical view pixels.
+        if (cropSize > 0) {
+            val shortSide = minOf(bounds.outWidth, bounds.outHeight)
+            while (shortSide.toLong() / (sample * 2L) >= cropSize) sample *= 2
+        }
         return BitmapFactory.decodeFile(source.path, BitmapFactory.Options().apply { inSampleSize = sample })
     }
 
@@ -81,6 +89,25 @@ internal class PhotoStore(private val context: Context) {
     }
 
     fun thumbnail(path: String?): Bitmap? = try { path?.let { decode(file(it), 216) } } catch (_: Exception) { null }
+
+    // UI avatars: decode enough detail for the actual screen density, then retain only the square.
+    fun profileThumbnail(path: String?, sizePx: Int): Bitmap? {
+        if (path == null) return null
+        val size = sizePx.coerceIn(1, 512)
+        return try {
+            val bitmap = decode(file(path), 1200, size) ?: return null
+            try {
+                val side = minOf(bitmap.width, bitmap.height)
+                val outputSize = minOf(side, size) // Do not invent detail in an already small photo.
+                val x = (bitmap.width - side) / 2
+                val y = (bitmap.height - side) / 2
+                Bitmap.createBitmap(outputSize, outputSize, Bitmap.Config.ARGB_8888).apply {
+                    Canvas(this).drawBitmap(bitmap, Rect(x, y, x + side, y + side),
+                        Rect(0, 0, outputSize, outputSize), Paint(Paint.FILTER_BITMAP_FLAG))
+                }
+            } finally { bitmap.recycle() }
+        } catch (_: Exception) { null }
+    }
 
     fun remove(path: String?) {
         try { path?.let { file(it).delete() } } catch (_: Exception) { /* A leftover file is safer than a failed save. */ }
