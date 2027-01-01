@@ -150,6 +150,10 @@ Owner accepted .03 as sufficient for now and authorized diagnostics for head uni
 
 Repeat applicable prior regression, including P53-008–010 and backup/restore on disposable fixtures. Expected APK `car_buddy_kotlin_test_0.0.5.04_universal_release.apk`. Follow [Phase 5.4 procedure](PHASE_5_4_SCOPE.md). Actual device timings and acceptance required before optimization or Phase 5.5.
 
+### .04 CI follow-up — run #44
+
+[Run 53065412618](https://github.com/Carousis/CarBuddy/actions/runs/53065412618): host 13/13 PASS and Android Kotlin compilation completed. Android 105/106 PASS; P54-004 start/cancel test PASS; P54-003 synthetic SQLite isolation test FAIL (ClassCastException at PerformanceDiagnosticsTest.kt:34, short stack log). Replaced SQLiteOpenHelper.use with explicit close matching existing backup initialization; explicitly close SQLiteStatement; initialize schema transactionally. Full exception logging enabled. Host 13/13 PASS after fix. Android retry, lint/build/size and physical QA not confirmed; no CI polling. No test disabled or version bump.
+
 ## How to run and report
 
 - Copy this checklist for each build or record a separate QA run; keep permanent IDs and expected results unchanged unless requirements change. Mark only cases actually executed and passed. Record **PASS / FAIL / BLOCKED / NOT RUN / N/A**, observed result, reproduction steps, build/commit and device. A general owner approval is not an individual case result.

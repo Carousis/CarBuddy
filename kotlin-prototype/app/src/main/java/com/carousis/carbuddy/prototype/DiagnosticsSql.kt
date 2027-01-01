@@ -15,16 +15,24 @@ internal fun benchmarkSql(context: Context, sizes: List<Int> = listOf(100, 1000,
     try {
         SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
             db.setForeignKeyConstraintsEnabled(true)
-            NativeDatabase(context).use { it.onCreate(db) }
+            // SQLiteOpenHelper is not AutoCloseable on some supported Android versions.
+            // Match BackupArchive's explicit close on the supplied, disposable database.
+            val helper = NativeDatabase(context)
+            try {
+                db.inTransaction { helper.onCreate(db) }
+            } finally {
+                helper.close()
+            }
             db.execSQL("INSERT INTO vehicles(id,brand,model,year,created_at,updated_at) VALUES('test','Benchmark','Car',2004,0,0)")
             var inserted = 0
             return sizes.map { size ->
                 val start = SystemClock.elapsedRealtime()
                 db.inTransaction {
-                    db.compileStatement("""
+                    val statement = db.compileStatement("""
                         INSERT INTO manual_expenses(id,vehicle_id,date,category_id,description,amount_idr,created_at,updated_at)
                         VALUES(?,'test','2020-01-01','parking','Synthetic expense',5000,?,?)
-                    """.trimIndent()).use { statement ->
+                    """.trimIndent())
+                    try {
                         for (index in inserted until size) {
                             if (Thread.currentThread().isInterrupted) throw InterruptedException()
                             statement.bindString(1, "test-$index")
@@ -32,6 +40,8 @@ internal fun benchmarkSql(context: Context, sizes: List<Int> = listOf(100, 1000,
                             statement.bindLong(3, index.toLong())
                             statement.executeInsert()
                         }
+                    } finally {
+                        statement.close()
                     }
                 }
                 val insertMs = SystemClock.elapsedRealtime() - start
