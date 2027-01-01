@@ -124,10 +124,13 @@ class BackupRestoreTest {
         assertTrue(context.deleteDatabase("carbuddy.sqlite"))
         ReminderPreferences(context).save(ReminderSettings(), sync = true)
         Store(context).use { assertNull(it.activeId()); assertTrue(it.cars().isEmpty()) }
+        val preferences = context.getSharedPreferences("fuel_estimation", Context.MODE_PRIVATE)
+        preferences.edit().putLong("$carId.time", 2000000000L).putString("$carId.date", "2033-05-18").commit()
         BackupArchive.read(context, ByteArrayInputStream(bytes)).use { preview ->
             assertEquals(1, preview.vehicles)
             BackupRestore.restore(context, preview)
         }
+        assertFalse(preferences.contains("$carId.time"))
         // A new Store simulates restarting the app after restore.
         Store(context).use { store ->
             assertEquals(carId, store.activeId())

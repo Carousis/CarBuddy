@@ -66,6 +66,51 @@ class FuelScreenTest {
         } finally { context.deleteDatabase("carbuddy.sqlite") }
     }
 
+    @Test fun resetConfirmationPreservesPurchasesAndShowsInsufficientData() {
+        val context: Context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("carbuddy.sqlite")
+        val prefs = context.getSharedPreferences("fuel_estimation", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        try {
+            val car = Store(context).use { store ->
+                store.addCar(VehicleDetails("A", "One", 2004), 100, today())
+                val id = store.activeId()!!
+                store.fuel.save(id, today(), 100, "Gas", 10000, 100000, null)
+                store.fuel.save(id, today(), 200, "Gas", 10000, 100000, null)
+                id
+            }
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                val root = controller.get().window.decorView
+                fun click(label: String) {
+                    views(root).filterIsInstance<Button>().first { it.text.toString() == label }.performClick()
+                    shadowOf(Looper.getMainLooper()).idle()
+                }
+                fun has(label: String) = views(root).filterIsInstance<TextView>().any { it.text.toString() == label }
+                click("Expenses")
+                click("Fuel Log")
+                assertTrue(has("Estimated efficiency: 10.0 km/L"))
+                assertTrue(has("Confidence: Low"))
+                click("Reset Fuel Estimation")
+                ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+                assertTrue(has("Estimated efficiency: 10.0 km/L"))
+                click("Reset Fuel Estimation")
+                ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                shadowOf(Looper.getMainLooper()).idle()
+                assertTrue(has("Confidence: Insufficient data"))
+                assertTrue(has("Spending: Rp200,000"))
+                Store(context).use { store ->
+                    assertEquals(2, store.fuel.history(car).size)
+                    assertNull(store.fuel.currentEstimate(car).kmPerLiter)
+                    assertEquals(200L, store.cars().single().km!!)
+                }
+            } finally { controller.pause().stop().destroy() }
+        } finally {
+            prefs.edit().clear().commit()
+            context.deleteDatabase("carbuddy.sqlite")
+        }
+    }
+
     private fun views(view: View): Sequence<View> = sequence {
         yield(view)
         if (view is ViewGroup) for (i in 0 until view.childCount) yieldAll(views(view.getChildAt(i)))

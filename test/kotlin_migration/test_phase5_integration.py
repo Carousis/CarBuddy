@@ -52,6 +52,6 @@ class Phase5IntegrationTest(unittest.TestCase):
         self.assertEqual(570000, sum(row[4] for row in fuel) + sum(row[5] for row in manual) + payable)
         self.assertEqual(["part"], [row[0] for row in manual])
         rows = db.execute(query("FuelRepository.kt", "SELECT r.reading_km"), ("a", *args[:2])).fetchall()
-        self.assertEqual([(185000, 20000, 200000)], rows)
+        self.assertEqual([(185000, 20000, 200000, "2024-12-01", 1)], rows)
         self.assertEqual([], db.execute(query("FuelRepository.kt", "SELECT r.reading_km"), ("b", *args[:2])).fetchall())
         self.assertEqual([], db.execute("PRAGMA foreign_key_check").fetchall())

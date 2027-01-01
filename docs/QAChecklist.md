@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branches `main` (stable personal baseline) and `feature/obd2` (experimental). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline: 0.0.5.04-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branches `main` (stable personal baseline) and `feature/obd2` (experimental). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.05-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -194,6 +194,20 @@ Baseline native source 515002c8e599e62701f2761b0e9871d3655c91f6. Owner authorize
 | P60-005 (D) | OBD hardware and feature testing. | N/A for 6.0; no adapter or OBD implementation |
 
 Remaining Phase 5 case-specific physical checks are unchanged; keep current APK and data. Future Phase 6.1+ work only on feature/obd2 after owner direction.
+
+### 0.0.5.05 — rolling fuel estimate regression (2027-01-01)
+
+Baseline 3083783624e6d61acb7c0444677765133ea38c2a. Owner authorized main revision and sync to feature/obd2 before OBD development. See [scope, formula and thresholds](FUEL_ESTIMATION.md).
+
+| ID | Case / expected result | Result |
+| --- | --- | --- |
+| FUEL-R01 (A) | Weighted km/L and IDR/km with at most 10 intervals; insufficient for 0/1 entry or invalid distance. Missing fill exits rolling window; no fictitious data. | Host SQL/oracle PASS (10 → 11 → 10 km/L); Kotlin tests NOT RUN |
+| FUEL-R02 (A/D) | Low/Medium/High based on interval count and liters, not calibrated accuracy; trend matches rolling summary; Home current across months. | Host oracle/query PASS; Kotlin/UI and physical checks NOT RUN |
+| FUEL-R03 (A/D) | Cancel reset leaves readings; confirm persists per profile; first post-reset fill baseline, second valid fill estimate; old/backdated and same-second cases; totals/history unaffected. | Host cutoff/filter/parity PASS; added repository/UI tests NOT RUN |
+| FUEL-R04 (A/D) | Backup/restore retains all records/settings, clears only device-local estimate cutoff after successful restore; no new schema. | Static schema identical; Android restore regression NOT RUN |
+| FUEL-R05 (A/D) | All prior host regression, APK in-place update and actual car efficiency verification. | 15/15 host PASS; Android suite/build and real device NOT RUN |
+
+No CI polling. Same APK ID/signing; expected .05 artifact after CI. Do not clear working data. Phase 6.1 not started.
 
 ## How to run and report
 

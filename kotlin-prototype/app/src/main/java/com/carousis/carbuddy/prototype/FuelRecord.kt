@@ -20,44 +20,88 @@ internal fun fuelPricePerLiter(volumeMl: Long, totalPrice: Long): Long {
 internal fun litersLabel(volumeMl: Long): String =
     BigDecimal.valueOf(volumeMl, 3).stripTrailingZeros().toPlainString()
 
+internal const val FUEL_ROLLING_INTERVALS = 10
+internal const val FUEL_TREND_POINTS = 12
+
+internal enum class FuelConfidence(val label: String) {
+    INSUFFICIENT("Insufficient data"), LOW("Low"), MEDIUM("Medium"), HIGH("High")
+}
+
+internal data class FuelSample(val km: Long, val volumeMl: Long, val cost: Long, val date: String = "")
+internal data class FuelEstimate(
+    val kmPerLiter: BigDecimal? = null, val costPerKm: BigDecimal? = null,
+    val distanceKm: Long = 0, val volumeMl: java.math.BigInteger = java.math.BigInteger.ZERO,
+    val intervals: Int = 0, val confidence: FuelConfidence = FuelConfidence.INSUFFICIENT
+)
+internal data class FuelPoint(val date: String, val estimate: BigDecimal?)
+
+internal fun rollingFuelEstimate(samples: List<FuelSample>): FuelEstimate {
+    val window = samples.takeLast(FUEL_ROLLING_INTERVALS + 1)
+    if (window.size < 2 || window.any { it.km < 0 || it.volumeMl <= 0 || it.cost < 0 } ||
+        window.zipWithNext().any { (a, b) -> b.km < a.km }) return FuelEstimate()
+    val distance = window.last().km - window.first().km
+    val purchases = window.drop(1)
+    val volume = purchases.fold(java.math.BigInteger.ZERO) { total, row ->
+        total + java.math.BigInteger.valueOf(row.volumeMl)
+    }
+    val cost = purchases.fold(java.math.BigInteger.ZERO) { total, row ->
+        total + java.math.BigInteger.valueOf(row.cost)
+    }
+    if (distance <= 0 || volume.signum() <= 0) return FuelEstimate()
+    // Heuristic sample quality only, NOT a measured accuracy or guarantee of complete records.
+    val confidence = when {
+        purchases.size >= 6 && volume >= java.math.BigInteger.valueOf(150000) -> FuelConfidence.HIGH
+        purchases.size >= 3 && volume >= java.math.BigInteger.valueOf(50000) -> FuelConfidence.MEDIUM
+        else -> FuelConfidence.LOW
+    }
+    return FuelEstimate(
+        BigDecimal.valueOf(distance).movePointRight(3).divide(BigDecimal(volume), 1, RoundingMode.HALF_UP),
+        BigDecimal(cost).divide(BigDecimal.valueOf(distance), 0, RoundingMode.HALF_UP),
+        distance, volume, purchases.size, confidence
+    )
+}
+
+internal fun rollingFuelTrend(samples: List<FuelSample>): List<FuelPoint> =
+    (maxOf(1, samples.size - FUEL_TREND_POINTS) until samples.size).map { end ->
+        val window = samples.subList(maxOf(0, end - FUEL_ROLLING_INTERVALS), end + 1)
+        FuelPoint(samples[end].date, rollingFuelEstimate(window).kmPerLiter)
+    }
+
 internal data class FuelStats(
     val count: Int, val volumeMl: java.math.BigInteger, val cost: java.math.BigInteger,
-    val averagePrice: BigDecimal?, val estimatedKmPerLiter: BigDecimal?, val estimatedCostPerKm: BigDecimal?
-)
+    val averagePrice: BigDecimal?, val estimate: FuelEstimate,
+    val trend: List<FuelPoint>
+) {
+    val estimatedKmPerLiter get() = estimate.kmPerLiter
+    val estimatedCostPerKm get() = estimate.costPerKm
+}
 
-// Rows must be chronological; first purchase counts in spending but not interval estimates.
+// All purchases contribute to period spending; only recent eligible rows contribute to estimates.
 internal class FuelStatsAccumulator {
     private var count = 0
     private var volume = java.math.BigInteger.ZERO
     private var cost = java.math.BigInteger.ZERO
-    private var firstKm = 0L
-    private var lastKm = 0L
-    private var firstVolume = 0L
-    private var firstCost = 0L
     private var valid = true
+    private var lastKm = 0L
+    private val recent = ArrayDeque<FuelSample>()
 
-    fun add(km: Long, volumeMl: Long, totalPrice: Long) {
-        if (count == 0) {
-            firstKm = km; firstVolume = volumeMl; firstCost = totalPrice
-        } else if (km < lastKm) valid = false
-        if (km < 0 || volumeMl <= 0 || totalPrice < 0) valid = false
+    fun add(km: Long, volumeMl: Long, totalPrice: Long, date: String = "", eligible: Boolean = true) {
+        if ((count > 0 && km < lastKm) || km < 0 || volumeMl <= 0 || totalPrice < 0) valid = false
         lastKm = km
         volume += java.math.BigInteger.valueOf(volumeMl)
         cost += java.math.BigInteger.valueOf(totalPrice)
         count++
+        if (eligible) {
+            recent.addLast(FuelSample(km, volumeMl, totalPrice, date))
+            if (recent.size > FUEL_ROLLING_INTERVALS + FUEL_TREND_POINTS) recent.removeFirst()
+        }
     }
 
     fun result(): FuelStats {
         val average = if (valid && volume.signum() > 0) BigDecimal(cost).movePointRight(3)
             .divide(BigDecimal(volume), 0, RoundingMode.HALF_UP) else null
-        val distance = lastKm - firstKm
-        val intervalVolume = volume - java.math.BigInteger.valueOf(firstVolume)
-        val enough = valid && count >= 2 && distance > 0 && intervalVolume.signum() > 0
-        val efficiency = if (enough) BigDecimal.valueOf(distance).movePointRight(3)
-            .divide(BigDecimal(intervalVolume), 1, RoundingMode.HALF_UP) else null
-        val costPerKm = if (enough) BigDecimal(cost - java.math.BigInteger.valueOf(firstCost))
-            .divide(BigDecimal.valueOf(distance), 0, RoundingMode.HALF_UP) else null
-        return FuelStats(count, volume, cost, average, efficiency, costPerKm)
+        val samples = recent.toList()
+        return FuelStats(count, volume, cost, average, rollingFuelEstimate(samples), rollingFuelTrend(samples))
     }
 }
 

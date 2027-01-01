@@ -2,6 +2,13 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.05 — Rolling fuel estimation (test)
+
+- Weighted rolling estimate over at most 10 intervals, rolling chart, bounded current Home query and heuristic sample confidence. Complete period purchases and expense totals unaffected.
+- Per-profile confirmed reset only changes device-local display state, persists across restart, excludes older/backdated records and starts with the next recorded fill. Successful restore clears local cutoffs; backup format/schema unchanged.
+- Host 15/15 PASS, including actual SELECTs plus independent omitted-fill recovery and reset-filter oracle. Kotlin/Android tests added, not run locally; actual vehicle accuracy unverified. No new dependency, permission, schema, app ID/signing change or CI polling.
+- [Scope and QA](docs/FUEL_ESTIMATION.md); implement on main and sync feature/obd2 before any OBD work.
+
 ## Phase 6.0 — Repository and CI transition (no APK version change)
 
 - Owner approved stable native personal baseline on main, preserving migration/kotlin-native and Flutter history; feature/obd2 branches from updated main for isolated experiments.

@@ -26,3 +26,7 @@ Approved on 2027-01-01 WIB. Owner authorized **6.0 only**: consolidate the stabl
 Read-only diagnostics; no vehicle commands/ECU coding, DTC clearing, automatic odometer replacement, background tracking, cloud/backend or speculative multi-car scope. Preserve the daily-use app without an adapter. Simulator outputs must never be treated as live readings, saved as genuine vehicle data or used for real-world alerts. Keep native code simple and avoid new dependencies unless explicitly justified. Existing Phase 6 tests in TEST_PLAN.md remain relevant; exact schema/permission changes and supported protocols are deferred until approved.
 
 Phase 6.0 is a repository transition, not an OBD release or claim of hardware support. A stable 1.0 version label/public distribution remains a separate owner decision. Do not advance to 6.1 or merge OBD experiments into main without owner direction.
+
+## Personal baseline maintenance before 6.1
+
+Owner authorized 0.0.5.05 rolling fuel estimates, sample confidence and reset on main with sync to feature/obd2. See [fuel estimate revision](FUEL_ESTIMATION.md). Phase 6.1 remains gated; 6.0 branch history above is unchanged.

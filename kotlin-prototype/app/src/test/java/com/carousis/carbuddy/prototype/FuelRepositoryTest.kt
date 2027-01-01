@@ -80,6 +80,35 @@ class FuelRepositoryTest {
         assertEquals(0, repo.statistics("a", "2024-11-01" to "2024-11-30").count)
     }
 
+    @Test fun resetPersistsAndExcludesOldOrBackdatedRowsWithoutChangingHistory() {
+        val prefs = context.getSharedPreferences("fuel_estimation", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        fun repository() = FuelRepository(db, { "2024-12-31" }, { 100 }, { changes++ }, prefs)
+        val repo = repository()
+        val old = repo.save("a", "2024-12-30", 200, "Gas", 20000, 200000, null)
+        repo.save("a", "2024-12-31", 400, "Gas", 20000, 200000, null)
+        repo.save("b", "2024-12-30", 200, "Gas", 20000, 200000, null)
+        repo.save("b", "2024-12-31", 400, "Gas", 20000, 200000, null)
+        val range = "2024-12-01" to "2024-12-31"
+        val before = repo.history("a", range = range)
+        repo.resetEstimation("a")
+        val reopened = repository()
+        assertNull(reopened.currentEstimate("a").kmPerLiter)
+        assertEquals("10.0", reopened.currentEstimate("b").kmPerLiter.toString())
+        assertEquals(before, reopened.history("a", range = range))
+        assertEquals("400000", reopened.statistics("a", range).cost.toString())
+        reopened.save("a", "2024-12-30", 200, "Gas", 20000, 200000, "Edited", old)
+        reopened.save("a", "2024-12-30", 250, "Gas", 5000, 50000, null)
+        reopened.save("a", "2024-12-31", 500, "Gas", 10000, 100000, null)
+        assertNull(reopened.currentEstimate("a").kmPerLiter)
+        reopened.save("a", "2024-12-31", 700, "Gas", 20000, 200000, null)
+        assertEquals("10.0", reopened.currentEstimate("a").kmPerLiter.toString())
+        assertEquals(reopened.currentEstimate("a"), reopened.statistics("a", range).estimate)
+        assertEquals("750000", reopened.statistics("a", range).cost.toString())
+        assertEquals(5, reopened.history("a", range = range).size)
+        prefs.edit().clear().commit()
+    }
+
     @Test fun failedCorrectionAndInsertRollbackWithoutCallback() {
         val id = repo.save("a", "2024-12-03", 150, "Gas", 10000, 100000, null)
         val before = repo.record("a", id)

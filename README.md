@@ -4,7 +4,7 @@ Tools for monitoring my cars — an offline-first personal vehicle management as
 
 ## Current project
 
-CarBuddy Personal **0.0.5.04-kotlin** (Kotlin Native, Android Views, system SQLite) is the stable personal-use baseline on `main`; see [final Phase 5 regression](docs/PHASE_5_FINAL_REGRESSION.md) for remaining physical-device verification. The legacy Flutter files and `migration/kotlin-native` history are preserved. Kotlin CI builds `main` and `feature/obd2`; Flutter CI is limited to the historical branch. The native project stays in `kotlin-prototype/`. Do not change the package ID/signing or uninstall the working app.
+CarBuddy Personal **0.0.5.05-kotlin** (Kotlin Native, Android Views, system SQLite) is the current candidate on `main`; .04 is the previous accepted personal baseline. [Fuel estimation revision](docs/FUEL_ESTIMATION.md) adds rolling estimates, sample confidence and non-destructive reset; see [final Phase 5 regression](docs/PHASE_5_FINAL_REGRESSION.md) for remaining physical-device verification. The legacy Flutter files and `migration/kotlin-native` history are preserved. Kotlin CI builds `main` and `feature/obd2`; Flutter CI is limited to the historical branch. The native project stays in `kotlin-prototype/`. Do not change the package ID/signing or uninstall the working app.
 
 [Phase 6.0 and OBD2 roadmap](docs/PHASE_6_SCOPE.md): `feature/obd2` is a separate experimental branch from the updated main. No OBD code or Bluetooth permissions have been added. The owner has no adapter yet; each later subphase requires authorization.
 

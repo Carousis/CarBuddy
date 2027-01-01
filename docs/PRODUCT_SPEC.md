@@ -1,6 +1,6 @@
 # CarBuddy product specification
 
-Status: original planning baseline 2026-12-29; active implementation as of Phase 6.0 is native Kotlin Personal Mode on main (0.0.5.04). Single-car Car Profile is active; multi-vehicle UI is deferred while underlying storage remains. Older requirements below describe the product roadmap, not a claim that all features are implemented. OBD is experimental in a separate branch and not yet implemented; see [Phase 6 scope](PHASE_6_SCOPE.md).
+Status: original planning baseline 2026-12-29; active implementation as of Phase 6.0 is native Kotlin Personal Mode on main (0.0.5.05 candidate; .04 previous baseline). Single-car Car Profile is active; multi-vehicle UI is deferred while underlying storage remains. Older requirements below describe the product roadmap, not a claim that all features are implemented. OBD is experimental in a separate branch and not yet implemented; see [Phase 6 scope](PHASE_6_SCOPE.md).
 
 ## Purpose and constraints
 
@@ -61,3 +61,5 @@ Native .06 local service-book report: explicit car (including archived), full hi
 
 ## Current native personal prototype (Phase 5.3)
 Owner approved single-car personal mode, primarily for the installed head unit. Garage/add-other-car/switch/archive and multi-car selection UI are disabled; existing multi-car data model and repositories remain for future Car Management. No compatibility or migration work for multi-vehicle installations/backups. Car Profile creates the initial vehicle and edits through Settings. Home, Maintenance, Expenses, Tools are primary destinations; Settings via header. Compact Home targets no scroll where viewport permits; forms, long histories and small/accessibility viewports may scroll. Existing service/expense/fuel calculations remain; read-only native Canvas charts display actual known costs and estimated fuel interval values, not health scores or tank measurements. Backup/restore retains existing behavior. See PHASE_5_3_SCOPE.md.
+
+Personal Mode fuel estimate follow-up: use a bounded weighted rolling estimate (up to 10 recorded intervals), heuristic sample confidence, and optional non-destructive reset. No full-tank or tank-level input required. See [approved fuel scope](FUEL_ESTIMATION.md).

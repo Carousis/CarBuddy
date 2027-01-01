@@ -1,6 +1,7 @@
 package com.carousis.carbuddy.prototype
 
 import android.content.ContentValues
+import android.content.SharedPreferences
 import android.database.sqlite.SQLiteDatabase
 import java.util.UUID
 
@@ -8,7 +9,8 @@ internal class FuelRepository(
     private val db: SQLiteDatabase,
     private val currentDate: () -> String = ::today,
     private val now: () -> Long = { System.currentTimeMillis() / 1000 },
-    private val onChanged: () -> Unit = {}
+    private val onChanged: () -> Unit = {},
+    private val resetPreferences: SharedPreferences? = null
 ) {
     private fun query(carId: String, id: String?, offset: Int, limit: Int, range: Pair<String, String> = "1886-01-01" to "9999-12-31"): List<FuelRecord> =
         db.rawQuery("""
@@ -31,18 +33,50 @@ internal class FuelRepository(
 
     fun record(carId: String, id: String): FuelRecord? = query(carId, id, 0, 1).singleOrNull()
 
+    private fun resetTime(carId: String) = resetPreferences?.getLong("$carId.time", -1L) ?: -1L
+    private fun resetDate(carId: String) = resetPreferences?.getString("$carId.date", "") ?: ""
+
+    fun resetEstimation(carId: String) {
+        requireActiveCar(carId)
+        val preferences = checkNotNull(resetPreferences) { "Fuel estimate settings unavailable." }
+        val latest = db.rawQuery("SELECT MAX(created_at) FROM fuel_records WHERE vehicle_id=?", arrayOf(carId)).use {
+            it.moveToFirst()
+            if (it.isNull(0)) 0L else it.getLong(0)
+        }
+        // Existing entries (including same-second entries) stay outside the new estimate.
+        check(preferences.edit().putLong("$carId.time", maxOf(now(), latest, resetTime(carId)))
+            .putString("$carId.date", currentDate()).commit()) { "Could not reset fuel estimate." }
+    }
+
     fun statistics(carId: String, range: Pair<String, String>): FuelStats {
         val stats = FuelStatsAccumulator()
+        val cutoff = resetTime(carId)
+        val start = resetDate(carId)
         db.rawQuery("""
-            SELECT r.reading_km,f.volume_ml,f.total_price_idr
+            SELECT r.reading_km,f.volume_ml,f.total_price_idr,f.date,f.created_at
             FROM fuel_records f JOIN odometer_readings r ON r.id=f.odometer_reading_id
                 AND r.vehicle_id=f.vehicle_id AND r.reading_date=f.date
             WHERE f.vehicle_id=? AND f.date BETWEEN ? AND ?
             ORDER BY f.date,r.sequence,f.created_at,f.id
         """.trimIndent(), arrayOf(carId, range.first, range.second)).use { c ->
-            while (c.moveToNext()) stats.add(c.getLong(0), c.getLong(1), c.getLong(2))
+            while (c.moveToNext()) stats.add(c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3),
+                c.getLong(4) > cutoff && c.getString(3) >= start)
         }
         return stats.result()
+    }
+
+    fun currentEstimate(carId: String, asOf: String = currentDate()): FuelEstimate {
+        val samples = db.rawQuery("""
+            SELECT r.reading_km,f.volume_ml,f.total_price_idr
+            FROM fuel_records f JOIN odometer_readings r ON r.id=f.odometer_reading_id
+                AND r.vehicle_id=f.vehicle_id AND r.reading_date=f.date
+            WHERE f.vehicle_id=? AND f.date>=? AND f.date<=? AND f.created_at>?
+            ORDER BY f.date DESC,r.sequence DESC,f.created_at DESC,f.id DESC LIMIT ?
+        """.trimIndent(), arrayOf(carId, resetDate(carId), asOf, resetTime(carId).toString(),
+            (FUEL_ROLLING_INTERVALS + 1).toString())).use { c ->
+            buildList { while (c.moveToNext()) add(FuelSample(c.getLong(0), c.getLong(1), c.getLong(2))) }
+        }
+        return rollingFuelEstimate(samples.asReversed())
     }
 
     fun save(carId: String, date: String, km: Long?, type: String, volumeMl: Long,
@@ -55,7 +89,7 @@ internal class FuelRepository(
         fuelPricePerLiter(volumeMl, totalPrice)
         val previous = id?.let { record(carId, it) ?: error("Fuel record unavailable.") }
         val unchanged = previous != null && previous.date == date && previous.km == actualKm
-        val timestamp = now()
+        val timestamp = if (previous == null) maxOf(now(), resetTime(carId) + 1) else maxOf(now(), previous.createdAt)
         val fuelId = id ?: UUID.randomUUID().toString()
         // A changed observation must be unlinked before validating its replacement.
         // The original row/reading are restored if any part of this transaction fails.

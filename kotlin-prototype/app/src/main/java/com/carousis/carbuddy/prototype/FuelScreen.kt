@@ -119,18 +119,30 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
             ui.label(summary, "Purchased: ${java.math.BigDecimal(stats.volumeMl, 3).stripTrailingZeros().toPlainString()} L")
             ui.label(summary, "Spending: ${String.format(Locale.US, "Rp%,d", stats.cost)}")
             ui.label(summary, "Average price: ${stats.averagePrice?.let { "Rp" + it.toPlainString() + "/L" } ?: "Insufficient data"}")
-            ui.label(summary, "Estimated efficiency: ${stats.estimatedKmPerLiter?.let { it.toPlainString() + " km/L" } ?: "Insufficient data"}")
-            ui.label(summary, "Estimated fuel cost: ${stats.estimatedCostPerKm?.let { "Rp" + it.toPlainString() + "/km" } ?: "Insufficient data"}")
-            ui.label(summary, "Estimates use distance and purchases after the first fuel entry; tank level and missing fills can affect accuracy.", 14f, ui.muted)
-            val trend = fuelTrend(repo.history(car.id, limit = 13, range = range).asReversed())
-            ui.label(summary, "Estimated km/L · recent fuel intervals", 18f, medium = true)
+            val estimate = stats.estimate
+            ui.label(summary, "Rolling estimate · up to $FUEL_ROLLING_INTERVALS intervals", 18f, medium = true)
+            ui.label(summary, "Estimated efficiency: ${estimate.kmPerLiter?.let { it.toPlainString() + " km/L" } ?: "Insufficient data"}")
+            ui.label(summary, "Estimated fuel cost: ${estimate.costPerKm?.let { "Rp" + it.toPlainString() + "/km" } ?: "Insufficient data"}")
+            ui.label(summary, "Confidence: ${estimate.confidence.label}", 16f, medium = true)
+            if (estimate.intervals > 0) {
+                val liters = java.math.BigDecimal(estimate.volumeMl, 3).stripTrailingZeros().toPlainString()
+                ui.label(summary, "Sample: ${estimate.distanceKm} km · $liters L · ${estimate.intervals} intervals", 14f, ui.muted)
+            }
+            ui.label(summary, "Confidence reflects sample size, not measured accuracy. Unrecorded fills and tank level can distort estimates.", 14f, ui.muted)
+            if (!car.archived) ui.action(summary, "Reset Fuel Estimation") {
+                confirm("Reset fuel estimation?", "Start a new estimate with the next fuel entries. All existing mileage, purchases and expenses stay unchanged.") {
+                    repo.resetEstimation(car.id)
+                    refresh()
+                }
+            }
+            val trend = stats.trend
+            ui.label(summary, "Estimated km/L · rolling trend", 18f, medium = true)
             if (trend.none { it.estimate != null }) ui.label(summary, "Insufficient data for a trend.", 14f, ui.muted)
             else {
                 summary.addView(DashboardChart(this, ui, DashboardChart.Kind.LINE,
                     trend.map { it.date.substring(5) }, trend.map { it.estimate?.toFloat() }).apply {
                     contentDescription = "Estimated km/L: " + trend.joinToString { "${it.date}: ${it.estimate?.toPlainString() ?: "Unknown"}" }
                 }, LinearLayout.LayoutParams(-1, ui.dp(140)))
-                ui.label(summary, "Latest interval: ${trend.last().estimate?.let { "${it.toPlainString()} km/L" } ?: "Insufficient data"}", 14f, ui.muted)
             }
         }
         val range = period.range(today())

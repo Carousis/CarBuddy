@@ -137,6 +137,11 @@ internal object BackupRestore {
         }
         // Only after the commit point; unused originals are safe to remove now.
         oldPhotos.forEach { File(context.filesDir, it).delete() }
+        // Estimation reset is local display state, not part of a portable backup.
+        // A restored dataset starts with a fresh rolling window, not a stale device cutoff.
+        try {
+            context.getSharedPreferences("fuel_estimation", Context.MODE_PRIVATE).edit().clear().commit()
+        } catch (_: Exception) { /* The restored records remain intact. */ }
         // Rebuild device-specific notifications instead of importing stale delivery/permission state.
         try {
             context.getSharedPreferences("reminder_delivery", Context.MODE_PRIVATE).edit().clear().commit()

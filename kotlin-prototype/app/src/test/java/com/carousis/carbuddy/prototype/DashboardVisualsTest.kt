@@ -27,12 +27,12 @@ class DashboardVisualsTest {
         assertEquals(12, expenseMonths(entries, "1886-01-01" to "2027-01-01").size)
     }
 
-    @Test fun fuelIntervalsUseExistingAccumulatorAndKeepUnknownGaps() {
-        fun fuel(id: String, km: Long, ml: Long) = FuelRecord(id, "2026-12-31", km, id, "Gas", ml, 10000, null, 0)
-        val result = fuelTrend(listOf(fuel("a", 100, 10000), fuel("b", 200, 10000),
-            fuel("c", 200, 5000), fuel("d", 400, 20000)))
-        assertEquals(listOf("10.0", null, "10.0"), result.map { it.estimate?.toPlainString() })
-        assertTrue(fuelTrend(emptyList()).isEmpty())
+    @Test fun fuelTrendUsesWeightedRollingWindowIncludingStationaryTopUps() {
+        fun fuel(km: Long, ml: Long) = FuelSample(km, ml, 10000, "2026-12-31")
+        val result = rollingFuelTrend(listOf(fuel(100, 10000), fuel(200, 10000),
+            fuel(200, 5000), fuel(400, 20000)))
+        assertEquals(listOf("10.0", "6.7", "8.6"), result.map { it.estimate?.toPlainString() })
+        assertTrue(rollingFuelTrend(emptyList()).isEmpty())
     }
 
     @Test fun progressUsesMostAdvancedKnownIntervalAndDoesNotChangeDueStatus() {

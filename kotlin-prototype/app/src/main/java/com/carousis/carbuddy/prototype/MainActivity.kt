@@ -449,8 +449,9 @@ class MainActivity : Activity() {
             val range = FuelPeriod.MONTH.range(today())
             val total = expenseSummary(db.expenseReport.entries(ExpenseFilter(active.id, range)))
             metric(if (total.incomplete > 0) "Month · incomplete" else "This month", expenseMoney(total.known))
-            val fuel = db.fuel.statistics(active.id, range)
-            metric("Est. fuel economy", fuel.estimatedKmPerLiter?.let { "${it.toPlainString()} km/L" } ?: "—")
+            val fuel = db.fuel.currentEstimate(active.id)
+            metric(if (fuel.kmPerLiter == null) "Est. fuel economy" else "Fuel · ${fuel.confidence.label}",
+                fuel.kmPerLiter?.let { "${it.toPlainString()} km/L" } ?: "—")
         } catch (_: Exception) { metric("Expenses", "Unavailable") }
 
         val actions = section(false)

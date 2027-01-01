@@ -17,7 +17,8 @@ internal class Store(context: Context, private val onChanged: () -> Unit = {}) :
     }
     private var closed = false
     val maintenance = MaintenanceRepository(db, onChanged = onChanged)
-    val fuel = FuelRepository(db, onChanged = onChanged)
+    val fuel = FuelRepository(db, onChanged = onChanged,
+        resetPreferences = context.applicationContext.getSharedPreferences("fuel_estimation", Context.MODE_PRIVATE))
     val expenses = ExpenseRepository(db)
     val expenseReport = ExpenseReport(db)
     val services = ServiceRepository(db, onChanged = onChanged)

@@ -37,17 +37,6 @@ internal fun expenseMonths(entries: List<ExpenseEntry>, range: Pair<String, Stri
     return result
 }
 
-internal data class FuelPoint(val date: String, val estimate: BigDecimal?)
-
-internal fun fuelTrend(chronological: List<FuelRecord>): List<FuelPoint> =
-    chronological.zipWithNext().map { (first, next) ->
-        val stats = FuelStatsAccumulator().apply {
-            add(first.km, first.volumeMl, first.totalPrice)
-            add(next.km, next.volumeMl, next.totalPrice)
-        }.result()
-        FuelPoint(next.date, stats.estimatedKmPerLiter)
-    }
-
 internal fun chartPalette(ui: UiStyle): IntArray = intArrayOf(
     ui.accentText, if (ui.dark) 0xff65c7a5.toInt() else 0xff208469.toInt(), ui.due,
     if (ui.dark) 0xffbca4f5.toInt() else 0xff7857bd.toInt(), ui.overdue, ui.muted

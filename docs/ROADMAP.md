@@ -54,6 +54,10 @@ Owner selected personal use, approved the six-step breakdown and requested audit
 
 Gate: relevant automated and practical owner-device checks reported honestly; individual case outcomes are not inferred from general .06 acceptance. Backup/restore normal workflow verified with disposable data, updates preserve records, real-device/head-unit measurements recorded when available. No public-release or app-ID migration requirement.
 
+### Personal baseline follow-up — 0.0.5.05
+
+Owner authorized weighted rolling fuel estimates, sample confidence and non-destructive reset on main, then sync to feature/obd2. See [fuel estimate revision](FUEL_ESTIMATION.md). Host 15/15 PASS; Kotlin/device accuracy remains unverified. No OBD work or runtime schema change.
+
 ## 6 — OBD2 diagnostics (experimental branch)
 
 Owner approved Phase 6.0 repository transition only: fast-forward main to the stabilized Kotlin Personal .04 baseline plus CI/docs transition, retain migration history and create feature/obd2. Kotlin Native CI runs on main and feature/obd2; legacy Flutter CI restricted to historical branch. No runtime/permission/schema/version change or OBD implementation. See [Phase 6 scope and verification](PHASE_6_SCOPE.md).
