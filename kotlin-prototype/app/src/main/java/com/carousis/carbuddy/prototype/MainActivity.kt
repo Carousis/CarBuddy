@@ -44,6 +44,11 @@ class MainActivity : Activity() {
         get() = resources.configuration.run {
             orientation == Configuration.ORIENTATION_LANDSCAPE && screenWidthDp >= 720 && fontScale <= 1.3f
         }
+    private val wideOverview: Boolean
+        get() = resources.configuration.run {
+            orientation == Configuration.ORIENTATION_LANDSCAPE &&
+                screenWidthDp - (if (wideNavigation) railWidth else 0) >= 500 && fontScale <= 1.3f
+        }
     private var resumedOnce = false
     private val reportScreen by lazy { ExpenseReportScreen(this, ::render, ::openExpenseSource) }
     private val expenseScreen by lazy { ExpenseScreen(this, ::render) }
@@ -222,12 +227,11 @@ class MainActivity : Activity() {
             fontScale <= 1.15f && if (orientation == Configuration.ORIENTATION_LANDSCAPE)
                 screenWidthDp >= 720 && screenHeightDp >= 400 else screenHeightDp >= 700 && screenWidthDp >= 340
         }
-        val wideDashboard = rail && resources.configuration.run {
-            screenHeightDp >= 400 && fontScale <= 1.15f
-        } && !serviceScreen.isOpen && !fuelScreen.isOpen && !expenseScreen.isOpen &&
+        val wideDashboard = wideOverview && !serviceScreen.isOpen && !fuelScreen.isOpen && !expenseScreen.isOpen &&
             !reportScreen.isOpen && (page == Page.EXPENSES ||
             (page == Page.MAINTENANCE && maintenanceScreen.isOverview))
-        val directBody = compactHome || wideDashboard
+        // Only very short windows need one outer scroll instead of bounded panes.
+        val directBody = compactHome || (wideDashboard && resources.configuration.screenHeightDp >= 280)
         if (plainHome || wideDashboard) body.setPadding(dp(8), dp(6), dp(8), dp(6))
         val root = LinearLayout(this).apply {
             orientation = if (rail) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
@@ -322,14 +326,17 @@ class MainActivity : Activity() {
         }
     }
 
-    // A fixed header with independently scrollable panes, not nested page scrolls.
+    // Keep two columns even in short windows, but never nest scroll containers.
     internal fun dashboardPanes(parent: LinearLayout, leftWeight: Float): Pair<LinearLayout, LinearLayout> {
+        val independent = parent.parent !is ScrollView
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        parent.addView(row, LinearLayout.LayoutParams(-1, 0, 1f))
+        parent.addView(row, if (independent) LinearLayout.LayoutParams(-1, 0, 1f)
+            else LinearLayout.LayoutParams(-1, -2))
         fun pane(weight: Float, gap: Int): LinearLayout {
             val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            row.addView(scroll(content).apply { isFillViewport = true },
-                LinearLayout.LayoutParams(0, -1, weight).apply { marginEnd = dp(gap) })
+            val panel = if (independent) scroll(content).apply { isFillViewport = true } else content
+            row.addView(panel, LinearLayout.LayoutParams(0, if (independent) -1 else -2, weight)
+                .apply { marginEnd = dp(gap) })
             return content
         }
         return pane(leftWeight, 8) to pane(1f - leftWeight, 0)
@@ -372,10 +379,7 @@ class MainActivity : Activity() {
             }
             return
         }
-        val wide = resources.configuration.run {
-            orientation == Configuration.ORIENTATION_LANDSCAPE &&
-                screenWidthDp - (if (wideNavigation) railWidth else 0) >= 500 && fontScale <= 1.3f
-        }
+        val wide = wideOverview
         val sections = LinearLayout(this).apply { orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL }
         body.addView(sections, LinearLayout.LayoutParams(-1, -2))
         fun section(first: Boolean) = LinearLayout(this).apply {

@@ -1,6 +1,6 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline candidate: 0.0.5.02-kotlin (Phase 5.3 personal mode and UI rework). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `migration/kotlin-native`. Baseline candidate: 0.0.5.03-kotlin (Phase 5.3 personal mode and UI rework). This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2026-12-31, host regression
 
@@ -125,6 +125,16 @@ Owner reports .01 installed and safe on phone (general acceptance only). Base cd
 | P53-009 (A/D/S) | Expenses in the same orientations: fixed shortcuts in wide landscape, left filters/total/donut/monthly, right at most five latest matching transactions; All Expenses opens full filtered report with existing pagination and drill-down; empty, unknown cost and zero data handled. Rotate portrait/back: retain filters and totals; no phantom rows or record changes, full histories/edit forms scroll. | New adaptive dashboard Android test added, NOT RUN; physical fit NOT RUN |
 
 Repeat applicable P53-001–007 and prior regression. Expected APK `car_buddy_kotlin_test_0.0.5.02_universal_release.apk` after CI succeeds; install in place. No performance claim before physical head-unit measurement.
+
+## QA run — 2027-01-01, Phase 5.3 / 0.0.5.03
+
+Owner reports .02 looked unchanged; actual device dimensions not measured. Baseline b2165c7aa2473bba25a1141dba04faaf01fd78bc. Shared Home landscape predicate for both overview pages; height now determines scroll strategy rather than layout. P53-008/009 still apply; add the following regression.
+
+| ID | Test / expected | Evidence |
+|---|---|---|
+| P53-010 (A/D/S) | Rotate Home, Maintenance and Expenses at 780×360 dp (rail), 640×360 dp (bottom navigation), 1024×600 dp: all three show two columns when available content width >=500 dp and font scale <=1.3; dashboard panes scroll independently. At 640×240 dp keep columns under one outer scroll. Portrait and insufficient width/large font remain stacked; details and forms reachable, filters/data intact. | Extended Android adaptive dashboard test for both menus, NOT RUN; real-device checks NOT RUN |
+
+Host 12/12 SQLite tests PASS; regenerated schema v4 unchanged. Android SDK/Gradle/compiler/ADB unavailable; Android test/compile/lint/build/size not run locally. Expected APK `car_buddy_kotlin_test_0.0.5.03_universal_release.apk`. Install in place after successful CI; check version and both landscape overview screens. No CI polling.
 
 ## How to run and report
 

@@ -119,6 +119,11 @@ class PersonalDashboardTest {
                 }
                 click("Maintenance")
                 separate(named("Add schedule"), named("Oil · Due"))
+                // Short landscape with and without a navigation rail must match Home.
+                rotate("w780dp-h360dp-land")
+                separate(named("Add schedule"), named("Oil · Due"))
+                rotate("w640dp-h360dp-land")
+                separate(named("Add schedule"), named("Oil · Due"))
                 click("Filter: All")
                 choose(1)
                 assertFalse(views(content()).filterIsInstance<TextView>().any { it.text.toString() == "Filter · Up to date" })
@@ -132,6 +137,14 @@ class PersonalDashboardTest {
                 separate(named("Filter: Needs attention"), named("Oil · Due"))
 
                 click("Expenses")
+                separate(named("Total expenses"), named("Recent transactions"))
+                rotate("w780dp-h360dp-land")
+                separate(named("Total expenses"), named("Recent transactions"))
+                rotate("w640dp-h360dp-land")
+                separate(named("Total expenses"), named("Recent transactions"))
+                rotate("w640dp-h240dp-land")
+                assertSame(pane(named("Total expenses")), pane(named("Recent transactions")))
+                rotate("w640dp-h360dp-land")
                 separate(named("Total expenses"), named("Recent transactions"))
                 assertEquals(2, views(content()).filterIsInstance<DashboardChart>().count())
                 assertEquals(5, views(content()).filterIsInstance<Button>().count { it.text.toString() == "Open record" })

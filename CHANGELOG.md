@@ -2,6 +2,11 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.03 — Phase 5.3 landscape activation fix (test)
+- Owner reports .02 overview layout did not change. Source inspection found Maintenance/Expenses required a navigation rail, >=400 dp height and font scale <=1.15, unlike Home.
+- Share Home's existing landscape predicate: >=500 dp available content width (subtract rail only when present), font scale <=1.3. Use independent panes at >=280 dp height; very short windows keep columns with one outer scroll. Portrait and child screens remain unchanged.
+- Extend adaptive dashboard regression with 780×360 and 640×360 dp landscape (with/without rail), 640×240 dp short-window fallback. Host SQLite 12/12 PASS, schema unchanged; Android tests/build/lint and device results NOT RUN locally. No CI polling, dependency/schema/ID/signing changes.
+
 ## 0.0.5.02 — Phase 5.3 adaptive Maintenance and Expenses (test)
 - Owner reports .01 installed safely on phone; requests both overview menus adapt to portrait/landscape like Home.
 - Landscape at >=720×400 dp and normal font (<=1.15): fixed navigation/header, Maintenance vehicle/status/actions/filter on left and schedule cards on right; Expenses fixed shortcuts, filters/total/charts on left and five latest filtered transactions with source drill-down/full report on right. Each pane scrolls independently only as needed; no outer page scroll. Smaller displays, large fonts, portrait and detail/history/forms retain scrollable stacked layouts.
