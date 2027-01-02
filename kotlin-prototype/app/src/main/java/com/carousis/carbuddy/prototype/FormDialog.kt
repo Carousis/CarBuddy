@@ -31,7 +31,7 @@ internal class FormDialog(
     init {
         setTitle(title)
         setView(activity.scroll(form))
-        setButton(BUTTON_NEGATIVE, "Cancel", null as DialogInterface.OnClickListener?)
+        setButton(BUTTON_NEGATIVE, activity.getString(R.string.text_cancel_77dfd), null as DialogInterface.OnClickListener?)
         setButton(BUTTON_POSITIVE, positive, null as DialogInterface.OnClickListener?)
         setCanceledOnTouchOutside(false)
     }
@@ -42,10 +42,10 @@ internal class FormDialog(
             return
         }
         if (discardDialog?.isShowing == true) return
-        discardDialog = AlertDialog.Builder(activity).setTitle("Discard changes?")
-            .setMessage("Your unsaved changes will be lost.")
-            .setNegativeButton("Keep editing", null)
-            .setPositiveButton("Discard") { _, _ -> dismiss() }
+        discardDialog = AlertDialog.Builder(activity).setTitle(activity.getString(R.string.text_discard_changes_d3f0b))
+            .setMessage(activity.getString(R.string.text_your_unsaved_changes_will_be_lost_239d1))
+            .setNegativeButton(activity.getString(R.string.text_keep_editing_d4d9e), null)
+            .setPositiveButton(activity.getString(R.string.text_discard_36fff)) { _, _ -> dismiss() }
             .show()
     }
 

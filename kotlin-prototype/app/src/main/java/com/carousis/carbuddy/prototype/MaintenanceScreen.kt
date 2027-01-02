@@ -74,8 +74,8 @@ internal class MaintenanceScreen(
             filter = DashboardFilter.ALL
         }
         if (car == null) {
-            text(parent, "Create your car profile in Settings.")
-            button(parent, if (MULTI_VEHICLE_ENABLED) "Open Garage" else "Car Profile", openGarage)
+            text(parent, activity.getString(R.string.text_create_your_car_profile_in_settings_64c85))
+            button(parent, if (MULTI_VEHICLE_ENABLED) activity.getString(R.string.text_open_garage_842c5) else activity.getString(R.string.text_car_profile_8c427), openGarage)
             return@with
         }
         val repo = store.maintenance
@@ -85,18 +85,18 @@ internal class MaintenanceScreen(
         if (selected == null) {
             val vehicle = ui.card(controlsParent, compact = true)
             if (MULTI_VEHICLE_ENABLED) ui.label(vehicle, car.details.label, 22f, medium = true)
-            ui.label(vehicle, "Current odometer: ${mileage(car.km)}", 16f, ui.muted)
+            ui.label(vehicle, activity.getString(R.string.text_current_odometer_arg_77789, mileage(car.km)), 16f, ui.muted)
             val actions = ui.row(vehicle)
-            ui.compactAction(actions, "Record Service", true, icon = R.drawable.ic_maintenance) { serviceScreen.recordNew(store.services, car) }
-            ui.compactAction(actions, "Service History", icon = R.drawable.ic_history) { serviceScreen.showHistory(car) }
+            ui.compactAction(actions, activity.getString(R.string.text_record_service_3b3b7), true, icon = R.drawable.ic_maintenance) { serviceScreen.recordNew(store.services, car) }
+            ui.compactAction(actions, activity.getString(R.string.text_service_history_c9b5e), icon = R.drawable.ic_history) { serviceScreen.showHistory(car) }
         }
         if (selected != null) {
-            ui.pageHeader(parent, "Schedule details", "Back to schedules") { attempt { back(); refresh() } }
+            ui.pageHeader(parent, activity.getString(R.string.text_schedule_details_c17fe), activity.getString(R.string.text_back_to_schedules_62ec3)) { attempt { back(); refresh() } }
             showDetail(parent, repo, car, repo.scheduleDetail(car.id, selected))
         } else {
             val dashboard = repo.dashboard(car.id)
             val summary = ui.card(controlsParent, compact = true)
-            ui.label(summary, "Maintenance status", 18f, medium = true)
+            ui.label(summary, activity.getString(R.string.text_maintenance_status_a4855), 18f, medium = true)
             val counts = ui.row(summary)
             fun count(label: String, count: Int, color: Int) {
                 val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -104,23 +104,23 @@ internal class MaintenanceScreen(
                 ui.label(column, count.toString(), 25f, color, true)
                 ui.label(column, label, 12f, ui.muted)
             }
-            count("Overdue", dashboard.count(DashboardStatus.OVERDUE), ui.overdue)
-            count("Due / soon", dashboard.count(DashboardStatus.DUE) + dashboard.count(DashboardStatus.DUE_SOON), ui.due)
-            count("Up to date", dashboard.count(DashboardStatus.UP_TO_DATE), ui.accentText)
+            count(activity.getString(R.string.text_overdue_07217), dashboard.count(DashboardStatus.OVERDUE), ui.overdue)
+            count(activity.getString(R.string.text_due_soon_73e92), dashboard.count(DashboardStatus.DUE) + dashboard.count(DashboardStatus.DUE_SOON), ui.due)
+            count(activity.getString(R.string.text_up_to_date_82fb1), dashboard.count(DashboardStatus.UP_TO_DATE), ui.accentText)
             val controls = ui.row(summary)
-            ui.compactAction(controls, "Add schedule", primary = true, icon = R.drawable.ic_add) { attempt { chooseTemplate(repo, car) } }
-            ui.compactAction(controls, "Filter: ${filter.label}", icon = R.drawable.ic_filter) {
-                AlertDialog.Builder(this).setTitle("Filter schedules").setSingleChoiceItems(
-                    DashboardFilter.entries.map { it.label }.toTypedArray(), filter.ordinal
+            ui.compactAction(controls, activity.getString(R.string.text_add_schedule_e9561), primary = true, icon = R.drawable.ic_add) { attempt { chooseTemplate(repo, car) } }
+            ui.compactAction(controls, activity.getString(R.string.text_filter_arg_4a5de, localText.label(filter)), icon = R.drawable.ic_filter) {
+                AlertDialog.Builder(this).setTitle(activity.getString(R.string.text_filter_schedules_09700)).setSingleChoiceItems(
+                    DashboardFilter.entries.map { localText.label(it) }.toTypedArray(), filter.ordinal
                 ) { dialog, index ->
                     dialog.dismiss()
                     filter = DashboardFilter.entries[index]
                     refresh()
-                }.setNegativeButton("Cancel", null).show()
+                }.setNegativeButton(activity.getString(R.string.text_cancel_77dfd), null).show()
             }
             val entries = dashboard.filtered(filter)
-            if (dashboard.entries.isEmpty()) text(entriesParent, "No schedules yet. Add one to start tracking maintenance.")
-            else if (entries.isEmpty()) text(entriesParent, "No schedules match this filter.")
+            if (dashboard.entries.isEmpty()) text(entriesParent, activity.getString(R.string.text_no_schedules_yet_add_one_to_start_tracking_70550))
+            else if (entries.isEmpty()) text(entriesParent, activity.getString(R.string.text_no_schedules_match_this_filter_980b3))
             for (entry in entries) {
                 val card = ui.card(entriesParent, compact = true)
                 val statusColor = when (entry.status) {
@@ -129,7 +129,7 @@ internal class MaintenanceScreen(
                     DashboardStatus.UP_TO_DATE -> ui.accentText
                     else -> ui.muted
                 }
-                ui.action(card, "${entry.name} · ${entry.status.label}") {
+                ui.action(card, "${localText.scheduleName(entry.templateId, entry.name)} · ${localText.label(entry.status)}") {
                     detailId = entry.id
                     refresh()
                 }.apply {
@@ -139,7 +139,7 @@ internal class MaintenanceScreen(
                 }
                 ui.label(card, dueLabel(entry.due), 14f, ui.muted)
                 entry.progress?.let { ui.addProgress(card, it, statusColor) }
-                entry.snoozedUntil?.let { ui.label(card, "Reminders snoozed until ${snoozeLabel(it)}", 14f, ui.muted) }
+                entry.snoozedUntil?.let { ui.label(card, activity.getString(R.string.text_reminders_snoozed_until_arg_edc5a, snoozeLabel(it)), 14f, ui.muted) }
             }
         }
     }
@@ -148,8 +148,8 @@ internal class MaintenanceScreen(
         val plan = detail.plan
         val entry = detail.entry
         val card = ui.card(parent)
-        ui.label(card, entry.name, 24f, medium = true)
-        ui.label(card, entry.status.label, 18f, when (entry.status) {
+        ui.label(card, localText.scheduleName(entry.templateId, entry.name), 24f, medium = true)
+        ui.label(card, localText.label(entry.status), 18f, when (entry.status) {
             DashboardStatus.OVERDUE -> ui.overdue
             DashboardStatus.DUE, DashboardStatus.DUE_SOON -> ui.due
             DashboardStatus.UP_TO_DATE -> ui.accentText
@@ -161,53 +161,53 @@ internal class MaintenanceScreen(
         if (entry.due.originalDate != entry.due.dueDate || entry.due.originalKm != entry.due.dueKm) {
             val original = listOfNotNull(entry.due.originalDate?.let(displayDates::format),
                 entry.due.originalKm?.let(::mileage)).joinToString(" · ")
-            text(parent, "Original due: $original")
+            text(parent, activity.getString(R.string.text_original_due_arg_dd64f, original))
         }
-        text(parent, if (detail.completedDate == null) "Initial basis" else "Latest recorded completion", 18f)
+        text(parent, if (detail.completedDate == null) activity.getString(R.string.text_initial_basis_7ba4f) else activity.getString(R.string.text_latest_recorded_completion_475e9), 18f)
         val basis = listOfNotNull(
-            if (plan.intervalValue != null || detail.completedDate != null) detail.baselineDate?.let(displayDates::format) ?: "Date unknown" else null,
+            if (plan.intervalValue != null || detail.completedDate != null) detail.baselineDate?.let(displayDates::format) ?: activity.getString(R.string.text_date_unknown_798f8) else null,
             if (plan.intervalKm != null || detail.completedDate != null) mileage(detail.baselineKm) else null)
         text(parent, basis.joinToString(" · "))
-        if (plan.enabled) ui.action(parent, "Mark as completed", primary = true, icon = R.drawable.ic_check) {
+        if (plan.enabled) ui.action(parent, activity.getString(R.string.text_mark_as_completed_88451), primary = true, icon = R.drawable.ic_check) {
             attempt { completionForm(repo, car, detail) }
         }
         if (plan.enabled) {
-            detail.snoozedUntil?.let { text(parent, "Reminders snoozed until ${snoozeLabel(it)}") }
-            ui.action(parent, if (detail.snoozedUntil == null) "Snooze reminders" else "Change snooze", icon = R.drawable.ic_bell) {
+            detail.snoozedUntil?.let { text(parent, activity.getString(R.string.text_reminders_snoozed_until_arg_edc5a, snoozeLabel(it))) }
+            ui.action(parent, if (detail.snoozedUntil == null) activity.getString(R.string.text_snooze_reminders_b9ce5) else activity.getString(R.string.text_change_snooze_2a70b), icon = R.drawable.ic_bell) {
                 snoozeDialog(repo, car, detail)
             }
-            if (detail.snoozedUntil != null) ui.action(parent, "Cancel snooze", icon = R.drawable.ic_restore) {
+            if (detail.snoozedUntil != null) ui.action(parent, activity.getString(R.string.text_cancel_snooze_23238), icon = R.drawable.ic_restore) {
                 attempt { repo.cancelSnooze(car.id, entry.id, reminderCycle(detail)); refresh() }
             }
         }
-        ui.action(parent, "Edit schedule", icon = R.drawable.ic_edit) { attempt { scheduleForm(repo, car, detail = detail) } }
-        val action = if (plan.enabled) "Disable" else "Enable"
-        button(parent, "$action schedule") {
-            confirm("$action schedule?", "History and template identity will be kept. Any current one-time adjustment or snooze will be cleared.") {
+        ui.action(parent, activity.getString(R.string.text_edit_schedule_9850b), icon = R.drawable.ic_edit) { attempt { scheduleForm(repo, car, detail = detail) } }
+        val action = if (plan.enabled) activity.getString(R.string.text_disable_9a7d4) else activity.getString(R.string.text_enable_20063)
+        button(parent, activity.getString(R.string.text_arg_schedule_0049d, action)) {
+            confirm("$action schedule?", activity.getString(R.string.text_history_and_template_identity_will_be_kept_ef78b)) {
                 repo.setScheduleEnabled(car.id, entry.id, !plan.enabled)
                 refresh()
             }
         }
-        ui.label(parent, "Completion history", 20f, medium = true)
+        ui.label(parent, activity.getString(R.string.text_completion_history_c64ae), 20f, medium = true)
         val history = repo.completionHistory(car.id, entry.id)
-        if (history.isEmpty()) text(parent, "No completions recorded.")
+        if (history.isEmpty()) text(parent, activity.getString(R.string.text_no_completions_recorded_bf26d))
         history.forEachIndexed { index, completion ->
             val historyCard = ui.card(parent)
             val title = "${displayDates.format(completion.date)} · ${mileage(completion.km)}"
             if (completion.correctable) {
                 ui.recordHeader(historyCard, title,
-                    "Correct completion" to { attempt { completionForm(repo, car, detail, completion) } },
-                    "Remove completion" to {
-                        confirm("Remove completion?", "Remove this simple service record and recalculate the maintenance schedule? Unrelated readings will be kept.") {
+                    activity.getString(R.string.text_correct_completion_27dcb) to { attempt { completionForm(repo, car, detail, completion) } },
+                    activity.getString(R.string.text_remove_completion_cffd7) to {
+                        confirm(activity.getString(R.string.text_remove_completion_1e362), activity.getString(R.string.text_remove_this_simple_service_record_and_reca_13050)) {
                             repo.removeCompletion(car.id, entry.id, completion.id)
                             refresh()
                         }
                     })
             } else ui.recordHeader(historyCard, title)
-            if (index == 0) ui.label(historyCard, "Latest", 14f, ui.accentText)
+            if (index == 0) ui.label(historyCard, activity.getString(R.string.text_latest_decd7), 14f, ui.accentText)
             completion.notes?.let { ui.label(historyCard, it, 15f) }
             if (!completion.correctable && completion.serviceId != null) {
-                ui.action(historyCard, "Open Service Record", icon = R.drawable.ic_forward) {
+                ui.action(historyCard, activity.getString(R.string.text_open_service_record_30a5e), icon = R.drawable.ic_forward) {
                     attempt { serviceScreen.open(car, completion.serviceId) }
                 }
             }
@@ -215,7 +215,7 @@ internal class MaintenanceScreen(
     }
 
     private fun snoozeLabel(until: Long): String =
-        SimpleDateFormat(activity.displayDates.pattern + " HH:mm", Locale.US).format(Date(until * 1000))
+        SimpleDateFormat(activity.displayDates.pattern + " HH:mm", activity.regional.locale()).format(Date(until * 1000))
 
     private fun snoozeDialog(repo: MaintenanceRepository, car: Car, detail: ScheduleDetail) = with(activity) {
         val settings = ReminderPreferences(this).load()
@@ -227,8 +227,8 @@ internal class MaintenanceScreen(
             }
         }
         val days = intArrayOf(1, 3, 7, 14, 30)
-        val dialog = AlertDialog.Builder(this).setTitle("Snooze reminders (due status unchanged)")
-            .setItems(arrayOf("Tomorrow", "3 days", "7 days", "14 days", "30 days", "Custom date")) { _, index ->
+        val dialog = AlertDialog.Builder(this).setTitle(activity.getString(R.string.text_snooze_reminders_due_status_unchanged_59cc5))
+            .setItems(arrayOf(activity.getString(R.string.text_tomorrow_1948b), activity.resources.getQuantityString(R.plurals.interval_day, 3, 3), activity.resources.getQuantityString(R.plurals.interval_day, 7, 7), activity.resources.getQuantityString(R.plurals.interval_day, 14, 14), activity.resources.getQuantityString(R.plurals.interval_day, 30, 30), activity.getString(R.string.text_custom_date_a39a9))) { _, index ->
                 if (index < days.size) {
                     save(addCalendarInterval(today(), days[index], "day"))
                 } else {
@@ -241,7 +241,7 @@ internal class MaintenanceScreen(
                     picker.setOnDismissListener { if (formDialog === picker) formDialog = null }
                     picker.show()
                 }
-            }.setNegativeButton("Cancel", null)
+            }.setNegativeButton(activity.getString(R.string.text_cancel_77dfd), null)
             .create()
         formDialog = dialog
         dialog.setOnDismissListener { if (formDialog === dialog) formDialog = null }
@@ -253,30 +253,30 @@ internal class MaintenanceScreen(
     ) = with(activity) {
         val content = column()
         if (MULTI_VEHICLE_ENABLED) ui.label(content, car.details.label, 22f, medium = true)
-        ui.label(content, detail.entry.name, 18f, medium = true)
-        val date = dateField(content, "Date completed", previous?.date ?: today())
-        val km = field(content, "Actual odometer (km, required)", previous?.km?.toString(), true)
-        ui.label(content, "Last recorded: ${mileage(car.km)}", 14f, ui.muted)
-        val notes = field(content, "Notes (optional)", previous?.notes)
+        ui.label(content, localText.scheduleName(detail.entry.templateId, detail.entry.name), 18f, medium = true)
+        val date = dateField(content, activity.getString(R.string.text_date_completed_3875d), previous?.date ?: today())
+        val km = distanceField(content, activity.getString(R.string.text_actual_odometer_arg_required_168ce, displayUnits.distance.symbol), previous?.km)
+        ui.label(content, activity.getString(R.string.text_last_recorded_arg_8ffaa, mileage(car.km)), 14f, ui.muted)
+        val notes = field(content, activity.getString(R.string.text_notes_optional_4d56c), previous?.notes)
         val previewCard = ui.card(content)
-        ui.label(previewCard, "Next regular interval from this completion", 16f, medium = true)
+        ui.label(previewCard, activity.getString(R.string.text_next_regular_interval_from_this_completion_294ce), 16f, medium = true)
         val preview = ui.label(previewCard, "", 16f)
-        ui.label(content, "Older completions may leave the current schedule unchanged. No cost is recorded.", 14f, ui.muted)
-        fun readDate() = (readIsoDate(date) ?: error("Enter the completion date.")).also {
+        ui.label(content, activity.getString(R.string.text_older_completions_may_leave_the_current_sc_9864d), 14f, ui.muted)
+        fun readDate() = (readIsoDate(date) ?: error(activity.getString(R.string.text_enter_the_completion_date_7a5e9))).also {
             validateHistoryDate(it, today())
         }
-        fun readKm() = (km.number("actual mileage") ?: error("Enter the actual odometer reading.")).also {
-            require(it in 0..999999999) { "Enter a valid nonnegative odometer reading." }
+        fun readKm() = (readDistance(km) ?: error(activity.getString(R.string.text_enter_the_actual_odometer_reading_cf43f))).also {
+            require(it in 0..999999999) { activity.getString(R.string.text_enter_a_valid_nonnegative_odometer_reading_65a30) }
         }
         fun updatePreview() {
             preview.text = try {
                 val due = calculateMaintenanceDue(detail.plan, today(), car.km, readDate(), readKm())
                 listOfNotNull(
-                    if (detail.plan.intervalValue != null) due.originalDate?.let(displayDates::format) ?: "Date unknown" else null,
+                    if (detail.plan.intervalValue != null) due.originalDate?.let(displayDates::format) ?: activity.getString(R.string.text_date_unknown_798f8) else null,
                     if (detail.plan.intervalKm != null) mileage(due.originalKm) else null
                 ).joinToString(" · ")
             } catch (e: Exception) {
-                e.message ?: "Enter valid completion details."
+                activity.localizedError(e) ?: activity.getString(R.string.text_enter_valid_completion_details_dfd95)
             }
         }
         val watcher = object : TextWatcher {
@@ -288,8 +288,8 @@ internal class MaintenanceScreen(
         km.addTextChangedListener(watcher)
         updatePreview()
         val initial = formValues(content)
-        val dialog = FormDialog(this, if (previous == null) "Complete maintenance" else "Correct completion",
-            content, if (previous == null) "Complete maintenance" else "Save correction") {
+        val dialog = FormDialog(this, if (previous == null) activity.getString(R.string.text_complete_maintenance_37b53) else activity.getString(R.string.text_correct_completion_27dcb),
+            content, if (previous == null) activity.getString(R.string.text_complete_maintenance_37b53) else activity.getString(R.string.text_save_correction_c66c5)) {
             formValues(content) != initial
         }
         formDialog = dialog
@@ -300,7 +300,7 @@ internal class MaintenanceScreen(
             save.setOnClickListener {
                 if (!dialog.isShowing || !save.isEnabled) return@setOnClickListener
                 if (km.raw() == null) {
-                    km.error = "Enter the actual odometer reading."
+                    km.error = activity.getString(R.string.text_enter_the_actual_odometer_reading_cf43f)
                     km.requestFocus()
                     return@setOnClickListener
                 }
@@ -322,16 +322,16 @@ internal class MaintenanceScreen(
     private fun chooseTemplate(repo: MaintenanceRepository, car: Car) = with(activity) {
         val content = column()
         if (MULTI_VEHICLE_ENABLED) ui.label(content, car.details.label, 22f, medium = true)
-        text(content, "Starter intervals are examples. Adjust them for your vehicle.")
-        val picker = AlertDialog.Builder(this).setTitle("Add schedule")
-            .setView(scroll(content)).setNegativeButton("Cancel", null).create()
-        button(content, "Custom schedule") {
+        text(content, activity.getString(R.string.text_starter_intervals_are_examples_adjust_them_9218d))
+        val picker = AlertDialog.Builder(this).setTitle(activity.getString(R.string.text_add_schedule_e9561))
+            .setView(scroll(content)).setNegativeButton(activity.getString(R.string.text_cancel_77dfd), null).create()
+        button(content, activity.getString(R.string.text_custom_schedule_acb83)) {
             picker.dismiss()
             scheduleForm(repo, car)
         }
         for (template in repo.scheduleTemplates(car.id)) {
-            val suffix = if (template.added) " (already added)" else ""
-            button(content, template.plan.name + suffix) {
+            val suffix = if (template.added) activity.getString(R.string.text_already_added_d105c) else ""
+            button(content, localText.scheduleName(template.id, template.plan.name) + suffix) {
                 picker.dismiss()
                 scheduleForm(repo, car, template)
             }.isEnabled = !template.added
@@ -352,10 +352,11 @@ internal class MaintenanceScreen(
         val editing = detail != null
         val content = column()
         if (MULTI_VEHICLE_ENABLED) ui.label(content, car.details.label, 22f, medium = true)
-        val name = field(content, "Task name", old.name)
-        text(content, "Interval mode")
+        val initialName = localText.scheduleName(detail?.entry?.templateId ?: template?.id, old.name)
+        val name = field(content, activity.getString(R.string.text_task_name_c78d2), initialName)
+        text(content, activity.getString(R.string.text_interval_mode_34d88))
         val mode = Spinner(this).apply {
-            adapter = ArrayAdapter(this@with, android.R.layout.simple_spinner_dropdown_item, listOf("Mileage", "Time", "Both"))
+            adapter = ArrayAdapter(this@with, android.R.layout.simple_spinner_dropdown_item, listOf(activity.getString(R.string.text_mileage_f67a0), activity.getString(R.string.text_time_6c82e), activity.getString(R.string.text_both_1f469)))
             setSelection(when {
                 old.intervalKm != null && old.intervalValue != null -> 2
                 old.intervalValue != null -> 1
@@ -368,19 +369,19 @@ internal class MaintenanceScreen(
             content.addView(this)
         }
         val kmGroup = group()
-        val intervalKm = field(kmGroup, "Mileage interval (km)", old.intervalKm?.toString(), true)
+        val intervalKm = distanceField(kmGroup, activity.getString(R.string.text_mileage_interval_arg_1450c, displayUnits.distance.symbol), old.intervalKm)
         val timeGroup = group()
-        val intervalTime = field(timeGroup, "Time interval", old.intervalValue?.toString(), true)
+        val intervalTime = field(timeGroup, activity.getString(R.string.text_time_interval_28e04), old.intervalValue?.toString(), true)
         val units = listOf("day", "month", "year")
-        text(timeGroup, "Time unit")
+        text(timeGroup, activity.getString(R.string.text_time_unit_a630c))
         val unit = Spinner(this).apply {
-            adapter = ArrayAdapter(this@with, android.R.layout.simple_spinner_dropdown_item, units)
+            adapter = ArrayAdapter(this@with, android.R.layout.simple_spinner_dropdown_item, units.map(localText::timeUnit))
             setSelection(units.indexOf(old.intervalUnit ?: "month").coerceAtLeast(0))
         }
         timeGroup.addView(unit, -1, -2)
-        ui.label(content, "Initial tracking basis", 20f, medium = true)
+        ui.label(content, activity.getString(R.string.text_initial_tracking_basis_20764), 20f, medium = true)
         val automatic = CheckBox(this).apply {
-            text = "Use current date & mileage"
+            text = activity.getString(R.string.text_use_current_date_mileage_88342)
             isChecked = !editing
             visibility = if (editing) View.GONE else View.VISIBLE
         }
@@ -388,34 +389,34 @@ internal class MaintenanceScreen(
         if (!editing) text(content, "${displayDates.format(openedDate)} · ${mileage(currentKm)}", 14f)
         val manual = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(manual)
-        val initialDate = dateField(manual, "Initial date", if (editing) old.initialDate else openedDate)
-        val initialKm = field(manual, "Initial mileage (km)", (if (editing) old.initialKm else currentKm)?.toString(), true)
+        val initialDate = dateField(manual, activity.getString(R.string.text_initial_date_54588), if (editing) old.initialDate else openedDate)
+        val initialKm = distanceField(manual, activity.getString(R.string.text_initial_mileage_arg_dbd89, displayUnits.distance.symbol), if (editing) old.initialKm else currentKm)
         manual.visibility = if (editing) View.VISIBLE else View.GONE
-        if (detail?.completedDate != null) text(content, "Recorded completion takes priority over the initial basis.", 14f)
-        ui.label(content, "Warning thresholds", 20f, medium = true)
+        if (detail?.completedDate != null) text(content, activity.getString(R.string.text_recorded_completion_takes_priority_over_th_2026b), 14f)
+        ui.label(content, activity.getString(R.string.text_warning_thresholds_8a4e6), 20f, medium = true)
         val kmWarningGroup = group()
-        val warningKm = field(kmWarningGroup, "Warn before (km)", old.warningKm.toString(), true)
+        val warningKm = distanceField(kmWarningGroup, activity.getString(R.string.text_warn_before_arg_8b89c, displayUnits.distance.symbol), old.warningKm)
         val timeWarningGroup = group()
-        val warningDays = field(timeWarningGroup, "Warn before (days)", old.warningDays.toString(), true)
+        val warningDays = field(timeWarningGroup, activity.getString(R.string.text_warn_before_days_96b9e), old.warningDays.toString(), true)
         val previewCard = ui.card(content)
         val preview = ui.label(previewCard, "", 16f)
 
         fun readPlan(): MaintenancePlan {
             val byKm = mode.selectedItemPosition != 1
             val byTime = mode.selectedItemPosition != 0
-            val km = if (byKm) intervalKm.number("mileage interval") ?: error("Enter a mileage interval.") else null
-            val time = if (byTime) intervalTime.intNumber("time interval") ?: error("Enter a time interval.") else null
+            val km = if (byKm) readDistance(intervalKm) ?: error(activity.getString(R.string.text_enter_a_mileage_interval_501eb)) else null
+            val time = if (byTime) intervalTime.intNumber(activity.getString(R.string.text_time_interval_ac0eb)) ?: error(activity.getString(R.string.text_enter_a_time_interval_63010)) else null
             val plan = old.copy(
-                name = name.text.toString().trim(),
+                name = name.text.toString().trim().let { if (it == initialName) old.name else it },
                 intervalKm = km,
                 intervalValue = time,
                 intervalUnit = if (time == null) null else units[unit.selectedItemPosition],
-                warningKm = if (km == null) 0 else warningKm.number("mileage warning") ?: error("Enter a mileage warning (0 or more)."),
-                warningDays = if (time == null) 0 else warningDays.intNumber("time warning") ?: error("Enter a time warning (0 or more).")
+                warningKm = if (km == null) 0 else readDistance(warningKm) ?: error(activity.getString(R.string.text_enter_a_mileage_warning_0_or_more_40bc7)),
+                warningDays = if (time == null) 0 else warningDays.intNumber(activity.getString(R.string.text_time_warning_356a2)) ?: error(activity.getString(R.string.text_enter_a_time_warning_0_or_more_dbb65))
             ).withTrackingBasis(
                 editing, automatic.isChecked, openedDate, currentKm,
                 if (automatic.isChecked) null else readIsoDate(initialDate),
-                if (automatic.isChecked) null else initialKm.number("initial mileage")
+                if (automatic.isChecked) null else readDistance(initialKm)
             )
             plan.validate(today())
             return plan
@@ -431,9 +432,9 @@ internal class MaintenanceScreen(
             preview.text = try {
                 val plan = readPlan()
                 val projected = previewSchedule(plan, today(), currentKm, detail)
-                "Preview: ${MaintenanceEntry("", plan.name, plan.enabled, projected).status.label}\n${dueLabel(projected)}"
+                activity.getString(R.string.text_preview_arg_narg_22643, localText.label(MaintenanceEntry("", plan.name, plan.enabled, projected).status), dueLabel(projected))
             } catch (e: Exception) {
-                e.message ?: "Enter valid schedule details."
+                activity.localizedError(e) ?: activity.getString(R.string.text_enter_valid_schedule_details_cc926)
             }
         }
         val watcher = object : TextWatcher {
@@ -455,7 +456,7 @@ internal class MaintenanceScreen(
         }
         updatePreview()
         val initial = formValues(content)
-        val dialog = FormDialog(this, if (editing) "Edit schedule" else "Add schedule", content, "Review") {
+        val dialog = FormDialog(this, if (editing) activity.getString(R.string.text_edit_schedule_9850b) else activity.getString(R.string.text_add_schedule_e9561), content, activity.getString(R.string.text_review_e29a7)) {
             formValues(content) != initial
         }
         formDialog = dialog
@@ -467,16 +468,16 @@ internal class MaintenanceScreen(
                 attempt {
                     val plan = readPlan()
                     val projected = previewSchedule(plan, today(), currentKm, detail)
-                    val status = MaintenanceEntry("", plan.name, plan.enabled, projected).status.label
+                    val status = localText.label(MaintenanceEntry("", plan.name, plan.enabled, projected).status)
                     val cycleWarning = if (detail != null && detail.plan.cycleChanged(plan))
-                        "\n\nChanging the interval or initial basis clears any current adjustment and snooze." else ""
+                        activity.getString(R.string.text_n_nchanging_the_interval_or_initial_basis__647af) else ""
                     review.isEnabled = false
                     reviewDialog = AlertDialog.Builder(this)
-                        .setTitle("Save ${plan.name}?")
+                        .setTitle(activity.getString(R.string.text_save_arg_acff4, plan.name))
                         .setMessage((if (MULTI_VEHICLE_ENABLED) "${car.details.label}\n" else "") +
                             "${intervalLabel(plan)}\n$status\n${dueLabel(projected)}$cycleWarning")
-                        .setNegativeButton("Back", null)
-                        .setPositiveButton("Save") { _, _ ->
+                        .setNegativeButton(activity.getString(R.string.text_back_b52b3), null)
+                        .setPositiveButton(activity.getString(R.string.text_save_efc00)) { _, _ ->
                             attempt {
                                 repo.saveSchedule(car.id, plan, id = detail?.entry?.id, templateId = template?.id)
                                 dialog.dismiss()
@@ -498,20 +499,24 @@ internal class MaintenanceScreen(
     }
 
     private fun EditText.raw() = text.toString().trim().ifEmpty { null }
-    private fun EditText.number(label: String) = raw()?.let { it.toLongOrNull() ?: error("Enter a valid number for $label.") }
-    private fun EditText.intNumber(label: String) = raw()?.let { it.toIntOrNull() ?: error("Enter a valid number for $label.") }
+    private fun EditText.number(label: String) = raw()?.let { it.toLongOrNull() ?: error(activity.getString(R.string.text_enter_a_valid_number_for_arg_77eab, label)) }
+    private fun EditText.intNumber(label: String) = raw()?.let { it.toIntOrNull() ?: error(activity.getString(R.string.text_enter_a_valid_number_for_arg_77eab, label)) }
 
-    private fun mileage(km: Long?) = km?.let { "$it km" } ?: "Mileage unknown"
+    private fun mileage(km: Long?) = km?.let { activity.displayUnits.km(it) } ?: activity.getString(R.string.text_mileage_unknown_ca81c)
 
     private fun intervalLabel(plan: MaintenancePlan) = listOfNotNull(
-        plan.intervalKm?.let { "$it km" },
-        plan.intervalValue?.let { "$it ${plan.intervalUnit}${if (it == 1) "" else "s"}" }
-    ).joinToString(" or ").let { "Every $it" }
+        plan.intervalKm?.let { activity.displayUnits.km(it) },
+        plan.intervalValue?.let { activity.resources.getQuantityString(when (plan.intervalUnit) {
+            "day" -> R.plurals.interval_day
+            "year" -> R.plurals.interval_year
+            else -> R.plurals.interval_month
+        }, it, it) }
+    ).joinToString(activity.getString(R.string.text_or_439ac)).let { activity.getString(R.string.text_every_arg_56e11, it) }
 
     private fun dueLabel(due: MaintenanceDue) = buildString {
-        val targets = listOfNotNull(due.dueDate?.let(activity.displayDates::format), due.dueKm?.let { "$it km" })
-        append(if (targets.isEmpty()) "Due: Unknown" else "Due: " + targets.joinToString(" · "))
-        if (due.missingDate) append("\nDate basis unknown")
-        if (due.missingKm) append("\nMileage basis or current mileage unknown")
+        val targets = listOfNotNull(due.dueDate?.let(activity.displayDates::format), due.dueKm?.let { activity.displayUnits.km(it) })
+        append(if (targets.isEmpty()) activity.getString(R.string.text_due_unknown_13655) else activity.getString(R.string.text_due_29f9b) + targets.joinToString(" · "))
+        if (due.missingDate) append(activity.getString(R.string.text_ndate_basis_unknown_f23cf))
+        if (due.missingKm) append(activity.getString(R.string.text_nmileage_basis_or_current_mileage_unknown_45893))
     }
 }

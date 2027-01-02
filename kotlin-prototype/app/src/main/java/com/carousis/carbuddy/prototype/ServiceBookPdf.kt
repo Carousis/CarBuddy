@@ -35,6 +35,9 @@ internal object BookFiles {
 /** A4, monochrome-readable native Canvas PDF. Page count limit bounds memory on low-RAM devices. */
 internal object ServiceBookPdf {
     fun generate(context: Context, book: ServiceBookSnapshot, format: DateDisplayFormat = DateDisplayFormat.DEFAULT): BookPdf {
+        val regional = RegionalPreferences(context)
+        val strings = regional.localizedContext(context)
+        val dates = DisplayDates(format, regional.locale())
         val file = BookFiles.create(context)
         val document = PdfDocument()
         var page: PdfDocument.Page? = null
@@ -55,8 +58,8 @@ internal object ServiceBookPdf {
         fun finishPage() {
             page?.let { p ->
                 style(9f, color = 0xff52606d.toInt())
-                p.canvas.drawText("CarBuddy · ${format.format(book.generated)}", left, 814f, paint)
-                val footer = "Page $count"
+                p.canvas.drawText("CarBuddy · ${dates.format(book.generated)}", left, 814f, paint)
+                val footer = strings.getString(R.string.text_page_arg_6654d, count)
                 p.canvas.drawText(footer, right - paint.measureText(footer), 814f, paint)
                 document.finishPage(p)
                 page = null
@@ -64,14 +67,14 @@ internal object ServiceBookPdf {
         }
         fun nextPage() {
             finishPage()
-            require(count < 200) { "Report exceeds 200 pages. Choose a shorter date range." }
+            require(count < 200) { strings.getString(R.string.text_report_exceeds_200_pages_choose_a_shorter__8c207) }
             count++
             val p = document.startPage(PdfDocument.PageInfo.Builder(595, 842, count).create())
             page = p
             style(19f, true, 0xff172b3c.toInt())
-            p.canvas.drawText("CarBuddy Service Book", left, 45f, paint)
+            p.canvas.drawText(strings.getString(R.string.text_carbuddy_service_book_c8557), left, 45f, paint)
             style(10f, color = 0xff52606d.toInt())
-            val subtitle = "${book.car.details.label} · ${format.format(book.generated)}".replace('\n', ' ')
+            val subtitle = "${book.car.details.label} · ${dates.format(book.generated)}".replace('\n', ' ')
             val fit = paint.breakText(subtitle, true, right - left, null)
             p.canvas.drawText(subtitle.take(fit), left, 62f, paint)
             paint.color = 0xffadbac5.toInt()
@@ -106,7 +109,7 @@ internal object ServiceBookPdf {
             if (book.options.photo) {
                 val photo = PhotoStore(context).thumbnail(book.car.details.photoPath)
                 vehiclePhoto = photo
-                if (photo == null) drawLine(BookLine("Vehicle photo unavailable."))
+                if (photo == null) drawLine(BookLine(strings.getString(R.string.text_vehicle_photo_unavailable_4fb8b)))
                 else {
                     ensure(125f)
                     val height = 112f
@@ -116,13 +119,13 @@ internal object ServiceBookPdf {
                     y += actualHeight + 10f
                 }
             }
-            serviceBookLines(book, format).forEach(::drawLine)
+            serviceBookLines(book, format, regional.currency(), regional.units(), ResourceText(strings)).forEach(::drawLine)
             finishPage()
             FileOutputStream(file).use { output ->
                 document.writeTo(output)
                 output.fd.sync()
             }
-            require(file.length() > 0) { "PDF generation failed." }
+            require(file.length() > 0) { strings.getString(R.string.text_pdf_generation_failed_ab82f) }
             return BookPdf(file, count)
         } catch (e: Exception) {
             finishPage()

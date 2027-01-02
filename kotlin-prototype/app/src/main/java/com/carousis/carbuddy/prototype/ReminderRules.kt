@@ -22,7 +22,7 @@ internal fun reminderCycle(detail: ScheduleDetail): String = with(detail) {
 
 internal fun maintenanceReminder(car: Car, detail: ScheduleDetail, date: String,
                                  settings: ReminderSettings, timeReached: Boolean,
-                                 format: DateDisplayFormat = DateDisplayFormat.DEFAULT): ReminderCandidate? {
+                                 format: DateDisplayFormat = DateDisplayFormat.DEFAULT, units: DisplayUnits = DisplayUnits(), strings: ResourceText = ResourceText()): ReminderCandidate? {
     if (!settings.enabled || car.archived || !detail.plan.enabled || detail.snoozedUntil != null) return null
     val due = detail.entry.due
     fun status(remaining: Long?, lead: Long) = when {
@@ -36,28 +36,28 @@ internal fun maintenanceReminder(car: Car, detail: ScheduleDetail, date: String,
     val byKm = status(due.dueKm?.let { target -> car.km?.let { target - it } }, settings.upcomingKm.toLong())
     val stage = maxOf(byDate, byKm)
     val label = when (stage) {
-        MaintenanceStatus.DUE_SOON -> if (settings.upcoming) "Upcoming" else return null
-        MaintenanceStatus.DUE -> if (settings.due) "Due" else return null
-        MaintenanceStatus.OVERDUE -> if (settings.overdue) "Overdue" else return null
+        MaintenanceStatus.DUE_SOON -> if (settings.upcoming) strings.text(R.string.text_upcoming_523ba, "Upcoming") else return null
+        MaintenanceStatus.DUE -> if (settings.due) strings.text(R.string.text_due_145ca, "Due") else return null
+        MaintenanceStatus.OVERDUE -> if (settings.overdue) strings.text(R.string.text_overdue_07217, "Overdue") else return null
         else -> return null
     }
-    val target = listOfNotNull(due.dueDate?.let(format::format), due.dueKm?.let { "$it km" }).joinToString(" · ")
+    val target = listOfNotNull(due.dueDate?.let { format.format(it, units.locale) }, due.dueKm?.let { units.km(it) }).joinToString(" · ")
     return ReminderCandidate("maintenance:" + detail.entry.id, ReminderNotifications.MAINTENANCE_CHANNEL,
         reminderCycle(detail) + "|" + stage.name, car.id, car.details.label, detail.entry.id,
         car.details.label + " — " + label,
-        detail.entry.name + " · " + target,
+        strings.scheduleName(detail.entry.templateId, detail.entry.name) + " · " + target,
         if (stage == MaintenanceStatus.OVERDUE) settings.overdueRepeatDays else null,
         timeReached || byKm == stage, timeReached, maintenanceIcon(detail.entry.templateId))
 }
 
 internal fun odometerReminder(car: Car, latestDate: String?, date: String,
                               settings: ReminderSettings, timeReached: Boolean,
-                                 format: DateDisplayFormat = DateDisplayFormat.DEFAULT): ReminderCandidate? {
+                                 format: DateDisplayFormat = DateDisplayFormat.DEFAULT, units: DisplayUnits = DisplayUnits(), strings: ResourceText = ResourceText()): ReminderCandidate? {
     if (!settings.enabled || !settings.odometer || car.archived || latestDate == null) return null
     val days = reminderDaysBetween(latestDate, date)
     if (days < settings.odometerDays) return null
     return ReminderCandidate("odometer:" + car.id, ReminderNotifications.ODOMETER_CHANNEL, latestDate, car.id, car.details.label, null,
-        car.details.label + " — Update odometer", "Last recorded: ${format.format(latestDate)} ($days days ago).",
+        car.details.label + strings.text(R.string.text_update_odometer_35039, " — Update odometer"), strings.text(R.string.text_last_recorded_arg_arg_days_ago_ca722, "Last recorded: %1\$s (%2\$s days ago).", format.format(latestDate, units.locale), days),
         settings.odometerDays, timeReached, iconRes = R.drawable.ic_odometer)
 }
 

@@ -20,7 +20,6 @@ internal data class ExpenseSummary(val known: BigInteger, val incomplete: Int)
 internal fun expenseSummary(entries: List<ExpenseEntry>) = ExpenseSummary(
     entries.fold(BigInteger.ZERO) { sum, entry -> sum + entry.amount }, entries.count { it.incomplete })
 
-internal fun expenseMoney(amount: BigInteger): String = String.format(java.util.Locale.US, "Rp%,d", amount)
 
 /** Read model only. Source records retain ownership of monetary values. */
 internal class ExpenseReport(private val db: SQLiteDatabase) {

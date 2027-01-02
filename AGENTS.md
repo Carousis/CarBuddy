@@ -1,5 +1,13 @@
 # CarBuddy agent instructions
 
+## Current authority — .15 localization CI repair (2027-01-02)
+
+Owner approved fixing build #63 (run 53230289872). Shared display units accept BigInteger fuel aggregates while preserving Long calls; print adapter receives localized Context. Host 21/21 PASS, schema unchanged; new overflow regression and Android compile/lint pending. Stay on feature/localization; no merge to main or CI polling. No version, schema, business calculation, dependency, signing or workflow changes.
+
+## Current authority — regional settings/localization (2027-01-02)
+
+Owner approved native en/id localization and regional settings. Currency display-only, never convert amounts. Canonical km/mL and calculations stay metric; no regional preferences in backup. Compact natural translations; preserve user text and stable identifiers. See docs/LOCALIZATION_SCOPE.md. .15 feature/localization second checkpoint: locale resources and independent regional UI wired; host checks pass, Android compile/lint and device acceptance pending. Keep main stable until validation. Feature CI QA only, no signing. New user-facing strings must be extracted into native resources during localization; no hardcoded UI strings in new localized features. No new dependencies, schema, signing or permissions; no CI polling.
+
 ## Current authority — .14 CI repair (2027-01-02)
 
 Owner explicitly requested CI fix. Failed run 53220704284: 4 backup exports rejected schema v10 by stale v9 validation; 1 service workflow test expected overview controls while on schedule detail. Fix export validation and explicit Back to schedules in test. Keep .14 version, schema, signing; host 20/20 PASS, Android verification pending. No CI polling.

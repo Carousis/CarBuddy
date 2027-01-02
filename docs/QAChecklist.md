@@ -2,6 +2,21 @@
 
 Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.14-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
+## QA plan — regional localization .15 checkpoint
+
+| Case | Expected | Verification |
+|---|---|---|
+| REGIONAL-001 | Choose IDR, USD; 10000 nominal unchanged, same currency on Home, expenses, service, fuel, PDF, persists after reopen; default IDR. | Kotlin pure and native UI regression added, NOT RUN |
+| REGIONAL-002 | Source date TEXT, destination MDY and USD; export neutral default date slot, source untouched, restore destination date and currency unchanged; historical records, photos/reminders and integrity unchanged; old archives still accepted. | Native backup regression updated, NOT RUN |
+| REGIONAL-003 | km↔mi and mL↔L/US/UK gal round trip including boundary Long values; distinct gallons; efficiency 10 km/L equals 10 L/100 km, 23.52 US mpg and 28.25 UK mpg; zero no inverse. | Pure Kotlin tests added, NOT RUN; no unit UI |
+| LOC-001 | System default, en, id; language survives restart, English fallback, no duplicates or untranslated UI; device-only preferences. | PLANNED |
+| LOC-002 | Compact translation in portrait/landscape, standard/large font; no unintended wrapping, clipping or icon movement; debug pseudo-locale. | PLANNED |
+| LOC-003 | App locale number/date presentation and decimal parsing, stable ISO dates, user-entered/custom names unchanged, default category IDs stable. | PLANNED |
+| LOC-004 | Notification refresh no duplicate, stable scheduling, PDF localized, backup cross-language. | PLANNED |
+| UNIT-001 | All mileage/fuel/maintenance forms and edits, history, adaptive estimator, changes in unit never mutate stored quantity or totals; chart, PDF, reminder, tank and unit-cost consistent. | PLANNED |
+
+Host regression 20/20 PASS; native SDK/Gradle/Kotlin/ADB not available locally. Android, lint, signed build/APK size and device verification NOT RUN. .15 is a development checkpoint, not completion of localization.
+
 ## QA run — 2027-01-02, .14 CI repair
 
 - CI baseline: [run 53220704284](https://github.com/Carousis/CarBuddy/actions/runs/53220704284), commit 8df71c1dbe1b4e39a35c083b9825d43b7e77fab3: 179/184 passed, 5 failed.
@@ -666,3 +681,28 @@ Scope exclusions: duplicate-fuel confirmation, Quick Complete direct cost, and s
 **Local automated results (2027-01-01):** Android test suite using Gradle 9.5.0, AGP 9.3.1, JDK 21, SDK 36 and Robolectric native SQLite: 176 PASS / 0 FAIL / 0 skipped (29 test classes), including HistoricalRecordTest 55/55: 47 original, four previously failing cases, four added cases. Pure production Kotlin historical probe 15/15 PASS; existing host Python tests 19/19 PASS; regenerated schema byte-identical. HIST-001–006 automated portions PASS; real-device portions and HIST-007 remain open.
 
 Release lint PASS: `gradle -p kotlin-prototype --no-daemon :app:testDebugUnitTest :app:lintRelease` BUILD SUCCESSFUL (1m 32s); lint report: 0 errors, 17 warnings. Signed APK, actual APK size and device upgrade remain pending; expected artifact `car_buddy_kotlin_test_0.0.5.11_universal_release.apk`. CI not polled.
+
+
+### 0.0.5.15 — Regional settings and localization (feature branch)
+
+- [x] LOC-001 Host: all 21 Python regression tests pass, including EN/ID resource keys, plural forms, placeholder parity and source resource references; native schema regenerated unchanged.
+- [ ] LOC-002 Android: system / English / Indonesian, persistence, independent currency/date/unit preferences; native resources and common errors; default fallback (Robolectric test added, not run locally).
+- [ ] LOC-003 Android/device: compact labels on Home, Garage, Maintenance, Expense, Fuel, Service, Tools, Settings, dialogs; portrait, landscape head unit and enlarged text. Check no truncation/overlap; include long custom user text.
+- [ ] LOC-004 Android/device: enter/edit canonical odometer km and mi, maintenance interval and warning, historical service/fuel mileage; untouched edit roundtrip does not change readings or chronology. Check both decimal separators, invalid/mixed input, boundary rounding.
+- [ ] LOC-005 Android/device: L, US gal, UK gal and all four efficiencies; fuel log charts, both adaptive windows, tank capacity, price/volume and price/distance. Compare stored km/mL and estimates before/after switches. Test expense values unchanged across IDR/USD; no FX.
+- [ ] LOC-006 Android/device: Indonesian text dates, all configured date patterns; default and custom schedule names, built-in expense categories and user-entered strings retained.
+- [ ] LOC-007 Android/device: notification text, channels, snooze dates and thresholds, no duplicated deliveries; PDF in selected locale and units with unchanged values.
+- [ ] LOC-008 Android/device: backup from one regional setting and restore into another preserves destination preferences and source records, including older v10 backups; signed .14 upgrade.
+- [ ] LOC-009 Android: full Kotlin tests, release lint, APK size on main after approval; native SDK and Gradle unavailable locally, so no Android result claimed.
+
+Feature CI runs test/lint with no signing secrets and read-only main cache. Main release job still signs only main. No CI polling. Residual technical/unknown error detail and stored legacy labels may remain English; final device language audit and pseudo-locale checks pending.
+
+
+### .15 — CI build #63 compilation repair
+
+- Baseline: GitHub Actions run 53230289872, commit ce8a036: 21/21 host checks PASS; resource processing succeeded; debug/release Kotlin compilation failed at FuelScreen.kt:122/132 (BigInteger vs Long) and ServiceBookActivity.kt:330 (unresolved Activity label). No APK generated.
+- [x] LOC-CI-001 Host regression: 21/21 PASS after repair, including EN/ID resource parity; schema regenerated unchanged.
+- [ ] LOC-CI-002 Kotlin regression added: aggregate fuel volume Long.MAX_VALUE + 1 mL formats exactly in L, US gal and UK gal with prescribed rounding, including Indonesian decimal separator; ordinary Long/BigInteger displays match. Test not run locally (Kotlin/Gradle/Android SDK unavailable).
+- [ ] LOC-CI-003 Compile debug/release, run Kotlin regression and lint in feature CI; both Fuel Log statistics and estimate sample display consume BigInteger without narrowing, print adapter receives localized Context and EN/ID error fallback. Device PDF print success/cancellation/failure still pending.
+
+No database, business calculation, version, signing or CI workflow changes. No merge to main or CI polling.
