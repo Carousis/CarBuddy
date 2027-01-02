@@ -6,6 +6,8 @@ Status: original planning baseline 2026-12-29; active implementation as of Phase
 
 A free personal vehicle ownership and maintenance assistant, useful without OBD2. Android only; Kotlin Native / Android Views with system SQLite; single-car Personal Mode now, multi-car management deferred; English-first labels with user-entered text in any language; minimalist Material 3 light/dark themes. Initial units: km, liters, °C and IDR. Distribution through APK/GitHub Releases (after signing and testing). No backend, login, synchronization, monetization or recurring API costs. No AI, community, motorcycle support, GPS trip tracking, embedded map, vehicle document vault, performance dyno or advanced ECU coding. External URLs are the only intended network-dependent interaction in core features.
 
+Regional Settings (native .15 display-only revision): language/date/currency/distance/volume select presentation only. No physical or currency conversion; fuel-efficiency label follows distance and volume automatically. Historical metric terminology below describes default labels and existing numeric formulas. See [LOCALIZATION_SCOPE.md](LOCALIZATION_SCOPE.md).
+
 ## Functional requirements
 
 ### Garage and odometer

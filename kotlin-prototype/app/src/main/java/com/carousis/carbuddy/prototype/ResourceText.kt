@@ -86,6 +86,10 @@ internal class ResourceText(private val context: Context? = null) {
 
     fun expenseCategory(entry: ExpenseEntry) = if (entry.source == ExpenseSource.MANUAL) category(entry.category) else label(entry.source)
 
+    // A missing workshop is null; a user-entered name is never translated.
+    fun expenseDescription(entry: ExpenseEntry) = entry.description
+        ?: text(R.string.expense_service_record, "Service record")
+
     fun chartLabel(name: String): String = when {
         name.startsWith("Manual · ") -> label(ExpenseSource.MANUAL) + " · " + category(name.removePrefix("Manual · "))
         name == "Other categories" -> text(R.string.other_categories, name)
@@ -130,7 +134,12 @@ internal fun Context.localizedError(error: Throwable): String? {
         "Choose a future reminder date." -> getString(R.string.error_843f8ed8)
         "Choose a valid date." -> getString(R.string.error_82f4c8da)
         "Enter valid fuel details." -> getString(R.string.error_f38adb3a)
-        else -> if (message.startsWith("Enter a valid date (") && message.endsWith(")."))
-            getString(R.string.error_date_pattern, message.removePrefix("Enter a valid date (").removeSuffix(").")) else message
+        else -> when {
+            message.startsWith("Enter a valid date (") && message.endsWith(").") ->
+                getString(R.string.error_date_pattern, message.removePrefix("Enter a valid date (").removeSuffix(")."))
+            message.startsWith("Reading conflicts with mileage history. For ") && message.endsWith(" km.") ->
+                message.removeSuffix(" km.") + " " + RegionalPreferences(this).units().distance.symbol + "."
+            else -> message
+        }
     }
 }

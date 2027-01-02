@@ -642,9 +642,6 @@ class MainActivity : Activity() {
         unitChoice(getString(R.string.unit_volume), units.volume.ordinal, VolumeUnit.entries.map { it.symbol }) {
             regional.setVolume(VolumeUnit.entries[it])
         }
-        unitChoice(getString(R.string.unit_efficiency), units.efficiency.ordinal, EfficiencyUnit.entries.map { it.symbol }) {
-            regional.setEfficiency(EfficiencyUnit.entries[it])
-        }
         val currency = displayCurrency
         ui.action(appearance, this@MainActivity.getString(R.string.text_currency_arg_6250b, currency.code)) {
             val codes = java.util.Currency.getAvailableCurrencies().filter { it.defaultFractionDigits >= 0 }
@@ -951,7 +948,7 @@ class MainActivity : Activity() {
     }
 
     internal fun distanceField(parent: LinearLayout, label: String, km: Long?): EditText =
-        field(parent, label, displayUnits.distanceInput(km), true, decimal = displayUnits.distance == DistanceUnit.MI)
+        field(parent, label, displayUnits.distanceInput(km), true)
 
     internal fun readDistance(edit: EditText): Long? =
         edit.text.toString().trim().takeIf { it.isNotEmpty() }?.let(displayUnits::readKm)

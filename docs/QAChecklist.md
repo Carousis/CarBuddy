@@ -25,7 +25,7 @@ Baseline: [main CI #65](https://github.com/Carousis/CarBuddy/actions/runs/532322
 
 Host regression 21/21 PASS, resource parity and generated schema check PASS. Native rerun, lint, signing and device acceptance NOT RUN locally; no CI polling. Version and canonical data unchanged. Expected APK: `car_buddy_kotlin_test_0.0.5.15_universal_release.apk`.
 
-## QA plan — regional localization .15 checkpoint
+## Historical QA plan — regional localization .15 checkpoint (conversion expectations superseded)
 
 | Case | Expected | Verification |
 |---|---|---|
@@ -39,6 +39,8 @@ Host regression 21/21 PASS, resource parity and generated schema check PASS. Nat
 | UNIT-001 | All mileage/fuel/maintenance forms and edits, history, adaptive estimator, changes in unit never mutate stored quantity or totals; chart, PDF, reminder, tank and unit-cost consistent. | PLANNED |
 
 Host regression 20/20 PASS; native SDK/Gradle/Kotlin/ADB not available locally. Android, lint, signed build/APK size and device verification NOT RUN. .15 is a development checkpoint, not completion of localization.
+
+The original REGIONAL-003 and UNIT-001 conversion assumptions are superseded by the display-only QA section at the end; historical results are not acceptance of the revised contract.
 
 ## QA run — 2027-01-02, .14 CI repair
 
@@ -706,7 +708,7 @@ Scope exclusions: duplicate-fuel confirmation, Quick Complete direct cost, and s
 Release lint PASS: `gradle -p kotlin-prototype --no-daemon :app:testDebugUnitTest :app:lintRelease` BUILD SUCCESSFUL (1m 32s); lint report: 0 errors, 17 warnings. Signed APK, actual APK size and device upgrade remain pending; expected artifact `car_buddy_kotlin_test_0.0.5.11_universal_release.apk`. CI not polled.
 
 
-### 0.0.5.15 — Regional settings and localization (feature branch)
+### 0.0.5.15 — Regional settings and localization (historical feature branch; LOC-004/005 superseded by DO-01–DO-12)
 
 - [x] LOC-001 Host: all 21 Python regression tests pass, including EN/ID resource keys, plural forms, placeholder parity and source resource references; native schema regenerated unchanged.
 - [ ] LOC-002 Android: system / English / Indonesian, persistence, independent currency/date/unit preferences; native resources and common errors; default fallback (Robolectric test added, not run locally).
@@ -729,3 +731,125 @@ Feature CI runs test/lint with no signing secrets and read-only main cache. Main
 - [ ] LOC-CI-003 Compile debug/release, run Kotlin regression and lint in feature CI; both Fuel Log statistics and estimate sample display consume BigInteger without narrowing, print adapter receives localized Context and EN/ID error fallback. Device PDF print success/cancellation/failure still pending.
 
 No database, business calculation, version, signing or CI workflow changes. No merge to main or CI polling.
+
+### 0.0.5.15 — Owner localization acceptance and original regional audit (2027-01-02 WIB)
+
+Historical execution against then-assumed conversion semantics. Preserve actual results; see the revised display-only audit below. REG-02/03/04/06/07/08 and the converted-mileage assertion in REG-11 are not acceptance tests for the revised contract.
+
+Baseline: main `44bcd03b2efe9a5b074072280a45c91f78f24ac5`, version `0.0.5.15-kotlin`. Owner reports localization testing complete; record general acceptance only, not evidence of every unit, device, backup, or PDF scenario. Audit uses disposable synthetic data. No production changes, version bump, commit, push, or CI polling. Phase 5 closure requires owner review.
+
+Targeted test matrix (local, source unchanged):
+
+| ID | Scenario and expected result | Result |
+|---|---|---|
+| REG-01 | Existing Python migration, schema, integration and resource regression | PASS — 21/21; regenerated schema byte-identical |
+| REG-02 | EN/ID localized ungrouped mileage and volume edit roundtrips, 2,008 seeded original values including Long.MAX_VALUE; repeat three cycles through each unit | PASS — actual production Kotlin/JUnit |
+| REG-03 | Both decimal separators, reject mixed/excess precision, zero-rounded volume and overflowing input | PASS — actual production Kotlin/JUnit |
+| REG-04 | Fuel and distance prices in ordinary metric/US/UK units, same canonical cost | PASS — actual production Kotlin/JUnit |
+| REG-05 | All date formats in EN/ID, leap date, ISO paste, invalid date | PASS — actual production Kotlin/JUnit |
+| REG-06 | Valid canonical fuel price remains representable after display unit switch even if price/gallon exceeds Long | FAIL — actual production Kotlin: ArithmeticException: Overflow for both US and UK gallons; valid metric control passes |
+| REG-07 | Fuel/Service/Quick Complete with imperial localized values, historic insert/correction/delete, both fuel estimates, due and expenses remain canonical across preference change | PASS — real native SQLite; historical records, no-op edits, 20 km/L both windows, due 190200/195300 km, expense 560000 then 360000 after latest fuel deletion |
+| REG-08 | Actual Indonesian Fuel form, comma decimal miles and UK gallons, canonical saved km/mL/cost | PASS — Robolectric form; 100,125 mi → 161 km, 4,4 UK gal → 20003 mL, unchanged cost 200000 and user fuel type |
+| REG-09 | Backup source ID/mi/UK gal/UK mpg, destination EN/km/L/L per 100 km/USD/MDY; source records restored, destination preferences unchanged | PASS — native backup/restore, exact snapshot equality, all destination preferences preserved |
+| REG-10 | Changing language/distance during existing maintenance reminder reconciliation preserves delivery identity and notification count | PASS — native reminder delivery identity unchanged; two active notifications incl. summary; snooze/completion still reconcile |
+| REG-11 | Service Book lines in Bahasa Indonesia/mi, total unchanged, generated service fallback translated and custom text retained | FAIL — native report lines: assertions for Indonesian headings, amount Rp250.000, 124,274 mi, user labels and canonical total passed; generated fallback "Catatan Servis" missing at line 216 |
+| REG-13 | Restore older v10 archive containing source TEXT date preference into MDY device, preserving destination language and units | PASS — legacy v10 archive preserves destination MDY, language, units and 123456 km |
+| REG-12 | Actual signed upgrade, physical device notifications and PDF print/share, cross-device archive roundtrip | BLOCKED — no physical Android devices or signed APK regression in this audit; owner general language acceptance recorded separately |
+
+REG-06 root cause: `RegionalUnits.kt:91-94` narrows a converted display-only price to Long with `longValueExact()`. Example 1,000 mL and total 4,611,686,018,427,387,903 (valid under `FuelRecord.kt:12-18`), expected US-gallon rounded display price 17,457,130,598,263,075,316; UK-gallon 20,965,139,691,512,563,872. Both exceed Long.MAX_VALUE. `FuelScreen.kt:196` invokes the conversion in history/detail rendering without guarding locally. The display helper failure is reproduced; whole-screen behavior needs Android verification. No evidence of data mutation or ordinary-use failure. Original proposed fix (superseded): widen converted display price. Under the revised contract remove the gallon multiplier instead; keep ordinary price bounds and existing calculation rounding.
+
+REG-11 reproduced; related source audit observation: `ExpenseReport.kt:64-65` generated fallback "Service record" is passed verbatim by ExpenseReportScreen.kt:223 and ServiceBook.kt:96; `ServiceBook.kt:60` and MainActivity.kt:825 show raw reading source identifiers. Do not translate user-entered workshops/descriptions or persist translated labels. Treat residual UI/PDF labels as separate presentation issues, not data loss; REG-11 targets the fallback.
+
+Test-only changes: RegionalIntegrityTest.kt, Phase5IntegrationTest.kt, FuelScreenTest.kt, BackupRestoreTest.kt and ReminderSchedulerTest.kt. Android test suite executed; see results below. Release lint passed on separate local run (see below). No production fixes authorized.
+
+Independent JVM regression: Kotlin compiler 2.3.20 from Gradle 9.5.0, JUnit 4.13.2, Android SDK jar for type references only; 30 tests across RegionalSettingsTest, DateDisplayFormatTest, GarageTest, FuelStatsTest, FuelQualityTest, InclinometerTest and RegionalIntegrityTest. 25/25 pre-existing pure tests PASS; 4/5 targeted pure tests PASS; REG-06 FAIL with both US and UK gal ArithmeticException. No Robolectric or SQLite execution in this independent subset.
+
+Full local native regression (Gradle 9.5.0, AGP 9.3.1, JDK 21.0.8, SDK 36, Robolectric/native SQLite): debug/release production and test compilation PASS; `gradle -p kotlin-prototype --no-daemon :app:testDebugUnitTest :app:lintRelease` executed **199 tests: 197 PASS, 2 FAIL, 0 skipped, 0 errors** across 32 test classes. All 190 existing tests (including 55 historical records) PASS; 9 newly added tests: 7 PASS, 2 FAIL (REG-06, REG-11). Two existing tests extended for cross-regional backup/restore and reminder deduplication also PASS. Full raw XML: `kotlin-prototype/app/build/test-results/testDebugUnitTest/TEST-*.xml`. No product fix performed.
+
+Release lint: combined test/lint run exited nonzero on the two expected audit assertions before publishing the lint report. Independent `gradle -p kotlin-prototype --no-daemon --offline :app:lintRelease` **BUILD SUCCESSFUL** in 3m 10s. SARIF: 0 errors, 30 warnings. Report: `kotlin-prototype/app/build/reports/lint-results-release.sarif`. No lint suppression or project configuration changes. No signed APK built. Owner review required before Phase 5 closure.
+
+
+### 0.0.5.15 — Display-only Regional Settings contract revision (2027-01-02 WIB)
+
+Owner confirms Regional Settings are labels/formatting, not a converter: 10000/L becomes 10000/gal, not a recalculated price. This supersedes assumptions in the earlier regional tests; owner acceptance of localization remains recorded and does not accept the conversion logic. See [LOCALIZATION_SCOPE.md](LOCALIZATION_SCOPE.md). Baseline main `44bcd03b2efe9a5b074072280a45c91f78f24ac5`, production unchanged. Source audit of native code plus direct Java/JVM probe against previously compiled debug production `DisplayUnits` (JDK 21, Kotlin stdlib 2.3.20, EN locale). Existing 199-test results above remain unchanged; no full suite rerun or new test-code changes in this documentation-only revision.
+
+**Root cause and impact map (source audit):**
+
+| Files / symbols | Current conversion and affected areas |
+|---|---|
+| RegionalUnits.kt:10–21, 80, 82, 85 | DistanceUnit MI uses 1.609344; display divides, input multiplies and rounds to integer. Input precision differs (0 metric vs 3 mi decimals). |
+| RegionalUnits.kt:23–39, 81, 83–86 | VolumeUnit uses 3.785411784/4.54609 for US/UK gal in both directions. Gallons allow 4 decimals versus 3 for L. Distinguish this from required existing thousandths storage encoding. |
+| RegionalUnits.kt:41–54, 87–88 | EfficiencyUnit scales km/L to mpg or inverts to L/100 km; both efficiency windows and charts affected. |
+| RegionalUnits.kt:89–95 | pricePerVolume, pricePerDistance and unitPrice multiply by regional factors; preview/history/summary can change even though total expense is unchanged; potential Long overflow (REG-06). |
+| MainActivity.kt:448,468–469,525,817,881–901,942–957 | Home/Garage current reading, fuel estimates and odometer history display; car creation, profile tank capacity, odometer add/edit and shared distance input/parser. |
+| MaintenanceScreen.kt:258–310,372–419,505–517 | Quick Complete/correction and due preview, schedule interval/baseline/warning input and save, history, summary and original/due targets. These can persist converted input and change due/status versus owner intent. |
+| ServiceScreen.kt:209,300–305,347,369 | Service mileage add/edit, link/next-due review, service save and history; ordinary item quantity formatting (173,244) does not use regional factors. |
+| FuelScreen.kt:122–168,182–196,215–226,271–277 | Purchase volume/average unit price, both adaptive estimates and samples, cost/distance, graph points and accessibility, history/detail, form odometer/volume and price preview/save. |
+| ReminderSettingsScreen.kt:105–110; ReminderRules.kt:44; Store.kt:138–140 | Reminder distance preset labels and notification target convert; selected preset integer and identity/schedule rules themselves do not convert. |
+| ServiceBook.kt:39,51,60,68,106–108; ServiceBookPdf.kt:122 | PDF current/history/service mileage and due/original target display converts via shared helper. |
+| Garage.kt:53–55 | Related label-only gap (not a conversion): chronology conflict error hardcodes km next to unmodified bounds. Audit presentation of these errors with mi; retain validation itself. |
+| RegionalPreferences.kt:50–59; MainActivity.kt:630–647 | Settings writes only device prefs then refreshes/reminder reconcile. No direct vehicle data rewrite. CurrencyDisplay formats existing nominal values; no FX. |
+| FuelRecord.kt and existing SQLite/repositories, expenses, backup/restore | Core calculations and stored data do not read regional preferences to convert quantities independently. Existing formulas operate on stored fields; wrong converted inputs can propagate downstream. Backup preserves stored numbers and destination preferences (REG-09/13). Date and language formatting not part of this numeric defect. |
+
+**Revised targeted QA matrix.** FAIL (probe) means actual production helper result contradicts the revised expected value; UI integration not rerun. FAIL (source) means traced code path conflicts, not runtime assertion. BLOCKED means required new executable/device scenario not executed, with evidence cited when available. PASS on prior evidence is explicitly limited to the unchanged invariant.
+
+| ID | Expected with any unit labels | Actual baseline / status |
+|---|---|---|
+| DO-01 | 125000 km → 125000 mi; edit field same integer; switch back unchanged | FAIL (probe): 77,671.399 mi; source distanceInput uses same conversion. |
+| DO-02 | Input 100000 saves 100000 under km and mi; same integer validation (reject 2.5), chronology and IDs | FAIL (probe): km 100000, mi 160934; source accepts fractional mi. Earlier REG-07/08 confirms converted input flow; revised UI/DB regression pending. |
+| DO-03 | 20000 stored thousandths displays 20 L / 20 US gal / 20 UK gal; 40000 tank displays 40 | FAIL (probe): 5.2834 / 4.3994 gal; tank 10.5669 / 8.7988. |
+| DO-04 | Enter 20 or 1.001 (also 1,001): store 20000 or 1001 in any volume label; reject >3 decimal places, zero/negative/overflow | FAIL (probe): 20 → 75708 / 90922; 1.001 → 3789 / 4551; source gallon parser allows 4 digits. New invalid/boundary tests pending. |
+| DO-05 | 20 units for 200000 → price and weighted average 10000 per volume; cost/distance 1000 in all labels | FAIL (probe): record price 37854 / 45461; average 37854.12 / 45460.9; cost/distance 1609.34 in mi. Total/currency unchanged in earlier tests. |
+| DO-06 | Both adaptive windows, sample distances/volumes, graph points and accessibility retain same values and precision; 12.00 stays 12.00 across choices | FAIL (probe): 28.23 US mpg, 33.90 UK mpg, 8.33 L/100 km. Chart uses efficiencyValue (source). L/100 km option retention/removal pending owner decision. |
+| DO-07 | Maintenance interval 5000, baseline, warning 500, due target and progress unchanged on label switch; new inputs store entered integers; Quick Complete and service review agree; chronology bounds retain numbers and selected label | FAIL (source): common distance formatter/parser converts values; REG-07 previously tested old semantics, not new expectations. |
+| DO-08 | Reminder option 500 and due-target numbers unchanged, no duplicate/re-schedule from label switch; actual lead value unchanged | FAIL (source) for displayed distance; unchanged identity/count PASS in old REG-10. |
+| DO-09 | PDF and history retain numeric values, totals, custom text and translated generated labels | FAIL (source): PDF uses units.km; prior REG-11 confirms converted mileage and separate untranslated fallback. PDF physical printing BLOCKED. |
+| DO-10 | Preferences-only switch repeatedly, reopen, backup/restore into different labels with unchanged original records and destination prefs (including legacy v10); no migration or inverse conversion | PASS for database snapshots/preferences in prior REG-07/09/13; new display-only cross-device/upgrade regression BLOCKED pending implementation/device. |
+| DO-11 | No setting-induced rounding/overflow at integer bounds, aggregate volumes > Long.MAX_VALUE format with existing fixed-point scale, unit price Long.MAX_VALUE/2 at 1 volume unit stays identical | FAIL for REG-06 overflow (previous executed result), gallons aggregate/rounding expectations obsolete. New display-only boundary regression pending. |
+| DO-12 | English/Indonesian/system language, separators, date ISO roundtrip, currency nominal, prior history/expenses and reminders unchanged; localize generated fallback without touching user text | PASS for prior date/nominal/identity/backup invariants (REG-05/07/09/10); FAIL for generated fallback REG-11; complete UI/device acceptance BLOCKED. |
+
+**Later executable regression plan (not implemented):** replace conversion-specific assertions in RegionalSettingsTest and RegionalIntegrityTest with DO-01–06/11; update imperial input fixtures and expected labels in FuelScreenTest, Phase5IntegrationTest, BackupRestoreTest, ReminderSchedulerTest and any remaining unit assertions (including Service Book). Preserve all prior chronology, no-op edit, snapshot/backup, scheduling, huge aggregate, error validation, date/locale and custom-text safety assertions. Test identical entered values under all choices with separate disposable fixtures, verify stored fields/foreign keys/derived totals, then switch labels repeatedly including restart and legacy restore. Run full existing host/native regression and release lint after approval; use synthetic data and verify signed device update/PDF separately. No retroactive PASS claims from conversion-era tests.
+
+**Decision at audit checkpoint:** preserve existing storage and records, no automatic inverse conversion. Owner subsequently approved removing independent Fuel Efficiency and deriving labels from Distance × Volume (see implementation checkpoint below). No production/test-code changes were made during the audit itself.
+
+
+### 0.0.5.15 — Display-only implementation checkpoint (2027-01-02 WIB)
+
+Owner approved implementation after the above audit, including removal of independent Fuel Efficiency and L/100 km. Local candidate on main baseline `44bcd03`; same version/schema, no commit/push/CI polling. No inverse conversion of historical input. Legacy preference ignored. RegionalUnits supplies same numeric formatting/parsing for all settings, derives six efficiency labels; Fuel Screen reuses domain price/average/cost, and mileage fields always use integer keyboard. Chronology bounds use selected label. Prior independently generated translation fallback REG-11 is separate and remains in the regression suite.
+
+Regression changes: all six distance/volume combinations, exact whole/thousandths inputs and roundtrip (2,008 seeded values), invalid input/overflow, huge aggregate and valid extreme unit price, estimates and chart numeric helper, legacy efficiency pref ignored, cross-feature historical save/edit/delete and due/expense totals, real Indonesian Fuel form and price preview, PDF mileage, backup snapshots and reminder message/identity. Prior conversion expectations replaced explicitly, other assertions retained.
+
+- Host regression: 21/21 PASS, generated schema byte-identical.
+- Direct JVM probe against newly compiled production debug Kotlin classes: PASS for all six Distance × Volume combinations, preserved 125000, 20, 40, 10000/unit and 12.00; exact 20000/1001 storage encoding; BigInteger aggregate `Long.MAX_VALUE + 1` and unit price `Long.MAX_VALUE / 2` at 1 unit also PASS. Debug/release compilation and test compilation completed. Independent JUnit subset (compiled production and test classes, same 7 classes as previous audit): 30/30 PASS, including 9/9 regional tests. Full Gradle native regression: 199 executed, 198 PASS, 1 FAIL, 0 errors/skipped (34 XML files); all 55 historical cases PASS. Only failure is pre-existing REG-11 at Phase5IntegrationTest.kt:216, generated "Catatan Servis" missing; the prior assertions for identical 200 mi, cost, user text and localized headings passed. Release lint PASS (0 errors, 30 warnings; report return value 0); combined Gradle command exited 1 solely due to known REG-11. Command: `gradle -p kotlin-prototype --no-daemon --offline :app:testDebugUnitTest :app:lintRelease --continue`, 5m 24s. No signed APK built.
+- Signed APK / physical upgrade / cross-device restore / print share: BLOCKED (not run here).
+
+
+| Revised case | Local implementation result |
+|---|---|
+| DO-01–04 | PASS — exact numbers across all 6 label combinations, 2,008 roundtrips, integer/decimal precision and actual Indonesian Fuel form (125 mi, 20,001 UK gal stores 125/20001). |
+| DO-05 | PASS — existing price function, stats and UI price preview retain nominal 10000 per unit; derived cost 1000 per distance. |
+| DO-06 | PASS — all 6 automatically derived labels with unchanged values, old preference ignored; Settings screen shows only distance/volume selectors; helper rounds equally for chart. |
+| DO-07 | PASS — historical native SQLite integration direct entered numbers, 55 historical cases, existing maintenance/Quick Complete/Service UI regression; selected chronology label and numeric bounds verified. Physical device unit switches not run. |
+| DO-08 | PASS — generated candidate retains 1000 mi and existing delivery identity, count, snooze and reconciliation. |
+| DO-09 | PASS for 200 mi and unchanged total/custom text in Service Book lines; FAIL for unrelated generated fallback (REG-11), actual PDF print/share BLOCKED. |
+| DO-10 | PASS — native backup/restore and legacy v10, destination label settings persistent, source snapshot equal; real cross-device and signed upgrade BLOCKED. |
+| DO-11 | PASS — exact aggregate BigInteger, overflow-boundary valid fuel price in all labels, uniform validation/rounding. |
+| DO-12 | PASS for regional/date/currency/resource/regression invariants; FAIL only for known REG-11 generated label; physical localization review was accepted by owner previously, not re-run. |
+
+Full XML: `kotlin-prototype/app/build/test-results/testDebugUnitTest/TEST-*.xml`. No signed build or release authorization.
+
+### 0.0.5.15 — REG-11 localization repair (2027-01-02 WIB)
+
+Owner authorized fix on the uncommitted display-only workspace, baseline `44bcd03`. Prior full run 198/199: failure reproduced at `Phase5IntegrationTest.kt:216` for missing "Catatan Servis". Root cause: `ExpenseReport.entries` substituted an English literal for a null workshop, losing the distinction from an actual same-named workshop. Preserve null in the read model; resolve the label only through a shared EN/ID resource at presentation boundaries (`ExpenseReportScreen.transactionCard`, `serviceBookLines`). No schema, stored source, calculated amount, version, dependency, signing, permissions or regional behavior changes.
+
+| Case | Expected | Result |
+|---|---|---|
+| REG-11 / DO-09 / DO-12 | Service Book line for null workshop localized to Catatan Servis in ID, Service record in EN; named workshop "Service record" stays literal in both; mileage, totals, user strings and expense snapshots unchanged | PASS — existing REG-11 extended for both locales and literal workshop; snapshots and totals equal |
+| REG-11-UI | Recent and full Expense Report (landscape): generated label follows ID/EN, named workshops remain literal; source workshop values unchanged after reopening | PASS — Robolectric recent and full transaction screens in ID/EN; source records unchanged |
+| REG-11-HOST | Host regression and resource parity; generated schema byte-identical | PASS — 21/21 |
+| REG-11-FULL | Entire native suite including 55 historical cases and display-only coverage; release lint | Native 200/200 PASS, 0 errors/skipped (34 XML files); all 55 historical PASS; release lint PASS (0 errors, 30 warnings) |
+| REG-11-DEVICE | Signed upgrade, actual PDF print/share and physical device verification | BLOCKED — no device or signed APK in this local run |
+
+No commit, push, CI polling or Phase 5 closure.
+
+Full local command: `gradle -p kotlin-prototype --no-daemon --offline :app:testDebugUnitTest :app:lintRelease --continue` — BUILD SUCCESSFUL, exit 0, 4m 40s. Debug/release production and test compilation PASS. Final native XML: `kotlin-prototype/app/build/test-results/testDebugUnitTest/TEST-*.xml`; release lint SARIF: `kotlin-prototype/app/build/reports/lint-results-release.sarif`. The previous REG-11 and DO-09/12 fallback failures are resolved; no previous acceptance claims changed. All 200 automated tests pass; remaining signed/physical checks are not waived.

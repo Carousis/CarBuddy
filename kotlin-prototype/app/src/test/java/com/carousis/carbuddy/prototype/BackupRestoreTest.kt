@@ -121,6 +121,10 @@ class BackupRestoreTest {
             id
         }
         val before = Store(context).use { it.serviceBook(ServiceBookOptions(carId, range)) }
+        val regional = RegionalPreferences(context)
+        regional.setLanguage("id")
+        regional.setDistance(DistanceUnit.MI)
+        regional.setVolume(VolumeUnit.UK_GALLON)
         assertEquals("280000", expenseSummary(before.expenses).known.toString())
         // V1/schema-v10 archive writer. Use only the test application's DB.
         val bytes = archive(settings)
@@ -132,7 +136,10 @@ class BackupRestoreTest {
             assertNull(it.activeId()); assertTrue(it.cars().isEmpty())
             it.setDateDisplayFormat(DateDisplayFormat.MDY)
         }
-        RegionalPreferences(context).setCurrency("USD")
+        regional.setLanguage("en")
+        regional.setCurrency("USD")
+        regional.setDistance(DistanceUnit.KM)
+        regional.setVolume(VolumeUnit.LITER)
         val preferences = context.getSharedPreferences("fuel_estimation", Context.MODE_PRIVATE)
         preferences.edit().putLong("$carId.time", 2000000000L).putString("$carId.date", "2033-05-18").commit()
         BackupArchive.read(context, ByteArrayInputStream(bytes)).use { preview ->
@@ -149,7 +156,11 @@ class BackupRestoreTest {
             BackupRestore.restore(context, preview)
         }
         assertFalse(preferences.contains("$carId.time"))
-        assertEquals("USD", RegionalPreferences(context).currency().code)
+        assertEquals("USD", regional.currency().code)
+        assertEquals("en", regional.language())
+        assertEquals(DistanceUnit.KM, regional.units().distance)
+        assertEquals(VolumeUnit.LITER, regional.units().volume)
+        assertEquals("km/L", regional.units().efficiencySymbol)
         // A new Store simulates restarting the app after restore.
         Store(context).use { store ->
             assertEquals(carId, store.activeId())
@@ -165,6 +176,39 @@ class BackupRestoreTest {
             assertEquals(300L, store.maintenance.due(carId, store.maintenance.schedules(carId).single().id).dueKm!!)
         }
         assertEquals(settings, ReminderPreferences(context).load())
+    }
+
+    @Test fun legacyV10ArchiveWithSourceDateFormatPreservesDestinationDateAndUnits() {
+        fixture()
+        Store(context).use { it.setDateDisplayFormat(DateDisplayFormat.TEXT) }
+        // Simulate the older v10 writer, before it neutralized source date preference.
+        val bytes = ByteArrayOutputStream().also {
+            BackupArchive.write(context, dbFile, ReminderSettings(), it)
+        }.toByteArray()
+        Store(context).use { it.setDateDisplayFormat(DateDisplayFormat.MDY) }
+        val regional = RegionalPreferences(context)
+        regional.setLanguage("id")
+        regional.setDistance(DistanceUnit.MI)
+        regional.setVolume(VolumeUnit.US_GALLON)
+        BackupArchive.read(context, ByteArrayInputStream(bytes)).use { preview ->
+            android.database.sqlite.SQLiteDatabase.openDatabase(
+                File(preview.folder, "database.sqlite").path, null,
+                android.database.sqlite.SQLiteDatabase.OPEN_READONLY
+            ).use { db ->
+                db.rawQuery("SELECT date_format FROM app_settings", null).use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals(DateDisplayFormat.TEXT.pattern, it.getString(0))
+                }
+            }
+            BackupRestore.restore(context, preview)
+        }
+        Store(context).use {
+            assertEquals(DateDisplayFormat.MDY, it.dateDisplayFormat())
+            assertEquals(123456L, it.cars().single().km!!)
+        }
+        assertEquals("id", regional.language())
+        assertEquals(DistanceUnit.MI, regional.units().distance)
+        assertEquals(VolumeUnit.US_GALLON, regional.units().volume)
     }
 
     @Test fun legacyV8ArchiveIsValidatedAndMigratedWithoutGuessingFuelMetadata() {

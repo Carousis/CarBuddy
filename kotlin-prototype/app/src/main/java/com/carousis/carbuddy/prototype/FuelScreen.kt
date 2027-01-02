@@ -121,7 +121,7 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
             ui.label(summary, activity.getString(R.string.text_fuel_statistics_5d603), 20f, medium = true)
             ui.label(summary, activity.getString(R.string.text_purchased_arg_275fa, displayUnits.fuel(stats.volumeMl)))
             ui.label(summary, activity.getString(R.string.text_spending_arg_70ac0, displayCurrency.format(stats.cost)))
-            ui.label(summary, activity.getString(R.string.text_average_price_arg_6cb74, stats.averagePrice?.let { displayCurrency.format(displayUnits.pricePerVolume(it)) + "/" + displayUnits.volume.symbol } ?: "—"))
+            ui.label(summary, activity.getString(R.string.text_average_price_arg_6cb74, stats.averagePrice?.let { displayCurrency.format(it) + "/" + displayUnits.volume.symbol } ?: "—"))
             ui.label(summary, activity.getString(R.string.text_adaptive_fuel_estimates_e7a0e), 18f, medium = true)
             fun showEstimate(name: String, estimate: FuelEstimate, color: Int) {
                 ui.label(summary, "$name: ${displayUnits.economy(estimate.kmPerLiter) ?: activity.getString(R.string.text_collecting_data_e6976)}",
@@ -145,7 +145,7 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
                 showEstimate(activity.getString(R.string.text_long_term_0684e), stats.estimates.longTerm, colors[0])
                 showEstimate(activity.getString(R.string.text_recent_76eec), stats.estimates.recent, colors[1])
             }
-            stats.estimate.costPerKm?.let { ui.label(summary, activity.getString(R.string.text_purchase_cost_per_arg_arg_arg_14252, displayUnits.distance.symbol, displayCurrency.format(displayUnits.pricePerDistance(it)), displayUnits.distance.symbol)) }
+            stats.estimate.costPerKm?.let { ui.label(summary, activity.getString(R.string.text_purchase_cost_per_arg_arg_arg_14252, displayUnits.distance.symbol, displayCurrency.format(it), displayUnits.distance.symbol)) }
             ui.action(summary, if (estimationDetails) activity.getString(R.string.text_hide_estimation_details_f3ae6) else activity.getString(R.string.text_estimation_details_9d15a)) {
                 estimationDetails = !estimationDetails; refresh()
             }
@@ -160,12 +160,12 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
                 }
             }
             val trend = stats.trend
-            ui.label(summary, activity.getString(R.string.text_estimated_arg_adaptive_trend_ed2ee, displayUnits.efficiency.symbol), 18f, medium = true)
+            ui.label(summary, activity.getString(R.string.text_estimated_arg_adaptive_trend_ed2ee, displayUnits.efficiencySymbol), 18f, medium = true)
             if (trend.any { it.estimate != null || it.recentEstimate != null }) {
                 summary.addView(DashboardChart(this, ui, DashboardChart.Kind.LINE,
                     trend.map { displayDates.format(it.date) }, trend.map { displayUnits.efficiencyValue(it.estimate)?.toFloat() },
                     comparisonValues = trend.map { displayUnits.efficiencyValue(it.recentEstimate)?.toFloat() }).apply {
-                    contentDescription = activity.getString(R.string.text_estimated_arg_d08ed, displayUnits.efficiency.symbol) + trend.joinToString { activity.getString(R.string.text_arg_long_term_arg_recent_arg_bd9ac, displayDates.format(it.date), displayUnits.economy(it.estimate) ?: activity.getString(R.string.text_unknown_bc781), displayUnits.economy(it.recentEstimate) ?: activity.getString(R.string.text_unknown_bc781)) }
+                    contentDescription = activity.getString(R.string.text_estimated_arg_d08ed, displayUnits.efficiencySymbol) + trend.joinToString { activity.getString(R.string.text_arg_long_term_arg_recent_arg_bd9ac, displayDates.format(it.date), displayUnits.economy(it.estimate) ?: activity.getString(R.string.text_unknown_bc781), displayUnits.economy(it.recentEstimate) ?: activity.getString(R.string.text_unknown_bc781)) }
                 }, LinearLayout.LayoutParams(-1, ui.dp(140)))
             }
         }
@@ -193,7 +193,7 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
             else ui.recordHeader(card, title)
             ui.label(card, "${record.type} · ${displayUnits.fuel(record.volumeMl)}", 16f)
             ui.label(card, money(record.totalPrice), 22f, medium = true)
-            ui.label(card, "${money(displayUnits.unitPrice(record.volumeMl, record.totalPrice))}/${displayUnits.volume.symbol}", 14f, ui.muted)
+            ui.label(card, "${money(fuelPricePerLiter(record.volumeMl, record.totalPrice))}/${displayUnits.volume.symbol}", 14f, ui.muted)
             if (record.levelBefore != null || record.filledFull) ui.label(card, activity.getString(R.string.text_before_arg_arg_a90c2, record.levelBefore?.let { "$it%" } ?: activity.getString(R.string.text_unknown_bc781), activity.getString(if (record.filledFull) R.string.fuel_filled_full else R.string.fuel_not_full)), 14f, ui.muted)
             record.notes?.let { ui.label(card, it) }
             if (!car.archived && focusedRecord != null) {
@@ -219,7 +219,7 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
         val volume = field(content, activity.getString(R.string.text_volume_arg_995a0, displayUnits.volume.symbol), displayUnits.volumeInput(record?.volumeMl), true, decimal = true)
         val cost = field(content, activity.getString(R.string.text_total_cost_arg_0aa62, displayCurrency.code), record?.totalPrice?.toString(), true)
         val preview = ui.label(content, "", 18f, medium = true)
-        fun price() = displayUnits.unitPrice(displayUnits.readMl(volume.raw()), cost.raw().toLongOrNull()
+        fun price() = fuelPricePerLiter(displayUnits.readMl(volume.raw()), cost.raw().toLongOrNull()
             ?: error(activity.getString(R.string.text_enter_the_whole_total_cost_26596)))
         fun updatePreview() {
             preview.text = runCatching { activity.getString(R.string.text_price_per_arg_arg_arg_ac495, if (displayUnits.volume == VolumeUnit.LITER) activity.getString(R.string.price_unit_liter) else displayUnits.volume.symbol, money(price()), displayUnits.volume.symbol) }

@@ -2,6 +2,9 @@
 
 This is a logical schema, not executable SQL. Introduce tables/migrations only when needed. All IDs UUID text. Money integer IDR, km integer, mL integer (display liters); quantity decimal/fixed precision with deterministic rounding to integer IDR. Nonnegative amounts/mileage, positive fuel quantities. Calendar dates ISO local date, timestamps UTC; record date defaults today and is editable. Nullable fields mean unknown, not zero. FK constraints and same-vehicle checks; index vehicle+date, frequently queried parent IDs and categories. No independently mutable derived totals, status, current odometer, km/L or due totals. Preserve historical snapshots. Use explicit transactions; no destructive migrations.
 
+**Native Regional Settings revision (2027-01-02):** km/mL/IDR names below are legacy schema/calculation names. Distance is the entered whole number, volume is entered numeric quantity in thousandths, and money is unchanged nominal integer, regardless of selected labels. Regional choices never perform physical conversion or rewrite records. All formulas retain their existing numeric semantics; the efficiency label is derived from the selected distance and volume. See [LOCALIZATION_SCOPE.md](LOCALIZATION_SCOPE.md).
+
+
 ## Entities and relations
 
 | Table | Key fields (besides id/metadata as appropriate) |

@@ -155,6 +155,56 @@ class ExpenseReportScreenTest {
         } finally { context.deleteDatabase("carbuddy.sqlite") }
     }
 
+    @Test
+    @Config(qualifiers = "w1024dp-h600dp-land")
+    fun serviceFallbackLocalizesWithoutTranslatingWorkshopNames() {
+        val context: Context = RuntimeEnvironment.getApplication()
+        val prefs = RegionalPreferences(context)
+        context.deleteDatabase("carbuddy.sqlite")
+        try {
+            Store(context).use { store ->
+                store.addCar(VehicleDetails("A", "One", 2004), 100, today())
+                val car = store.activeId()!!
+                val items = listOf(ServiceItem("Oil", ItemCategory.PART, 1000, 50000))
+                store.services.save(car, today(), 100, null, null, items)
+                store.services.save(car, today(), 100, "Service record", null, items)
+                store.services.save(car, today(), 100, "Custom Workshop", null, items)
+            }
+            for (language in listOf("id", "en")) {
+                prefs.setLanguage(language)
+                val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+                try {
+                    val activity = controller.get()
+                    fun click(resource: Int) {
+                        val label = activity.getString(resource)
+                        views(activity.window.decorView).first {
+                            it.isEnabled && ((it is Button && it.text.toString() == label) ||
+                                (it is android.widget.ImageButton && it.contentDescription == label))
+                        }.performClick()
+                        shadowOf(Looper.getMainLooper()).idle()
+                    }
+                    fun assertLabels() {
+                        val labels = views(activity.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }.toList()
+                        assertEquals(if (language == "id") 1 else 2, labels.count { it == "Service record" })
+                        assertEquals(if (language == "id") 1 else 0, labels.count { it == "Catatan Servis" })
+                        assertTrue(labels.contains("Custom Workshop"))
+                    }
+                    click(R.string.text_expenses_8d437)
+                    assertLabels()
+                    click(R.string.text_all_expenses_bd8b6)
+                    assertLabels()
+                } finally { controller.pause().stop().destroy() }
+            }
+            Store(context).use { store ->
+                val records = store.services.records(store.activeId()!!)
+                assertEquals(setOf(null, "Service record", "Custom Workshop"), records.map { it.workshop }.toSet())
+            }
+        } finally {
+            context.getSharedPreferences("regional", Context.MODE_PRIVATE).edit().clear().commit()
+            context.deleteDatabase("carbuddy.sqlite")
+        }
+    }
+
     private fun views(view: View): Sequence<View> = sequence {
         yield(view)
         if (view is ViewGroup) for (i in 0 until view.childCount) yieldAll(views(view.getChildAt(i)))

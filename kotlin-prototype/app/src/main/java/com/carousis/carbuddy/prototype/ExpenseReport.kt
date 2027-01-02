@@ -9,7 +9,7 @@ internal enum class ExpenseSource(val label: String) { FUEL("Fuel"), SERVICE("Se
 
 internal data class ExpenseEntry(
     val source: ExpenseSource, val id: String, val carId: String, val date: String,
-    val category: String, val description: String, val amount: BigInteger, val incomplete: Boolean = false
+    val category: String, val description: String?, val amount: BigInteger, val incomplete: Boolean = false
 )
 
 internal data class ExpenseFilter(val carId: String?, val range: Pair<String, String>,
@@ -62,7 +62,7 @@ internal class ExpenseReport(private val db: SQLiteDatabase) {
                     if (c.isNull(4) && c.getInt(8) == 1) continue
                     val id = c.getString(0)
                     val base = services[id] ?: ExpenseEntry(ExpenseSource.SERVICE, id, c.getString(1), c.getString(2),
-                        "Service", c.getString(3) ?: "Service record", BigInteger.ZERO)
+                        "Service", c.getString(3), BigInteger.ZERO)
                     val missing = c.isNull(6)
                     val paid = !c.isNull(7)
                     // Same half-up per-line rounding as ServiceItem; BigInteger prevents aggregate overflow.

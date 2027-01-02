@@ -575,7 +575,6 @@
     <string name="language_setting">"Language: %1$s"</string>
     <string name="unit_distance">"Distance"</string>
     <string name="unit_volume">"Fuel volume"</string>
-    <string name="unit_efficiency">"Fuel efficiency"</string>
     <string name="price_unit_liter">"liter"</string>
     <string name="fuel_filled_full">Filled full</string>
     <string name="fuel_not_full">Full not confirmed</string>
@@ -609,4 +608,5 @@
     <string name="error_f38adb3a">Enter valid fuel details.</string>
     <string name="error_date_pattern">Enter a valid date (%1$s).</string>
     <string name="error_print_pdf">Could not print PDF.</string>
+    <string name="expense_service_record">"Service record"</string>
 </resources>

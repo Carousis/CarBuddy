@@ -1,5 +1,17 @@
 # CarBuddy agent instructions
 
+## Current authority — .15 final display-only / REG-11 commit (2027-01-02)
+
+Owner explicitly authorized committing and pushing the tested display-only and REG-11 changes to main, retaining version .15. Local verified native 200/200 PASS, host 21/21 PASS and release lint 0 errors/30 warnings; physical acceptance remains pending. Next audit native UI for redundant controls, repeated information and portrait/landscape navigation; recommendations only until owner approves implementation. No CI polling or Phase 5 closure.
+
+## Current authority — .15 REG-11 localization repair (2027-01-02)
+
+Owner authorized separate fix on existing uncommitted display-only workspace. Missing workshop stays null in expense read model; shared resource-backed fallback in Expense Report and Service Book PDF, preserve literal user names. Keep version/schema/business logic and display-only changes; no commit, push, signing or CI polling/Phase 5 closure. Host 21/21 PASS, schema identical; native 200/200 PASS including 55 historical, release lint 0 errors/30 warnings, combined build successful. Actual device/print checks pending. See QA checklist.
+
+## Current authority — display-only regional settings revision (2027-01-02)
+
+Owner clarified all Regional Settings are presentation labels/formats, not physical unit converters. Currency/distance/volume/efficiency numeric values must remain identical across labels, including input and derived values. Retain existing integer distance and thousandths volume storage, existing business calculations and all saved records; do not reverse historic conversions. This supersedes prior conversion instructions below. See docs/LOCALIZATION_SCOPE.md and docs/QAChecklist.md (DO-01–12). Owner subsequently authorized implementation, removing independent Fuel Efficiency and L/100 km choices; derive efficiency label from Distance × Volume, ignore legacy preference. Keep .15, no schema/algorithm changes, no commit, push, CI polling or Phase 5 closure. Local host 21/21, independent JVM 30/30, Android 198/199 (55 historical PASS); only prior REG-11 fallback translation FAIL, release lint 0 errors/30 warnings, schema identical. Physical checks pending; see QA checklist.
+
 ## Current authority — .15 main lint repair (2027-01-02)
 
 Owner reported CI #66 failed. Archived XML confirms all 190 Android tests passed; lint reported 50 StringFormatMatches errors (25 format arguments duplicated in EN/ID across 14 strings) and 24 nonblocking warnings. Match integer/Long placeholders to %d; preserve diagnostic font scale via explicit text. Keep lint enabled, .15 and main only, with no schema, signing, workflow or calculation changes. No CI polling.

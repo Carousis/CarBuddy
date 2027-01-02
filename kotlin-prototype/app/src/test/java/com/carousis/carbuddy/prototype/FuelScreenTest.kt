@@ -122,6 +122,60 @@ class FuelScreenTest {
         }
     }
 
+    @Test fun indonesianImperialFuelFormSavesEnteredValues() {
+        val context: Context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("carbuddy.sqlite")
+        val regional = RegionalPreferences(context)
+        regional.setLanguage("id")
+        regional.setDistance(DistanceUnit.MI)
+        regional.setVolume(VolumeUnit.UK_GALLON)
+        try {
+            val car = Store(context).use {
+                it.addCar(VehicleDetails("A", "One", 2004), 100, today())
+                it.activeId()!!
+            }
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                val activity = controller.get()
+                fun click(label: Int) {
+                    val text = activity.getString(label)
+                    views(activity.window.decorView).first {
+                        (it is Button && it.text.toString() == text) ||
+                            (it is android.widget.ImageButton && it.contentDescription == text)
+                    }.performClick()
+                    shadowOf(Looper.getMainLooper()).idle()
+                }
+                click(R.string.text_settings_c7f73)
+                val settingsLabels = views(activity.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }.toList()
+                assertTrue(settingsLabels.contains(activity.getString(R.string.unit_distance) + ": mi"))
+                assertTrue(settingsLabels.contains(activity.getString(R.string.unit_volume) + ": UK gal"))
+                assertFalse(settingsLabels.any { it.startsWith("Efisiensi BBM:") || it.startsWith("Fuel efficiency:") })
+                click(R.string.text_expenses_8d437)
+                click(R.string.text_fuel_log_b42ab)
+                click(R.string.text_record_fuel_5f1a8)
+                val fields = views(activity.window.decorView).filterIsInstance<EditText>().toList()
+                fields[1].setText("125")
+                fields[2].setText("Pertalite")
+                fields[3].setText("20,001")
+                fields[4].setText("200000")
+                assertTrue(views(activity.window.decorView).filterIsInstance<TextView>().any {
+                    it.text.toString() == activity.getString(R.string.text_price_per_arg_arg_arg_ac495, "UK gal", "Rp10.000", "UK gal")
+                })
+                click(R.string.text_save_fuel_577d8)
+                Store(context).use {
+                    val fuel = it.fuel.history(car).single()
+                    assertEquals(125L, fuel.km)
+                    assertEquals(20001L, fuel.volumeMl)
+                    assertEquals(200000L, fuel.totalPrice)
+                    assertEquals("Pertalite", fuel.type)
+                }
+            } finally { controller.pause().stop().destroy() }
+        } finally {
+            context.getSharedPreferences("regional", Context.MODE_PRIVATE).edit().clear().commit()
+            context.deleteDatabase("carbuddy.sqlite")
+        }
+    }
+
     private fun views(view: View): Sequence<View> = sequence {
         yield(view)
         if (view is ViewGroup) for (i in 0 until view.childCount) yieldAll(views(view.getChildAt(i)))

@@ -30,12 +30,14 @@ class ReminderSchedulerTest {
         context.deleteDatabase("carbuddy.sqlite")
         context.getSharedPreferences("reminder_settings", Context.MODE_PRIVATE).edit().clear().commit()
         delivery.edit().clear().commit()
+        context.getSharedPreferences("regional", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     @After fun cleanup() {
         prefs.save(ReminderSettings())
         ReminderScheduler.reconcile(context)
         context.deleteDatabase("carbuddy.sqlite")
+        context.getSharedPreferences("regional", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     @Test fun mileageReminderReconcilesSnoozeAndCompletionWithoutDuplicates() {
@@ -56,6 +58,18 @@ class ReminderSchedulerTest {
         ReminderScheduler.reconcile(context)
         assertEquals(sent, delivery.getString(tag, null))
         assertEquals(2, shadow.allNotifications.size)
+        RegionalPreferences(context).apply {
+            setLanguage("id")
+            setDistance(DistanceUnit.MI)
+        }
+        Store(context).use { store ->
+            val candidate = store.reminderCandidates(date, prefs.load(), true).single()
+            assertTrue(candidate.message.contains("1000 mi"))
+        }
+        ReminderScheduler.reconcile(context)
+        assertEquals(sent, delivery.getString(tag, null))
+        assertEquals(2, shadow.allNotifications.size)
+        assertEquals(2, manager.activeNotifications.size)
 
         Store(context).use { store ->
             val detail = store.maintenance.scheduleDetail(car, id)

@@ -17,43 +17,56 @@ class RegionalSettingsTest {
         assertEquals(10000L, amount)
     }
 
-    @Test fun milesAndGallonsRoundTripCanonicalIntegerValues() {
-        for (km in listOf(0L, 1L, 2L, 100L, 125000L, 185123L, Long.MAX_VALUE)) {
-            for (unit in DistanceUnit.entries) assertEquals(km, unit.toKm(unit.fromKm(km)))
+    @Test fun identicalInputsAndLabelsForAllUnits() {
+        for (distance in DistanceUnit.entries) for (volume in VolumeUnit.entries) {
+            val units = DisplayUnits(distance, volume)
+            for (km in listOf(0L, 1L, 2L, 100L, 125000L, 185123L, Long.MAX_VALUE)) {
+                assertEquals(km.toString(), units.distanceInput(km))
+                assertEquals(km, units.readKm(units.distanceInput(km)!!))
+            }
+            for (ml in listOf(1L, 2L, 1000L, 20001L, 40000L, Long.MAX_VALUE)) {
+                assertEquals(ml, units.readMl(units.volumeInput(ml)!!))
+            }
+            assertEquals("125,000 ${distance.symbol}", units.km(125000, grouped = true))
+            assertEquals("20 ${volume.symbol}", units.fuel(20000))
+            assertEquals("40", units.volumeInput(40000))
+            assertEquals(100L, units.readKm("100"))
+            assertEquals(1000L, units.readMl("1"))
+            assertEquals(20000L, units.readMl("20"))
         }
-        for (ml in listOf(1L, 2L, 1000L, 20001L, 40000L, Long.MAX_VALUE)) {
-            for (unit in VolumeUnit.entries) assertEquals(ml, unit.toMl(unit.fromMl(ml)))
-        }
-        assertEquals(161L, DistanceUnit.MI.toKm(BigDecimal("100")))
-        assertEquals(3785L, VolumeUnit.US_GALLON.toMl(BigDecimal.ONE))
-        assertEquals(4546L, VolumeUnit.UK_GALLON.toMl(BigDecimal.ONE))
     }
 
     @Test fun aggregateFuelVolumeStaysExactBeyondLongRange() {
         val ml = BigInteger.valueOf(Long.MAX_VALUE).add(BigInteger.ONE)
-        val expected = mapOf(
-            VolumeUnit.LITER to "9223372036854775.808 L",
-            VolumeUnit.US_GALLON to "2436557120638681.8307 US gal",
-            VolumeUnit.UK_GALLON to "2028858213729771.2557 UK gal"
-        )
-        for ((unit, label) in expected) {
+        for (unit in VolumeUnit.entries) {
             val units = DisplayUnits(volume = unit)
-            assertEquals(label, units.fuel(ml))
+            assertEquals("9223372036854775.808 ${unit.symbol}", units.fuel(ml))
             for (ordinaryMl in listOf(0L, 1L, 20001L, Long.MAX_VALUE)) {
                 assertEquals(units.fuel(ordinaryMl), units.fuel(BigInteger.valueOf(ordinaryMl)))
             }
+            assertEquals("9223372036854775,808 ${unit.symbol}",
+                DisplayUnits(volume = unit, locale = Locale.forLanguageTag("id-ID")).fuel(ml))
+            assertEquals("20.001 ${unit.symbol}", units.fuel(20001L))
         }
-        assertEquals("9223372036854775,808 L",
-            DisplayUnits(locale = Locale.forLanguageTag("id-ID")).fuel(ml))
-        assertEquals("20.001 L", DisplayUnits().fuel(20001L))
     }
 
-    @Test fun efficiencyConversionIsPresentationOnly() {
-        val value = BigDecimal("10")
-        assertEquals(BigDecimal("10.00"), EfficiencyUnit.KM_PER_LITER.fromKmPerLiter(value))
-        assertEquals(BigDecimal("10.00"), EfficiencyUnit.L_PER_100KM.fromKmPerLiter(value))
-        assertEquals(BigDecimal("23.52"), EfficiencyUnit.US_MPG.fromKmPerLiter(value))
-        assertEquals(BigDecimal("28.25"), EfficiencyUnit.UK_MPG.fromKmPerLiter(value))
-        assertNull(EfficiencyUnit.L_PER_100KM.fromKmPerLiter(BigDecimal.ZERO))
+    @Test fun efficiencyLabelsDerivedFromDistanceAndVolumeWithoutConversion() {
+        val expected = mapOf(
+            (DistanceUnit.KM to VolumeUnit.LITER) to "km/L",
+            (DistanceUnit.KM to VolumeUnit.US_GALLON) to "km/US gal",
+            (DistanceUnit.KM to VolumeUnit.UK_GALLON) to "km/UK gal",
+            (DistanceUnit.MI to VolumeUnit.LITER) to "mi/L",
+            (DistanceUnit.MI to VolumeUnit.US_GALLON) to "US mpg",
+            (DistanceUnit.MI to VolumeUnit.UK_GALLON) to "UK mpg"
+        )
+        for ((pair, label) in expected) {
+            val units = DisplayUnits(pair.first, pair.second)
+            assertEquals(label, units.efficiencySymbol)
+            assertEquals(BigDecimal("12.00"), units.efficiencyValue(BigDecimal("12")))
+            assertEquals("12.00 $label", units.economy(BigDecimal("12")))
+            assertEquals("12.35 $label", units.economy(BigDecimal("12.345")))
+            assertNull(units.economy(BigDecimal.ZERO))
+            assertNull(units.economy(null))
+        }
     }
 }

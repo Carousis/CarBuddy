@@ -575,7 +575,6 @@
     <string name="language_setting">"Bahasa: %1$s"</string>
     <string name="unit_distance">"Jarak"</string>
     <string name="unit_volume">"Volume BBM"</string>
-    <string name="unit_efficiency">"Efisiensi BBM"</string>
     <string name="price_unit_liter">"liter"</string>
     <string name="fuel_filled_full">Isi penuh</string>
     <string name="fuel_not_full">Belum pasti penuh</string>
@@ -609,4 +608,5 @@
     <string name="error_f38adb3a">Masukkan data BBM yang valid.</string>
     <string name="error_date_pattern">Masukkan tanggal yang valid (%1$s).</string>
     <string name="error_print_pdf">Gagal mencetak PDF.</string>
+    <string name="expense_service_record">"Catatan Servis"</string>
 </resources>

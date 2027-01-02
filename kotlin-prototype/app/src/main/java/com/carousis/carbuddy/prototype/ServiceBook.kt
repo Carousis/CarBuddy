@@ -93,7 +93,7 @@ internal fun serviceBookLines(book: ServiceBookSnapshot, format: DateDisplayForm
         line(strings.text(R.string.text_previously_paid_parts_count_once_on_the_or_5656e, "Previously paid parts count once on the original expense date. Vehicle purchase price is excluded."))
         if (book.expenses.isEmpty()) line(strings.text(R.string.text_no_expenses_in_this_period_80072, "No expenses in this period."))
         for (entry in book.expenses) {
-            line("${dates.format(entry.date)} | ${strings.label(entry.source)} · ${strings.expenseCategory(entry)} | ${entry.description} | ${currency.format(entry.amount)}" +
+            line("${dates.format(entry.date)} | ${strings.label(entry.source)} · ${strings.expenseCategory(entry)} | ${strings.expenseDescription(entry)} | ${currency.format(entry.amount)}" +
                 if (entry.incomplete) strings.text(R.string.text_known_subtotal_only_8e8a8, " (known subtotal only)") else "")
         }
     }

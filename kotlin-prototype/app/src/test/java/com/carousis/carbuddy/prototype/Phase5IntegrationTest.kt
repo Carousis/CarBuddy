@@ -121,4 +121,122 @@ class Phase5IntegrationTest {
             assertNull(repo.scheduleDetail("a", task).snoozedUntil)
         } finally { helper.close() }
     }
+
+    @Test fun regionalInputsPreserveHistoricalRecordsFuelEstimatesDueAndExpenseTotals() {
+        val prefs = RegionalPreferences(context)
+        prefs.setLanguage("id")
+        prefs.setDistance(DistanceUnit.MI)
+        prefs.setVolume(VolumeUnit.UK_GALLON)
+        prefs.setCurrency("USD")
+        try {
+            Store(context).use { store ->
+                val input = prefs.units()
+                val dates = DisplayDates(DateDisplayFormat.TEXT, input.locale)
+                fun km(value: Long) = input.readKm(value.toString())
+                fun ml(value: Long) = input.readMl(java.math.BigDecimal.valueOf(value, 3).toPlainString())
+                fun date(value: String) = dates.parse(dates.format(value))!!
+                store.addCar(VehicleDetails("Suzuki", "Aerio", 2004), km(185000), date("2024-12-01"))
+                val car = store.activeId()!!
+                val oil = store.maintenance.saveSchedule(car,
+                    MaintenancePlan("Oli custom", intervalKm = km(5000), warningKm = km(500)))
+                val filter = store.maintenance.saveSchedule(car, MaintenancePlan("Filter custom", intervalKm = km(10000)))
+                store.fuel.save(car, day, km(185100), "Pertalite", ml(20000), 200000, null, filledFull = true)
+                val last = store.fuel.save(car, "2024-12-06", km(185500), "Pertalite",
+                    ml(20000), 200000, null, filledFull = true)
+                val items = listOf(ServiceItem("Oli", ItemCategory.PART, 1500, 100000))
+                val service = store.services.save(car, date("2024-12-04"), km(185200), null, null, items,
+                    scheduleIds = setOf(oil))
+                val completion = store.maintenance.saveCompletion(car, filter, date("2024-12-05"), km(185300), null)
+                store.expenses.save(car, day, "Parking", "Parkir", 10000, null)
+                val before = store.readings(car)
+                val estimates = store.fuel.currentEstimates(car)
+                assertEquals(185500L, store.cars().single().km!!)
+                assertEquals(190200L, store.maintenance.due(car, oil).dueKm!!)
+                assertEquals(195300L, store.maintenance.due(car, filter).dueKm!!)
+                assertEquals(20.0, estimates.longTerm.kmPerLiter!!.toDouble(), 0.001)
+                assertEquals(20.0, estimates.recent.kmPerLiter!!.toDouble(), 0.001)
+                val expenseFilter = ExpenseFilter(car, range)
+                assertEquals("560000", expenseSummary(store.expenseReport.entries(expenseFilter)).known.toString())
+
+                prefs.setLanguage("en")
+                prefs.setDistance(DistanceUnit.KM)
+                prefs.setVolume(VolumeUnit.US_GALLON)
+                prefs.setCurrency("IDR")
+                val edit = prefs.units()
+                assertEquals("20.00 km/US gal", edit.economy(estimates.longTerm.kmPerLiter))
+                assertEquals("20,00 UK mpg", input.economy(estimates.longTerm.kmPerLiter))
+                val old = store.fuel.record(car, last)!!
+                store.fuel.save(car, old.date, edit.readKm(edit.distanceInput(old.km)!!),
+                    old.type, edit.readMl(edit.volumeInput(old.volumeMl)!!), old.totalPrice, old.notes,
+                    last, old.levelBefore, old.filledFull)
+                val oldService = store.services.record(car, service)!!
+                store.services.save(car, oldService.date, edit.readKm(edit.distanceInput(oldService.km)!!),
+                    oldService.workshop, oldService.notes, oldService.items, service)
+                store.maintenance.saveCompletion(car, filter, "2024-12-05",
+                    edit.readKm(edit.distanceInput(185300)!!), null, completion)
+                assertEquals(before, store.readings(car))
+                assertEquals(estimates, store.fuel.currentEstimates(car))
+                assertEquals("560000", expenseSummary(store.expenseReport.entries(expenseFilter)).known.toString())
+                assertEquals(190200L, store.maintenance.due(car, oil).dueKm!!)
+                assertEquals(195300L, store.maintenance.due(car, filter).dueKm!!)
+                assertEquals(20000L, store.fuel.record(car, last)!!.volumeMl)
+                store.fuel.delete(car, last)
+                assertEquals(185300L, store.cars().single().km!!)
+                assertEquals("360000", expenseSummary(store.expenseReport.entries(expenseFilter)).known.toString())
+                assertEquals(190200L, store.maintenance.due(car, oil).dueKm!!)
+            }
+        } finally {
+            context.getSharedPreferences("regional", Context.MODE_PRIVATE).edit().clear().commit()
+        }
+    }
+
+
+    @Test fun indonesianServiceBookTranslatesGeneratedLabelsAndKeepsCanonicalValues() {
+        val prefs = RegionalPreferences(context)
+        prefs.setLanguage("id")
+        prefs.setDistance(DistanceUnit.MI)
+        prefs.setCurrency("IDR")
+        try {
+            Store(context).use { store ->
+                store.addCar(VehicleDetails("Suzuki", "Aerio", 2004), 100, range.first)
+                val car = store.activeId()!!
+                store.fuel.save(car, day, 200, "Pertalite", 20000, 200000, null)
+                store.services.save(car, day, 200, null, null, listOf(ServiceItem("Custom part", ItemCategory.PART, 1000, 50000)))
+                val snapshot = store.serviceBook(ServiceBookOptions(car, range))
+                val lines = serviceBookLines(snapshot, DateDisplayFormat.TEXT, prefs.currency(),
+                    prefs.units(), ResourceText(prefs.localizedContext(context))).map { it.text }
+                assertTrue(lines.contains("Profil mobil"))
+                assertTrue(lines.contains("Biaya operasional"))
+                assertTrue(lines.any { it == "Total diketahui: Rp250.000" })
+                assertTrue(lines.any { it.contains("200 mi") })
+                assertTrue(lines.any { it.contains("Custom part") })
+                assertTrue(lines.any { it.contains("Pertalite") })
+                assertEquals("250000", expenseSummary(snapshot.expenses).known.toString())
+                // An automatically generated fallback is not user text; use its Indonesian label.
+                assertTrue(lines.any { it.contains("Catatan Servis") })
+                assertFalse(lines.any { it.contains(" | Service record | ") })
+                val fallback = snapshot.expenses.single { it.source == ExpenseSource.SERVICE }
+                assertNull(fallback.description)
+                val named = store.services.save(car, day, 200, "Service record", null,
+                    listOf(ServiceItem("Oil", ItemCategory.PART, 1000, 10000)))
+                val updated = store.serviceBook(ServiceBookOptions(car, range))
+                val idLines = serviceBookLines(updated, DateDisplayFormat.TEXT, prefs.currency(),
+                    prefs.units(), ResourceText(prefs.localizedContext(context))).map { it.text }
+                assertTrue(idLines.any { it.contains(" | Catatan Servis | ") })
+                assertTrue(idLines.any { it.contains(" | Service record | ") })
+                prefs.setLanguage("en")
+                val enLines = serviceBookLines(updated, DateDisplayFormat.TEXT, prefs.currency(),
+                    prefs.units(), ResourceText(prefs.localizedContext(context))).map { it.text }
+                assertEquals(2, enLines.count { it.contains(" | Service record | ") })
+                assertFalse(enLines.any { it.contains(" | Catatan Servis | ") })
+                assertEquals("Service record", store.services.record(car, named)!!.workshop)
+                assertNull(store.services.record(car, fallback.id)!!.workshop)
+                assertEquals("260000", expenseSummary(updated.expenses).known.toString())
+                assertEquals(updated.expenses, store.serviceBook(ServiceBookOptions(car, range)).expenses)
+            }
+        } finally {
+            context.getSharedPreferences("regional", Context.MODE_PRIVATE).edit().clear().commit()
+        }
+    }
+
 }

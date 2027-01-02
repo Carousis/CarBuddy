@@ -50,13 +50,11 @@ internal class RegionalPreferences(context: Context) {
     fun units() = DisplayUnits(
         DistanceUnit.entries.firstOrNull { it.name == preferences.getString("distance", null) } ?: DistanceUnit.KM,
         VolumeUnit.entries.firstOrNull { it.name == preferences.getString("volume", null) } ?: VolumeUnit.LITER,
-        EfficiencyUnit.entries.firstOrNull { it.name == preferences.getString("efficiency", null) } ?: EfficiencyUnit.KM_PER_LITER,
         locale()
     )
 
     fun setDistance(value: DistanceUnit) { preferences.edit().putString("distance", value.name).apply() }
     fun setVolume(value: VolumeUnit) { preferences.edit().putString("volume", value.name).apply() }
-    fun setEfficiency(value: EfficiencyUnit) { preferences.edit().putString("efficiency", value.name).apply() }
 
     fun setCurrency(code: String) {
         Currency.getInstance(code)
