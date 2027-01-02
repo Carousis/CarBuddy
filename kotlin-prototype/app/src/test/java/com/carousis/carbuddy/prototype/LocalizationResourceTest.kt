@@ -22,6 +22,9 @@ class LocalizationResourceTest {
             prefs.setVolume(VolumeUnit.UK_GALLON)
             prefs.setEfficiency(EfficiencyUnit.US_MPG)
             val id = prefs.localizedContext(context)
+            assertEquals("id", id.resources.configuration.locales[0].toLanguageTag().substringBefore('-'))
+            assertEquals(context.resources.configuration.screenWidthDp, id.resources.configuration.screenWidthDp)
+            assertEquals(context.resources.configuration.orientation, id.resources.configuration.orientation)
             assertEquals("Terlambat", ResourceText(id).label(DashboardStatus.OVERDUE))
             assertEquals("Catat BBM", id.getString(R.string.text_record_fuel_5f1a8))
             assertEquals("Oli Mesin".lowercase(), ResourceText(id).scheduleName("00000000-0000-4000-8000-000000000101", "Engine oil").lowercase())
@@ -39,6 +42,7 @@ class LocalizationResourceTest {
             assertEquals(VolumeUnit.UK_GALLON, prefs.units().volume)
             assertEquals(EfficiencyUnit.US_MPG, prefs.units().efficiency)
             prefs.setLanguage("system")
+            assertSame(context, prefs.localizedContext(context))
             assertEquals("Overdue", ResourceText(prefs.localizedContext(context)).label(DashboardStatus.OVERDUE))
         } finally {
             context.getSharedPreferences("regional", Context.MODE_PRIVATE).edit().clear().commit()

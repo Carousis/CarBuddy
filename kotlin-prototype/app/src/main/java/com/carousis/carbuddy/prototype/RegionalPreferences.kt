@@ -31,8 +31,17 @@ internal class RegionalPreferences(context: Context) {
         }
     }
 
-    fun localizedContext(context: Context): Context =
-        context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(locale()) })
+    fun localizedContext(context: Context): Context {
+        val selected = locale()
+        // Keep the normal Activity resources when following a supported system language.
+        if (language() == "system" &&
+            context.resources.configuration.locales[0].toLanguageTag().substringBefore('-') ==
+            selected.toLanguageTag().substringBefore('-')
+        ) return context
+
+        // Override only locale; copying the full configuration freezes screen qualifiers.
+        return context.createConfigurationContext(Configuration().apply { setLocale(selected) })
+    }
 
     fun currency(): CurrencyDisplay =
         runCatching { CurrencyDisplay(preferences.getString("currency", "IDR") ?: "IDR", locale()) }

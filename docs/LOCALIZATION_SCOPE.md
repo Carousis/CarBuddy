@@ -26,9 +26,14 @@ Candidate .15 (first regional checkpoint) implements configured display currency
 - The top-level PDF print adapter now receives the localized Context explicitly, with resource-backed EN/ID print failure fallback.
 - Host regression 21/21 PASS; schema unchanged. Boundary regression added; Kotlin compile/test/lint and print device validation pending.
 
+## Main build #65 regression follow-up
+- Localization has been merged into main by owner authorization. Debug/release Kotlin compilation passed; Android tests 187/190 passed. The failed resource test found English instead of Indonesian; use the Android legacy `values-in` qualifier while keeping app preference/locale tag `id`.
+- Two existing rotation tests failed because the locale Context copied screen qualifiers. Override locale only and retain the original Context when following a supported system locale. Keep existing regression assertions.
+- Host 21/21 PASS; native rerun, lint, signed APK and device checks pending. No version, storage or workflow change.
+
 ## Remaining validation
-1. CI compile/resource processing, Kotlin regression and lint; feature branch runs QA without signing or writing main caches. Main-only release/signing remains gated. Do not poll CI.
+1. Main CI regression, lint and signed release. Do not poll CI.
 2. Review residual English in special errors, diagnostics, generated descriptions and stored legacy values. Pseudo-locale and complete device UI visual pass not yet performed; review actual rendered widths, including landscape head unit and enlarged text.
-3. Real device form edit and language/unit switching; reminders and PDF; backup/restore across regional settings; signed upgrade from .14. Only merge to main when checks are satisfactory.
+3. Real device form edit and language/unit switching; reminders and PDF; backup/restore across regional settings; signed upgrade from .14. Keep device acceptance pending until owner verifies the signed build.
 
 See QAChecklist.md for cases.

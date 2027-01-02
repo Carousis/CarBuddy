@@ -1,6 +1,18 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.14-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.15-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+
+## QA run — 2027-01-02, .15 main CI regression repair
+
+Baseline: [main CI #65](https://github.com/Carousis/CarBuddy/actions/runs/53232252906), commit `cd1e1cc854eafb490aa5349011e6f1de27924917`: debug/release Kotlin compilation PASS; host 21/21 PASS; Android tests 187/190 PASS; signed APK skipped.
+
+| Case | Expected vs observed in #65 | Repair and verification |
+|---|---|---|
+| LOC-001 | Indonesian overdue label Terlambat; actual Overdue | Legacy Android `values-in` qualifier replaces `values-id`; original resource assertions retained, locale and inherited configuration assertions added. Native rerun pending. |
+| UI-009 | Wide maintenance returns horizontal layout after rotation; actual vertical | Override locale only; supported System selection keeps original Context. Existing test unchanged; native rerun pending. |
+| UI-010 | Portrait adaptive dashboards use one scroll container after rotation; actual two panes | Same configuration fix; existing test unchanged; native rerun pending. |
+
+Host regression 21/21 PASS, resource parity and generated schema check PASS. Native rerun, lint, signing and device acceptance NOT RUN locally; no CI polling. Version and canonical data unchanged. Expected APK: `car_buddy_kotlin_test_0.0.5.15_universal_release.apk`.
 
 ## QA plan — regional localization .15 checkpoint
 

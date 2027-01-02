@@ -1,5 +1,9 @@
 # CarBuddy agent instructions
 
+## Current authority — .15 main CI regression repair (2027-01-02)
+
+Owner merged localization and authorized fixing main CI #65 (run 53232252906). Kotlin compilation succeeded; 187/190 Android tests passed. Use Android legacy Indonesian resource qualifier and a locale-only Context override (original Context for supported System language) to preserve adaptive layout. Keep .15, main only, no schema, business logic, signing, dependency or workflow changes; no CI polling. See QA checklist for verification. Earlier feature-branch restrictions are historical.
+
 ## Current authority — .15 localization CI repair (2027-01-02)
 
 Owner approved fixing build #63 (run 53230289872). Shared display units accept BigInteger fuel aggregates while preserving Long calls; print adapter receives localized Context. Host 21/21 PASS, schema unchanged; new overflow regression and Android compile/lint pending. Stay on feature/localization; no merge to main or CI polling. No version, schema, business calculation, dependency, signing or workflow changes.

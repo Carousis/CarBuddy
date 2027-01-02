@@ -16,7 +16,7 @@ class LocalizationResourcesTest(unittest.TestCase):
             self.assertEqual(len(root), len(result), "duplicate resource")
             return result
 
-        english, indonesian = read("values"), read("values-id")
+        english, indonesian = read("values"), read("values-in")
         self.assertEqual(english.keys(), indonesian.keys())
         for key, base in english.items():
             translated = indonesian[key]

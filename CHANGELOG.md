@@ -4,12 +4,13 @@ All notable project changes are documented here. This is an unreleased technical
 
 ## 0.0.5.15 — Regional settings checkpoint (candidate)
 
+- CI #65 main regression fix: use Android Indonesian resource qualifier `values-in` and override only the locale, keeping normal system resources when appropriate. Retain all three failed-test assertions; host checks pass, native rerun pending.
 - CI #63 compilation fix: format BigInteger fuel aggregates without narrowing to Long; pass localized Context to the PDF print adapter. Add overflow/locale regression and localized print failure fallback; host 21/21 PASS, Android rerun pending.
 
 - English/Indonesian native strings, System default and language selector, compact status/button labels, localized dates, notification text and PDF. Preserve stored custom names.
 - Independent date, currency, distance, volume and efficiency settings. Display-only currency, no FX. km/mi, L/US gal/UK gal and all four economy units; canonical integer km/mL and calculations unchanged.
 - Export neutralizes date preference in staged DB; restore preserves destination regional preferences and supports v8/v9/v10. No schema change.
-- Host suite 21/21 PASS, including resource parity. Native tests added but compile/lint and device acceptance pending; feature branch CI without secrets/signing. Main release remains gated. Residual technical errors and legacy labels need device review.
+- Host suite 21/21 PASS, including resource parity. Native compilation passed in #65; regression rerun, lint, signed main release and device acceptance pending. Residual technical errors and legacy labels need device review.
 
 ## 0.0.5.14 — UI cleanup and configurable date format (test)
 
