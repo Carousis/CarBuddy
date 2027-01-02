@@ -28,6 +28,11 @@ internal fun sensorManager(context: Context) = context.getSystemService(Context.
 internal const val SENSOR_UNAVAILABLE = "Required sensor not available on this device."
 
 class InclinometerActivity : Activity(), SensorEventListener {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(RegionalPreferences(newBase).localizedContext(newBase))
+    }
+
+
     private var manager: SensorManager? = null
     private var sensor: Sensor? = null
     private var listening = false
@@ -44,7 +49,7 @@ class InclinometerActivity : Activity(), SensorEventListener {
     private lateinit var calibration: Button
     private lateinit var reset: Button
     private val handler = Handler(Looper.getMainLooper())
-    private val stale = Runnable { clearReading("Waiting for sensor data…") }
+    private val stale = Runnable { clearReading(this@InclinometerActivity.getString(R.string.text_waiting_for_sensor_data_9f7a0)) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val dark = intent.getBooleanExtra("dark", false)
@@ -65,7 +70,7 @@ class InclinometerActivity : Activity(), SensorEventListener {
             setBackgroundColor(ui.background)
             addView(body)
         })
-        ui.label(body, "Inclinometer", 28f, medium = true)
+        ui.label(body, this@InclinometerActivity.getString(R.string.text_inclinometer_58947), 28f, medium = true)
         val card = ui.card(body)
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val sideBySide = landscape && resources.configuration.screenWidthDp >= 480 &&
@@ -87,27 +92,27 @@ class InclinometerActivity : Activity(), SensorEventListener {
         }
         rollGauge = VehicleGaugeView(this, GaugeAxis.ROLL)
         pitchGauge = VehicleGaugeView(this, GaugeAxis.PITCH)
-        roll = reading("Roll", rollGauge)
-        pitch = reading("Pitch", pitchGauge)
-        status = ui.label(body, "Waiting for sensor data…", 15f, ui.muted)
-        calibration = ui.action(body, "Zero calibration", primary = true, icon = R.drawable.ic_check) {
+        roll = reading(this@InclinometerActivity.getString(R.string.text_roll_03d4b), rollGauge)
+        pitch = reading(this@InclinometerActivity.getString(R.string.text_pitch_a6c2d), pitchGauge)
+        status = ui.label(body, this@InclinometerActivity.getString(R.string.text_waiting_for_sensor_data_9f7a0), 15f, ui.muted)
+        calibration = ui.action(body, this@InclinometerActivity.getString(R.string.text_zero_calibration_b1b30), primary = true, icon = R.drawable.ic_check) {
             val value = latest ?: return@action
             val zero = TiltReference.from(value)
             if (zero == null) {
-                Toast.makeText(this, "Cannot calibrate at this orientation. Reposition the device.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, this@InclinometerActivity.getString(R.string.text_cannot_calibrate_at_this_orientation_repos_98e8c), Toast.LENGTH_LONG).show()
             } else {
                 reference = zero
                 calibrated = true
                 showReading(value, snap = true)
             }
         }.apply { isEnabled = false }
-        reset = ui.action(body, "Reset calibration", icon = R.drawable.ic_restore) {
+        reset = ui.action(body, this@InclinometerActivity.getString(R.string.text_reset_calibration_308ef), icon = R.drawable.ic_restore) {
             reference = TiltReference.horizontal()
             calibrated = false
             latest?.let { showReading(it, snap = true) }
         }.apply { isEnabled = false }
-        ui.label(body, "Calibrate while stationary with the device securely mounted. Angles are device estimates, not vehicle safety limits. Motion can affect readings. Recalibrate after rotation or reopening.", 14f, ui.muted)
-        ui.action(body, "Back", icon = R.drawable.ic_back) { finish() }
+        ui.label(body, this@InclinometerActivity.getString(R.string.text_calibrate_while_stationary_with_the_device_9818e), 14f, ui.muted)
+        ui.action(body, this@InclinometerActivity.getString(R.string.text_back_b52b3), icon = R.drawable.ic_back) { finish() }
     }
 
     @Suppress("DEPRECATION")
@@ -115,23 +120,23 @@ class InclinometerActivity : Activity(), SensorEventListener {
 
     override fun onResume() {
         super.onResume()
-        clearReading("Waiting for sensor data…")
+        clearReading(this@InclinometerActivity.getString(R.string.text_waiting_for_sensor_data_9f7a0))
         val selected = sensor
         if (selected == null) {
-            clearReading(SENSOR_UNAVAILABLE)
+            clearReading(getString(R.string.sensor_unavailable))
             return
         }
         listening = try {
             manager?.registerListener(this, selected, SensorManager.SENSOR_DELAY_UI) == true
         } catch (_: RuntimeException) { false }
-        if (!listening) clearReading("Sensor could not be accessed. Close and reopen the tool to retry.")
+        if (!listening) clearReading(this@InclinometerActivity.getString(R.string.text_sensor_could_not_be_accessed_close_and_reo_14e97))
     }
 
     override fun onPause() {
         listening = false
         manager?.unregisterListener(this)
         handler.removeCallbacks(stale)
-        clearReading("Waiting for sensor data…")
+        clearReading(this@InclinometerActivity.getString(R.string.text_waiting_for_sensor_data_9f7a0))
         super.onPause()
     }
 
@@ -150,7 +155,7 @@ class InclinometerActivity : Activity(), SensorEventListener {
             .inScreen(rotation)
         if (sample.normalized() == null) {
             handler.removeCallbacks(stale)
-            clearReading("Sensor data unavailable.")
+            clearReading(this@InclinometerActivity.getString(R.string.text_sensor_data_unavailable_72187))
             return
         }
         val value = if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) filtered?.smooth(sample) ?: sample else sample
@@ -163,7 +168,7 @@ class InclinometerActivity : Activity(), SensorEventListener {
     private fun showReading(value: GravityVector, snap: Boolean = false) {
         val angles = reference.angles(value)
         if (angles == null) {
-            clearReading("Sensor data unavailable.")
+            clearReading(this@InclinometerActivity.getString(R.string.text_sensor_data_unavailable_72187))
             return
         }
         latest = value
@@ -171,7 +176,7 @@ class InclinometerActivity : Activity(), SensorEventListener {
         pitchGauge.show(angles.pitch, snap)
         pitch.text = format(angles.pitch)
         roll.text = format(angles.roll)
-        status.text = if (calibrated) "Calibrated • device-relative" else "Uncalibrated • device-relative"
+        status.text = if (calibrated) this@InclinometerActivity.getString(R.string.text_calibrated_device_relative_02d67) else this@InclinometerActivity.getString(R.string.text_uncalibrated_device_relative_94ec0)
         calibration.isEnabled = true
         reset.isEnabled = calibrated
     }
@@ -188,7 +193,7 @@ class InclinometerActivity : Activity(), SensorEventListener {
         reset.isEnabled = false
     }
 
-    private fun format(angle: Double) = String.format(Locale.US, "%+.1f°", if (kotlin.math.abs(angle) < 0.05) 0.0 else angle)
+    private fun format(angle: Double) = String.format(RegionalPreferences(this).locale(), "%+.1f°", if (kotlin.math.abs(angle) < 0.05) 0.0 else angle)
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 }

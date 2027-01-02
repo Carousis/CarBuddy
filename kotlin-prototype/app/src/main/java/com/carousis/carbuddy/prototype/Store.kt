@@ -7,7 +7,8 @@ import android.database.sqlite.SQLiteDatabase
 import java.util.UUID
 
 internal data class Car(val id: String, val details: VehicleDetails, val km: Long?, val archived: Boolean)
-internal class Store(context: Context, private val onChanged: () -> Unit = {}) : AutoCloseable {
+internal class Store(private val context: Context, private val onChanged: () -> Unit = {}) : AutoCloseable {
+    private val regional = RegionalPreferences(context)
     private val helper = NativeDatabase(context.applicationContext)
     private val db = synchronized(BackupRestore.lock) {
         BackupRestore.recover(context.applicationContext)
@@ -130,12 +131,13 @@ internal class Store(context: Context, private val onChanged: () -> Unit = {}) :
     fun reminderCandidates(date: String, settings: ReminderSettings, timeReached: Boolean): List<ReminderCandidate> =
         db.inTransaction {
             val format = dateDisplayFormat()
+            val strings = ResourceText(regional.localizedContext(context))
             buildList {
                 for (car in cars().filterNot { it.archived }) {
                     for (detail in maintenance.reminderDetails(car.id, date)) {
-                        maintenanceReminder(car, detail, date, settings, timeReached, format)?.let { add(it) }
+                        maintenanceReminder(car, detail, date, settings, timeReached, format, regional.units(), strings)?.let { add(it) }
                     }
-                    odometerReminder(car, latestReadingDate(car.id), date, settings, timeReached, format)?.let { add(it) }
+                    odometerReminder(car, latestReadingDate(car.id), date, settings, timeReached, format, regional.units(), strings)?.let { add(it) }
                 }
             }
         }
@@ -147,7 +149,7 @@ internal class Store(context: Context, private val onChanged: () -> Unit = {}) :
         ServiceBookSnapshot(car, options, today(),
             if (options.odometer) readings(car.id).filter { options.includes(it.date) } else emptyList(),
             if (options.services) services.records(car.id).filter { options.includes(it.date) } else emptyList(),
-            if (options.services) services.scheduleNames(car.id) else emptyMap(),
+            if (options.services) services.scheduleNames(car.id, ResourceText(regional.localizedContext(context))) else emptyMap(),
             if (options.expenses) expenseReport.entries(ExpenseFilter(car.id, range)) else emptyList(),
             if (options.maintenance) maintenance.dashboard(car.id).filtered(DashboardFilter.ALL) else emptyList())
     }

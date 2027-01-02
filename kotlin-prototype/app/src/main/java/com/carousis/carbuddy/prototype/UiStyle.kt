@@ -148,7 +148,7 @@ internal class UiStyle(private val context: Context, val dark: Boolean) {
             }
         }
 
-    fun pageHeader(parent: LinearLayout, title: String, backLabel: String = "Back", back: () -> Unit) {
+    fun pageHeader(parent: LinearLayout, title: String, backLabel: String = context.getString(R.string.text_back_b52b3), back: () -> Unit) {
         val row = row(parent).apply { gravity = Gravity.CENTER_VERTICAL }
         iconAction(row, backLabel, R.drawable.ic_back, onClick = back).apply {
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(10) }
@@ -160,7 +160,7 @@ internal class UiStyle(private val context: Context, val dark: Boolean) {
         val row = row(parent).apply { gravity = Gravity.CENTER_VERTICAL }
         label(row, title, 18f, medium = true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         if (actions.isEmpty()) return
-        val anchor = iconAction(row, "Record options", R.drawable.ic_more) {}
+        val anchor = iconAction(row, context.getString(R.string.text_record_options_fe313), R.drawable.ic_more) {}
         anchor.setOnClickListener {
             PopupMenu(context, anchor).apply {
                 actions.forEachIndexed { index, action -> menu.add(0, index, index, action.first) }
@@ -170,7 +170,7 @@ internal class UiStyle(private val context: Context, val dark: Boolean) {
         }
     }
 
-    fun dateInput(parent: LinearLayout, title: String, value: String?, format: DateDisplayFormat,
+    fun dateInput(parent: LinearLayout, title: String, value: String?, format: DisplayDates,
                   raw: Boolean = false): EditText {
         label(parent, "$title (${format.pattern})", 14f, medium = true).apply { setPadding(0, dp(8), 0, 0) }
         val row = row(parent).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -182,7 +182,7 @@ internal class UiStyle(private val context: Context, val dark: Boolean) {
             setText(if (raw) value.orEmpty() else value?.let(format::format).orEmpty())
             row.addView(this, LinearLayout.LayoutParams(0, -2, 1f))
         }
-        iconAction(row, "Pick $title", R.drawable.ic_calendar) {
+        iconAction(row, context.getString(R.string.text_pick_arg_956ae, title), R.drawable.ic_calendar) {
             val calendar = Calendar.getInstance()
             val iso = runCatching { format.parse(edit.text.toString()) }.getOrNull()
             if (iso != null && iso in "1886-01-01"..today())

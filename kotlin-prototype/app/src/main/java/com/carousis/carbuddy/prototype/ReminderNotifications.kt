@@ -12,14 +12,15 @@ import android.os.Build
 
 // Native notification channels and stable tags for automatic reminders.
 internal class ReminderNotifications(private val context: Context) {
+    private val strings get() = RegionalPreferences(context).localizedContext(context)
     private val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
     fun createChannels() {
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(NotificationChannel(MAINTENANCE_CHANNEL,
-                "Maintenance reminders", NotificationManager.IMPORTANCE_DEFAULT))
+                strings.getString(R.string.text_maintenance_reminders_389f5), NotificationManager.IMPORTANCE_DEFAULT))
             manager.createNotificationChannel(NotificationChannel(ODOMETER_CHANNEL,
-                "Odometer reminders", NotificationManager.IMPORTANCE_DEFAULT))
+                strings.getString(R.string.text_odometer_reminders_20227), NotificationManager.IMPORTANCE_DEFAULT))
         }
     }
 
@@ -45,8 +46,8 @@ internal class ReminderNotifications(private val context: Context) {
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, MAINTENANCE_CHANNEL)
             else Notification.Builder(context).setPriority(Notification.PRIORITY_DEFAULT)
         val notification = builder.setSmallIcon(R.drawable.ic_maintenance)
-            .setContentTitle("CarBuddy test notification")
-            .setContentText("Notifications are working.")
+            .setContentTitle(strings.getString(R.string.text_carbuddy_test_notification_390b1))
+            .setContentText(strings.getString(R.string.text_notifications_are_working_91c12))
             .setContentIntent(launch)
             .setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
@@ -119,7 +120,7 @@ internal class ReminderNotifications(private val context: Context) {
                 continue
             }
             val title = first.vehicleLabel
-            val message = if (children.size == 1) "1 reminder" else "${children.size} reminders"
+            val message = if (children.size == 1) strings.getString(R.string.text_1_reminder_38ce8) else strings.getString(R.string.text_arg_reminders_78579, children.size)
             val lines = children.sortedBy { it.tag }.map { "${it.title} · ${it.message}" }
             if (fresh == null && existing != null && iconMatches(existing, icon) &&
                 existing.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() == title &&

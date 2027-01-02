@@ -32,8 +32,8 @@ internal class ServiceRepository(
         return queryRecords(carId, id).singleOrNull()
     }
 
-    fun scheduleNames(carId: String): Map<String, String> =
-        maintenance.schedules(carId).associate { it.id to it.plan.name }
+    fun scheduleNames(carId: String, strings: ResourceText = ResourceText()): Map<String, String> =
+        maintenance.schedules(carId).associate { it.id to strings.scheduleName(it.templateId, it.plan.name) }
 
     private fun queryRecords(carId: String, id: String? = null, offset: Int = 0, limit: Int = -1): List<ServiceRecord> = db.rawQuery("""
         SELECT s.id, s.service_date, r.reading_km, s.workshop_name, s.notes, s.odometer_reading_id,

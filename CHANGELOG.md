@@ -4,10 +4,10 @@ All notable project changes are documented here. This is an unreleased technical
 
 ## 0.0.5.15 — Regional settings checkpoint (candidate)
 
-- Settings currency selector from platform currencies; display only, no nominal or storage changes. Home, expense, fuel, service and PDF costs use shared formatting. English number formatting remains pending language support.
-- Export neutralizes date preference in staged DB, restore keeps destination date and currency preferences, retains v8/v9/v10 support. No schema change.
-- Pure metric/US/UK conversion helpers and regression assertions prepared; unit controls and full localization are not yet implemented.
-- Host SQLite suite 20/20 PASS; Android tests, lint, signed APK, and physical device tests pending.
+- English/Indonesian native strings, System default and language selector, compact status/button labels, localized dates, notification text and PDF. Preserve stored custom names.
+- Independent date, currency, distance, volume and efficiency settings. Display-only currency, no FX. km/mi, L/US gal/UK gal and all four economy units; canonical integer km/mL and calculations unchanged.
+- Export neutralizes date preference in staged DB; restore preserves destination regional preferences and supports v8/v9/v10. No schema change.
+- Host suite 21/21 PASS, including resource parity. Native tests added but compile/lint and device acceptance pending; feature branch CI without secrets/signing. Main release remains gated. Residual technical errors and legacy labels need device review.
 
 ## 0.0.5.14 — UI cleanup and configurable date format (test)
 

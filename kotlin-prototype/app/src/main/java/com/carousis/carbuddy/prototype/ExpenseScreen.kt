@@ -72,76 +72,80 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
         val current = editor ?: return false
         if (formValues(current.content) == current.initial) closeEditor()
         else if (discardDialog?.isShowing != true) {
-            discardDialog = AlertDialog.Builder(activity).setTitle("Discard changes?")
-                .setMessage("Your unsaved changes will be lost.")
-                .setNegativeButton("Keep editing", null)
-                .setPositiveButton("Discard") { _, _ -> closeEditor() }.show()
+            discardDialog = AlertDialog.Builder(activity).setTitle(activity.getString(R.string.text_discard_changes_d3f0b))
+                .setMessage(activity.getString(R.string.text_your_unsaved_changes_will_be_lost_239d1))
+                .setNegativeButton(activity.getString(R.string.text_keep_editing_d4d9e), null)
+                .setPositiveButton(activity.getString(R.string.text_discard_36fff)) { _, _ -> closeEditor() }.show()
         }
         return true
     }
 
     fun render(parent: LinearLayout, store: Store): Unit = with(activity) {
-        ui.pageHeader(parent, "Manual Expenses") { back(); refresh() }
+        ui.pageHeader(parent, activity.getString(R.string.text_manual_expenses_beb82)) { back(); refresh() }
         val car = store.cars().firstOrNull { it.id == carId }
         if (car == null) {
-            ui.label(parent, "Vehicle unavailable.", color = ui.muted)
+            ui.label(parent, activity.getString(R.string.text_vehicle_unavailable_3513d), color = ui.muted)
             return@with
         }
         val repo = store.expenses
         if (MULTI_VEHICLE_ENABLED || car.archived)
-            ui.label(parent, car.details.label + if (car.archived) " · Archived" else "", 16f, ui.muted)
-        if (!car.archived && focusedRecord == null) ui.action(parent, "Add Expense", primary = true, icon = R.drawable.ic_add) { attempt { form(repo, car, null) } }
+            ui.label(parent, car.details.label + if (car.archived) activity.getString(R.string.text_archived_d6086) else "", 16f, ui.muted)
+        if (!car.archived && focusedRecord == null) ui.action(parent, activity.getString(R.string.text_add_expense_f53d1), primary = true, icon = R.drawable.ic_add) { attempt { form(repo, car, null) } }
         var records = if (focusedRecord != null) listOfNotNull(repo.record(car.id, focusedRecord!!))
             else repo.history(car.id, offset, PAGE_SIZE + 1)
         if (offset > 0 && records.isEmpty()) {
             offset = 0
             records = repo.history(car.id, offset, PAGE_SIZE + 1)
         }
-        if (records.isEmpty()) ui.label(parent, "No manual expenses yet.", color = ui.muted)
+        if (records.isEmpty()) ui.label(parent, activity.getString(R.string.text_no_manual_expenses_yet_2a4f3), color = ui.muted)
         for (record in records.take(PAGE_SIZE)) {
             val card = ui.card(parent)
             val title = record.description
             val editRecord: () -> Unit = { attempt { form(repo, car, record) } }
             val deleteRecord: () -> Unit = {
-                confirm("Delete expense?", "Remove this manual expense?") {
+                confirm(activity.getString(R.string.text_delete_expense_6c0a3), activity.getString(R.string.text_remove_this_manual_expense_edcbd)) {
                     repo.delete(car.id, record.id)
                     if (focusedRecord != null) clear()
                     refresh()
                 }
             }
             if (!car.archived && focusedRecord == null)
-                ui.recordHeader(card, title, "Edit Expense" to editRecord, "Delete Expense" to deleteRecord)
+                ui.recordHeader(card, title, activity.getString(R.string.text_edit_expense_2e469) to editRecord, activity.getString(R.string.text_delete_expense_18164) to deleteRecord)
             else ui.recordHeader(card, title)
-            ui.label(card, "${displayDates.format(record.date)} · ${record.category}", 14f, ui.muted)
+            ui.label(card, "${displayDates.format(record.date)} · ${localText.category(record.category)}", 14f, ui.muted)
             ui.label(card, displayCurrency.format(record.amount), 22f, medium = true)
             record.notes?.let { ui.label(card, it) }
             if (!car.archived && focusedRecord != null) {
-                ui.action(card, "Edit Expense", icon = R.drawable.ic_edit, onClick = editRecord)
-                ui.action(card, "Delete Expense", icon = R.drawable.ic_delete, onClick = deleteRecord)
+                ui.action(card, activity.getString(R.string.text_edit_expense_2e469), icon = R.drawable.ic_edit, onClick = editRecord)
+                ui.action(card, activity.getString(R.string.text_delete_expense_18164), icon = R.drawable.ic_delete, onClick = deleteRecord)
             }
         }
-        if (offset > 0) ui.action(parent, "Newer records") { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }
-        if (records.size > PAGE_SIZE) ui.action(parent, "Older records") { offset += PAGE_SIZE; refresh() }
+        if (offset > 0) ui.action(parent, activity.getString(R.string.text_newer_records_91f09)) { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }
+        if (records.size > PAGE_SIZE) ui.action(parent, activity.getString(R.string.text_older_records_72fb4)) { offset += PAGE_SIZE; refresh() }
     }
 
     fun recordNew(repo: ExpenseRepository, car: Car) = activity.attempt { form(repo, car, null) }
 
     private fun form(repo: ExpenseRepository, car: Car, record: ManualExpense?): Unit = with(activity) {
         val content = column()
-        ui.label(content, if (record == null) "Add Expense" else "Edit Expense", 26f, medium = true)
+        ui.label(content, if (record == null) activity.getString(R.string.text_add_expense_f53d1) else activity.getString(R.string.text_edit_expense_2e469), 26f, medium = true)
         if (MULTI_VEHICLE_ENABLED) ui.label(content, car.details.label, 18f, medium = true)
-        val date = dateField(content, "Expense date", record?.date ?: today())
-        val category = field(content, "Category *", record?.category)
-        ui.action(content, "Choose category", icon = R.drawable.ic_filter) {
+        val date = dateField(content, activity.getString(R.string.text_expense_date_cb2b1), record?.date ?: today())
+        var chosenCanonical = record?.category
+        var chosenDisplay = chosenCanonical?.let(localText::category)
+        val category = field(content, activity.getString(R.string.text_category_b1e97), chosenDisplay)
+        ui.action(content, activity.getString(R.string.text_choose_category_a23ef), icon = R.drawable.ic_filter) {
             val names = repo.categories()
-            AlertDialog.Builder(this).setTitle("Choose category").setItems(names.toTypedArray()) { _, index ->
-                category.setText(names[index])
+            AlertDialog.Builder(this).setTitle(activity.getString(R.string.text_choose_category_a23ef)).setItems(names.map(localText::category).toTypedArray()) { _, index ->
+                chosenCanonical = names[index]
+                chosenDisplay = localText.category(names[index])
+                category.setText(chosenDisplay)
             }.show()
         }
-        ui.label(content, "Type a new category to save it for later use.", 14f, ui.muted)
-        val description = field(content, "Description *", record?.description)
-        val amount = field(content, "Amount (${displayCurrency.code}) *", record?.amount?.toString(), true)
-        val notes = field(content, "Notes (optional)", record?.notes)
+        ui.label(content, activity.getString(R.string.text_type_a_new_category_to_save_it_for_later_u_8f677), 14f, ui.muted)
+        val description = field(content, activity.getString(R.string.text_description_b5bba), record?.description)
+        val amount = field(content, activity.getString(R.string.text_amount_arg_388ac, displayCurrency.code), record?.amount?.toString(), true)
+        val notes = field(content, activity.getString(R.string.text_notes_optional_4d56c), record?.notes)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
@@ -156,18 +160,18 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
             setPadding(padding, ui.dp(4), padding, padding)
         }
         root.addView(actions, LinearLayout.LayoutParams(-1, -2))
-        ui.action(actions, "Cancel") { backEditor() }.layoutParams =
+        ui.action(actions, activity.getString(R.string.text_cancel_77dfd)) { backEditor() }.layoutParams =
             LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(8) }
-        val save = ui.action(actions, "Save Expense", primary = true, icon = R.drawable.ic_save) {
+        val save = ui.action(actions, activity.getString(R.string.text_save_expense_b89a5), primary = true, icon = R.drawable.ic_save) {
             if (!isEditing) return@action
             try {
-                repo.save(car.id, readIsoDate(date) ?: error("Enter the expense date."), category.text.toString(),
+                repo.save(car.id, readIsoDate(date) ?: error(activity.getString(R.string.text_enter_the_expense_date_72393)), category.text.toString().let { if (it == chosenDisplay) chosenCanonical ?: it else it },
                     description.text.toString(), amount.text.toString().trim().toLongOrNull()
-                        ?: error("Enter a valid whole amount."), notes.text.toString(), record?.id)
+                        ?: error(activity.getString(R.string.text_enter_a_valid_whole_amount_17ec1)), notes.text.toString(), record?.id)
                 if (record == null) offset = 0
                 closeEditor()
             } catch (e: Exception) {
-                Toast.makeText(this, e.message ?: "Could not save expense", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, activity.localizedError(e) ?: activity.getString(R.string.text_could_not_save_expense_46b09), Toast.LENGTH_LONG).show()
             }
         }
         save.layoutParams = LinearLayout.LayoutParams(0, -2, 1f)

@@ -74,7 +74,7 @@ internal class ExpenseReportScreen(
 
     fun render(parent: LinearLayout, store: Store, dashboard: Boolean = false, transactions: LinearLayout? = null): Unit = with(activity) {
         if (!dashboard) {
-            ui.pageHeader(parent, if (statistics) "Expense Statistics" else "All Expenses") { back(); refresh() }
+            ui.pageHeader(parent, if (statistics) activity.getString(R.string.text_expense_statistics_ce1a7) else activity.getString(R.string.text_all_expenses_bd8b6)) { back(); refresh() }
         }
         val cars = store.cars()
         if (!MULTI_VEHICLE_ENABLED) {
@@ -82,31 +82,31 @@ internal class ExpenseReportScreen(
             if (carId == null) { ui.label(parent, "Create a car profile in Settings."); return@with }
         }
         val selected = cars.firstOrNull { it.id == carId }
-        if (MULTI_VEHICLE_ENABLED) ui.action(parent, "Vehicle: ${if (carId == null) "All vehicles" else selected?.details?.label ?: "Unavailable"}") {
-            AlertDialog.Builder(this).setTitle("Vehicle")
-                .setItems((listOf("All vehicles") + cars.map { it.details.label + if (it.archived) " · Archived" else "" }).toTypedArray()) { _, choice ->
+        if (MULTI_VEHICLE_ENABLED) ui.action(parent, activity.getString(R.string.text_vehicle_arg_b7854, if (carId == null) activity.getString(R.string.text_all_vehicles_f521f) else selected?.details?.label ?: activity.getString(R.string.text_unavailable_2c9c1))) {
+            AlertDialog.Builder(this).setTitle(activity.getString(R.string.text_vehicle_9bb28))
+                .setItems((listOf(activity.getString(R.string.text_all_vehicles_f521f)) + cars.map { it.details.label + if (it.archived) activity.getString(R.string.text_archived_d6086) else "" }).toTypedArray()) { _, choice ->
                     carId = cars.getOrNull(choice - 1)?.id
                     changed()
                 }.show()
         }
         val range = customRange ?: period.range(today())
         val filters = ui.row(parent)
-        ui.compactAction(filters, "Period: ${if (customRange == null) period.label else "Custom range"}") {
+        ui.compactAction(filters, activity.getString(R.string.text_period_arg_37efe, if (customRange == null) localText.label(period) else activity.getString(R.string.text_custom_range_f3656))) {
             val periods = FuelPeriod.entries
-            AlertDialog.Builder(this).setTitle("Period")
-                .setItems((periods.map { it.label } + "Custom range").toTypedArray()) { _, choice ->
+            AlertDialog.Builder(this).setTitle(activity.getString(R.string.text_period_170a2))
+                .setItems((periods.map { localText.label(it) } + activity.getString(R.string.text_custom_range_f3656)).toTypedArray()) { _, choice ->
                     if (choice < periods.size) {
                         period = periods[choice]; customRange = null; changed()
                     } else {
                         val form = column()
-                        val from = dateField(form, "From", range.first)
-                        val to = dateField(form, "To", range.second)
-                        saveForm("Custom date range", form) {
-                            val start = readIsoDate(from) ?: error("Enter the start date.")
-                            val end = readIsoDate(to) ?: error("Enter the end date.")
+                        val from = dateField(form, activity.getString(R.string.text_from_3f660), range.first)
+                        val to = dateField(form, activity.getString(R.string.text_to_ae79e), range.second)
+                        saveForm(activity.getString(R.string.text_custom_date_range_3e73b), form) {
+                            val start = readIsoDate(from) ?: error(activity.getString(R.string.text_enter_the_start_date_7462e))
+                            val end = readIsoDate(to) ?: error(activity.getString(R.string.text_enter_the_end_date_b3734))
                             validateHistoryDate(start, today())
                             validateHistoryDate(end, today())
-                            require(start <= end) { "Start date must not be after end date." }
+                            require(start <= end) { activity.getString(R.string.text_start_date_must_not_be_after_end_date_5bf2a) }
                             customRange = start to end
                             changed()
                         }
@@ -115,10 +115,10 @@ internal class ExpenseReportScreen(
         }
         val categories = store.expenses.categories()
         val sources = listOf("All categories", "Fuel", "Service", "Manual expenses", "All", "Manual")
-        fun categoryLabel(value: String) = if (sources.any { it.equals(value, true) }) "Manual · $value" else value
-        val choices = sources.take(4) + categories.map(::categoryLabel)
-        ui.compactAction(filters, "Category: ${manualCategory?.let(::categoryLabel) ?: source?.label ?: "All"}") {
-            AlertDialog.Builder(this).setTitle("Category")
+        fun categoryLabel(value: String) = if (sources.any { it.equals(value, true) }) activity.getString(R.string.text_manual_arg_5adad, localText.category(value)) else localText.category(value)
+        val choices = listOf(activity.getString(R.string.period_all_categories), localText.label(ExpenseSource.FUEL), localText.label(ExpenseSource.SERVICE), activity.getString(R.string.period_manual_expenses)) + categories.map(::categoryLabel)
+        ui.compactAction(filters, activity.getString(R.string.text_category_arg_515e7, manualCategory?.let(::categoryLabel) ?: source?.let(localText::label) ?: activity.getString(R.string.text_all_6a720))) {
+            AlertDialog.Builder(this).setTitle(activity.getString(R.string.text_category_a3c68))
                 .setItems(choices.toTypedArray()) { _, choice ->
                     source = when (choice) {
                         0 -> null
@@ -130,24 +130,24 @@ internal class ExpenseReportScreen(
                     changed()
                 }.show()
         }
-        ui.label(parent, "${displayDates.format(range.first)} to ${displayDates.format(range.second)}", 12f, ui.muted)
+        ui.label(parent, activity.getString(R.string.text_arg_to_arg_e8d7f, displayDates.format(range.first), displayDates.format(range.second)), 12f, ui.muted)
         val entries = store.expenseReport.entries(ExpenseFilter(carId, range, source, manualCategory))
         val total = expenseSummary(entries)
         val card = ui.card(parent, compact = true)
         val summaryRow = ui.row(card)
         val summary = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         summaryRow.addView(summary, LinearLayout.LayoutParams(0, -2, 1f))
-        ui.label(summary, if (total.incomplete > 0) "Known expenses" else "Total expenses", 13f, ui.muted)
+        ui.label(summary, if (total.incomplete > 0) activity.getString(R.string.text_known_expenses_8e861) else activity.getString(R.string.text_total_expenses_67fe3), 13f, ui.muted)
         ui.label(summary, displayCurrency.format(total.known), 26f, medium = true)
-        if (dashboard && transactions == null) ui.action(summaryRow, "All Expenses", icon = R.drawable.ic_expenses) {
+        if (dashboard && transactions == null) ui.action(summaryRow, activity.getString(R.string.text_all_expenses_bd8b6), icon = R.drawable.ic_expenses) {
             isOpen = true; statistics = false; offset = 0; refresh()
         }.apply {
             textSize = 13f
             layoutParams = LinearLayout.LayoutParams(ui.dp(132), ui.dp(48))
         }
-        if (total.incomplete > 0) ui.label(card, "${total.incomplete} service record(s) have unknown costs. Total is incomplete.", 14f, ui.muted)
-        if (entries.isEmpty()) ui.label(card, "No expenses for this selection.", 14f, ui.muted)
-        if (!dashboard) ui.action(parent, if (statistics) "View transactions" else "View statistics") { statistics = !statistics; changed() }
+        if (total.incomplete > 0) ui.label(card, activity.getString(R.string.text_arg_service_record_s_have_unknown_costs_to_cab54, total.incomplete), 14f, ui.muted)
+        if (entries.isEmpty()) ui.label(card, activity.getString(R.string.text_no_expenses_for_this_selection_a38e8), 14f, ui.muted)
+        if (!dashboard) ui.action(parent, if (statistics) activity.getString(R.string.text_view_transactions_1e3b2) else activity.getString(R.string.text_view_statistics_adcc9)) { statistics = !statistics; changed() }
         if (dashboard || statistics) {
             val wide = transactions == null && resources.configuration.run { screenWidthDp >= 720 && fontScale <= 1.2f }
             val visuals = LinearLayout(this).apply { orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL }
@@ -157,10 +157,10 @@ internal class ExpenseReportScreen(
                 visuals.addView(this, if (wide) LinearLayout.LayoutParams(0, -2, 1f) else LinearLayout.LayoutParams(-1, -2))
             }
             val categoriesCard = ui.card(panel(), compact = true)
-            ui.label(categoriesCard, "Expense breakdown", 18f, medium = true)
-            val slices = expenseSlices(entries)
+            ui.label(categoriesCard, activity.getString(R.string.text_expense_breakdown_615ea), 18f, medium = true)
+            val slices = expenseSlices(entries).map { it.copy(label = localText.chartLabel(it.label)) }
             val colors = chartPalette(ui)
-            if (slices.isEmpty()) ui.label(categoriesCard, "No positive expense amounts.", color = ui.muted)
+            if (slices.isEmpty()) ui.label(categoriesCard, activity.getString(R.string.text_no_positive_expense_amounts_6014c), color = ui.muted)
             else {
                 val sideLegend = (wide || transactions != null) && resources.configuration.screenWidthDp >= 900
                 val chartRow = LinearLayout(this).apply {
@@ -170,7 +170,7 @@ internal class ExpenseReportScreen(
                 categoriesCard.addView(chartRow, LinearLayout.LayoutParams(-1, -2))
                 chartRow.addView(DashboardChart(this, ui, DashboardChart.Kind.DONUT,
                     slices.map { it.label }, slices.map { amountRatio(it.amount, total.known) }, colors).apply {
-                    contentDescription = "Expense breakdown: " + slices.joinToString { "${it.label} ${displayCurrency.format(it.amount)}" }
+                    contentDescription = activity.getString(R.string.text_expense_breakdown_62a6f) + slices.joinToString { "${it.label} ${displayCurrency.format(it.amount)}" }
                 }, LinearLayout.LayoutParams(if (sideLegend) ui.dp(132) else -1, ui.dp(132)))
                 val legend = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                 chartRow.addView(legend, if (sideLegend) LinearLayout.LayoutParams(0, -2, 1f)
@@ -180,7 +180,7 @@ internal class ExpenseReportScreen(
                 }
             }
             val trends = ui.card(panel(), compact = true)
-            ui.label(trends, "Monthly spending", 18f, medium = true)
+            ui.label(trends, activity.getString(R.string.text_monthly_spending_9925c), 18f, medium = true)
             // Short selections still get a meaningful six-month context; the category filter is shared.
             val trendRange = if (range.first.take(7) == range.second.take(7)) {
                 addCalendarInterval(range.second.take(7) + "-01", -5, "month") to range.second
@@ -189,21 +189,21 @@ internal class ExpenseReportScreen(
                 ExpenseFilter(carId, trendRange, source, manualCategory))
             val monthly = expenseMonths(trendEntries, trendRange)
             val max = monthly.maxOfOrNull { it.amount } ?: BigInteger.ZERO
-            ui.label(trends, if (trendRange != range) "Six months ending ${range.second.take(7)}" else "Selected period · latest 12 months", 12f, ui.muted)
-            ui.label(trends, "Peak: ${displayCurrency.format(max)}", 12f, ui.muted)
-            if (expenseSummary(trendEntries).incomplete > 0) ui.label(trends, "Known amounts only · incomplete", 12f, ui.muted)
+            ui.label(trends, if (trendRange != range) activity.getString(R.string.text_six_months_ending_arg_593c9, range.second.take(7)) else activity.getString(R.string.text_selected_period_latest_12_months_33e01), 12f, ui.muted)
+            ui.label(trends, activity.getString(R.string.text_peak_arg_93243, displayCurrency.format(max)), 12f, ui.muted)
+            if (expenseSummary(trendEntries).incomplete > 0) ui.label(trends, activity.getString(R.string.text_known_amounts_only_incomplete_d7a06), 12f, ui.muted)
             trends.addView(DashboardChart(this, ui, DashboardChart.Kind.BAR,
                 monthly.map { it.label.takeLast(2) }, monthly.map { amountRatio(it.amount, max) }).apply {
-                contentDescription = "Monthly spending: " + monthly.joinToString { "${it.label} ${displayCurrency.format(it.amount)}" }
+                contentDescription = activity.getString(R.string.text_monthly_spending_948a7) + monthly.joinToString { "${it.label} ${displayCurrency.format(it.amount)}" }
             }, LinearLayout.LayoutParams(-1, ui.dp(if (wide || transactions != null) 124 else 156)))
             monthly.takeLast(3).forEach { ui.label(trends, "${it.label} · ${displayCurrency.format(it.amount)}", 13f) }
             if (transactions != null) {
                 val heading = ui.card(transactions, compact = true)
-                ui.label(heading, "Recent transactions", 18f, medium = true)
-                ui.action(heading, "All Expenses", icon = R.drawable.ic_expenses) {
+                ui.label(heading, activity.getString(R.string.text_recent_transactions_29da6), 18f, medium = true)
+                ui.action(heading, activity.getString(R.string.text_all_expenses_bd8b6), icon = R.drawable.ic_expenses) {
                     isOpen = true; statistics = false; offset = 0; refresh()
                 }
-                if (entries.isEmpty()) ui.label(transactions, "No expenses for this selection.", color = ui.muted)
+                if (entries.isEmpty()) ui.label(transactions, activity.getString(R.string.text_no_expenses_for_this_selection_a38e8), color = ui.muted)
                 val labels = cars.associate { it.id to it.details.label }
                 // Same filtered entries and ordering as the full report; no second query.
                 for (entry in entries.take(5)) transactionCard(transactions, entry, labels, compact = true)
@@ -212,8 +212,8 @@ internal class ExpenseReportScreen(
             if (offset >= entries.size) offset = 0
             val labels = cars.associate { it.id to it.details.label }
             for (entry in entries.drop(offset).take(PAGE_SIZE)) transactionCard(parent, entry, labels)
-            if (offset > 0) ui.action(parent, "Newer records") { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }
-            if (offset + PAGE_SIZE < entries.size) ui.action(parent, "Older records") { offset += PAGE_SIZE; refresh() }
+            if (offset > 0) ui.action(parent, activity.getString(R.string.text_newer_records_91f09)) { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }
+            if (offset + PAGE_SIZE < entries.size) ui.action(parent, activity.getString(R.string.text_older_records_72fb4)) { offset += PAGE_SIZE; refresh() }
         }
     }
 
@@ -222,9 +222,9 @@ internal class ExpenseReportScreen(
         val row = ui.card(parent, compact)
         ui.label(row, entry.description, 18f, medium = true)
         val vehicle = if (!MULTI_VEHICLE_ENABLED) "" else " · ${labels[entry.carId] ?: "Vehicle unavailable"}"
-        ui.label(row, "${displayDates.format(entry.date)}$vehicle · ${entry.category}", 14f, ui.muted)
-        ui.label(row, displayCurrency.format(entry.amount) + if (entry.incomplete) " · Known subtotal" else "", 20f, medium = true)
-        ui.action(row, "Open record", icon = R.drawable.ic_forward) { openSource(entry) }
+        ui.label(row, "${displayDates.format(entry.date)}$vehicle · ${localText.expenseCategory(entry)}", 14f, ui.muted)
+        ui.label(row, displayCurrency.format(entry.amount) + if (entry.incomplete) activity.getString(R.string.text_known_subtotal_6ae7c) else "", 20f, medium = true)
+        ui.action(row, activity.getString(R.string.text_open_record_114ef), icon = R.drawable.ic_forward) { openSource(entry) }
     }
 
     companion object { private const val PAGE_SIZE = 20 }

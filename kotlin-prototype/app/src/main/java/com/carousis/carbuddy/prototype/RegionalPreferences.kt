@@ -1,6 +1,8 @@
 package com.carousis.carbuddy.prototype
 
 import android.content.Context
+import android.content.res.Configuration
+import android.content.res.Resources
 import java.util.Currency
 import java.util.Locale
 
@@ -8,9 +10,44 @@ import java.util.Locale
 internal class RegionalPreferences(context: Context) {
     private val preferences = context.getSharedPreferences("regional", Context.MODE_PRIVATE)
 
+    fun language(): String = preferences.getString("language", "system").orEmpty()
+        .takeIf { it in listOf("system", "en", "id") } ?: "system"
+
+    fun setLanguage(value: String) {
+        require(value in listOf("system", "en", "id"))
+        preferences.edit().putString("language", value).apply()
+    }
+
+    fun locale(): Locale {
+        val system = Resources.getSystem().configuration.locales[0]
+        return when (language()) {
+            "id" -> Locale.forLanguageTag("id-ID")
+            "en" -> Locale.US
+            else -> when (system.language) {
+                "id", "in" -> Locale.forLanguageTag("id-ID")
+                "en" -> Locale.US
+                else -> Locale.US
+            }
+        }
+    }
+
+    fun localizedContext(context: Context): Context =
+        context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(locale()) })
+
     fun currency(): CurrencyDisplay =
-        runCatching { CurrencyDisplay(preferences.getString("currency", "IDR") ?: "IDR") }
-            .getOrElse { CurrencyDisplay() }
+        runCatching { CurrencyDisplay(preferences.getString("currency", "IDR") ?: "IDR", locale()) }
+            .getOrElse { CurrencyDisplay(locale = locale()) }
+
+    fun units() = DisplayUnits(
+        DistanceUnit.entries.firstOrNull { it.name == preferences.getString("distance", null) } ?: DistanceUnit.KM,
+        VolumeUnit.entries.firstOrNull { it.name == preferences.getString("volume", null) } ?: VolumeUnit.LITER,
+        EfficiencyUnit.entries.firstOrNull { it.name == preferences.getString("efficiency", null) } ?: EfficiencyUnit.KM_PER_LITER,
+        locale()
+    )
+
+    fun setDistance(value: DistanceUnit) { preferences.edit().putString("distance", value.name).apply() }
+    fun setVolume(value: VolumeUnit) { preferences.edit().putString("volume", value.name).apply() }
+    fun setEfficiency(value: EfficiencyUnit) { preferences.edit().putString("efficiency", value.name).apply() }
 
     fun setCurrency(code: String) {
         Currency.getInstance(code)

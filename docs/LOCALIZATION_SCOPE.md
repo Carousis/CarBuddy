@@ -14,11 +14,16 @@ Main .14 uses programmatically constructed native Views and numerous literals (i
 
 Candidate .15 (first regional checkpoint) implements configured display currency across Home, expense report/manual expenses, service/fuel cost fields and labels, PDF, and makes date preference device-local in backup. No schema change: export neutralizes date_format in a private copy only if needed and restore preserves destination date format even for older v10 archives. The new currency pref lives in private SharedPreferences, not archive. Existing English formatting deliberately remains until the localization stage. Unit conversion functions and tests are prepared but not wired to UI or storage; no active unit setting yet.
 
-## Remaining implementation
-1. Resource extraction and language context switching for all activities, background notifications and PDF. Use proper resource placeholders and plurals. Default System; English fallback; local-pref persistence; text-date localization; preserve canonical identifiers and user text. Add debug-only pseudo-locale testing.
-2. Complete compact Indonesian translation of all modules, including validation/error messages, empty states and notification body. Audit layout and terminology.
-3. Number input/output localization: ungrouped editable values; explicit decimal separator parsing with no ambiguous grouping. Currency formatting uses active app locale.
-4. Wire conversions to all odometer/service/fuel/maintenance input and output, warnings, charts, PDF, tank capacity, costs per unit, notification text and previews. Retain integer km/mL, exact round-trip across editing; no algorithm/chronology changes. Independent unit selections. Don't expose unfinished units.
-5. Regression and physical device tests; no phase gate claim without CI and device evidence.
+## Candidate .15 — second checkpoint
+- Android resource sets EN and ID, language selector (System / English / Bahasa Indonesia), locale context for Main, Inclinometer, Service Book, notification generation and PDF. Independent date format, currency, distance, volume and fuel-efficiency settings.
+- Unit conversion boundaries cover editable odometer, service and fuel mileage, maintenance intervals/warnings, tank capacity, volume, charts, prices per unit and PDF. Inputs are ungrouped; dot/comma decimal input supported. Existing canonical integer km/mL and fuel algorithm unchanged.
+- Default template labels translate only if template ID and original name match; renamed/custom schedules remain intact. Built-in expense category chooser retains canonical names. Regional settings do not enter backup; date format neutralized/preserved by previous checkpoint.
+- Common user-facing validation errors translated; unrecognized domain/diagnostic errors retain original detail. Existing delivered notifications may keep old wording until next delivery (no reminder state reset).
+- English and Indonesian resource parity and placeholders checked by host test. Robolectric locale/independence and canonical roundtrip regression added. No schema, signing, dependencies or permissions changed.
 
-See QAChecklist.md for cases. No polling CI.
+## Remaining validation
+1. CI compile/resource processing, Kotlin regression and lint; feature branch runs QA without signing or writing main caches. Main-only release/signing remains gated. Do not poll CI.
+2. Review residual English in special errors, diagnostics, generated descriptions and stored legacy values. Pseudo-locale and complete device UI visual pass not yet performed; review actual rendered widths, including landscape head unit and enlarged text.
+3. Real device form edit and language/unit switching; reminders and PDF; backup/restore across regional settings; signed upgrade from .14. Only merge to main when checks are satisfactory.
+
+See QAChecklist.md for cases.

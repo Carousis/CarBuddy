@@ -2,7 +2,7 @@ name: Kotlin Native CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/localization]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   kotlin-native:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/localization'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -24,7 +24,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.5.0'
-          cache-read-only: false
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Install Android SDK (no Flutter or NDK)
         run: |
           set -euo pipefail
@@ -67,6 +67,7 @@ jobs:
           retention-days: 14
           compression-level: 6
       - name: Build signed Kotlin Native release
+        if: github.ref == 'refs/heads/main'
         env:
           CARBUDDY_KEYSTORE_BASE64: ${{ secrets.CARBUDDY_KEYSTORE_BASE64 }}
           CARBUDDY_KEYSTORE_PASSWORD: ${{ secrets.CARBUDDY_KEYSTORE_PASSWORD }}
@@ -80,6 +81,7 @@ jobs:
           unset CARBUDDY_KEYSTORE_BASE64
           gradle -p kotlin-prototype --no-daemon assembleRelease
       - name: Verify certificate, package identity and APK size
+        if: github.ref == 'refs/heads/main'
         id: signed_apk
         run: |
           set -euo pipefail
@@ -116,6 +118,7 @@ jobs:
           cp "$apk" "$RUNNER_TEMP/$artifact_name.apk"
           echo "artifact_name=$artifact_name" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
         with:
           name: ${{ steps.signed_apk.outputs.artifact_name }}
           path: ${{ runner.temp }}/${{ steps.signed_apk.outputs.artifact_name }}.apk
@@ -123,6 +126,7 @@ jobs:
           retention-days: 14
           compression-level: 6
       - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
         with:
           name: kotlin-migration-report
           path: ${{ runner.temp }}/native-report/
