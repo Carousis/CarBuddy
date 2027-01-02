@@ -2,6 +2,21 @@
 
 Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.14-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
+## QA plan — regional localization .15 checkpoint
+
+| Case | Expected | Verification |
+|---|---|---|
+| REGIONAL-001 | Choose IDR, USD; 10000 nominal unchanged, same currency on Home, expenses, service, fuel, PDF, persists after reopen; default IDR. | Kotlin pure and native UI regression added, NOT RUN |
+| REGIONAL-002 | Source date TEXT, destination MDY and USD; export neutral default date slot, source untouched, restore destination date and currency unchanged; historical records, photos/reminders and integrity unchanged; old archives still accepted. | Native backup regression updated, NOT RUN |
+| REGIONAL-003 | km↔mi and mL↔L/US/UK gal round trip including boundary Long values; distinct gallons; efficiency 10 km/L equals 10 L/100 km, 23.52 US mpg and 28.25 UK mpg; zero no inverse. | Pure Kotlin tests added, NOT RUN; no unit UI |
+| LOC-001 | System default, en, id; language survives restart, English fallback, no duplicates or untranslated UI; device-only preferences. | PLANNED |
+| LOC-002 | Compact translation in portrait/landscape, standard/large font; no unintended wrapping, clipping or icon movement; debug pseudo-locale. | PLANNED |
+| LOC-003 | App locale number/date presentation and decimal parsing, stable ISO dates, user-entered/custom names unchanged, default category IDs stable. | PLANNED |
+| LOC-004 | Notification refresh no duplicate, stable scheduling, PDF localized, backup cross-language. | PLANNED |
+| UNIT-001 | All mileage/fuel/maintenance forms and edits, history, adaptive estimator, changes in unit never mutate stored quantity or totals; chart, PDF, reminder, tank and unit-cost consistent. | PLANNED |
+
+Host regression 20/20 PASS; native SDK/Gradle/Kotlin/ADB not available locally. Android, lint, signed build/APK size and device verification NOT RUN. .15 is a development checkpoint, not completion of localization.
+
 ## QA run — 2027-01-02, .14 CI repair
 
 - CI baseline: [run 53220704284](https://github.com/Carousis/CarBuddy/actions/runs/53220704284), commit 8df71c1dbe1b4e39a35c083b9825d43b7e77fab3: 179/184 passed, 5 failed.

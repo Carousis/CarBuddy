@@ -2,6 +2,13 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.15 — Regional settings checkpoint (candidate)
+
+- Settings currency selector from platform currencies; display only, no nominal or storage changes. Home, expense, fuel, service and PDF costs use shared formatting. English number formatting remains pending language support.
+- Export neutralizes date preference in staged DB, restore keeps destination date and currency preferences, retains v8/v9/v10 support. No schema change.
+- Pure metric/US/UK conversion helpers and regression assertions prepared; unit controls and full localization are not yet implemented.
+- Host SQLite suite 20/20 PASS; Android tests, lint, signed APK, and physical device tests pending.
+
 ## 0.0.5.14 — UI cleanup and configurable date format (test)
 
 - CI follow-up: validate exported backups against schema v10 and return from schedule detail before accessing Service History in the native regression test. Host 20/20 PASS; Android rerun pending.

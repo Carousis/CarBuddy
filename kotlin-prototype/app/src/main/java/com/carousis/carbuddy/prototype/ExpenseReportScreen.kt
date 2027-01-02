@@ -138,7 +138,7 @@ internal class ExpenseReportScreen(
         val summary = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         summaryRow.addView(summary, LinearLayout.LayoutParams(0, -2, 1f))
         ui.label(summary, if (total.incomplete > 0) "Known expenses" else "Total expenses", 13f, ui.muted)
-        ui.label(summary, expenseMoney(total.known), 26f, medium = true)
+        ui.label(summary, displayCurrency.format(total.known), 26f, medium = true)
         if (dashboard && transactions == null) ui.action(summaryRow, "All Expenses", icon = R.drawable.ic_expenses) {
             isOpen = true; statistics = false; offset = 0; refresh()
         }.apply {
@@ -170,13 +170,13 @@ internal class ExpenseReportScreen(
                 categoriesCard.addView(chartRow, LinearLayout.LayoutParams(-1, -2))
                 chartRow.addView(DashboardChart(this, ui, DashboardChart.Kind.DONUT,
                     slices.map { it.label }, slices.map { amountRatio(it.amount, total.known) }, colors).apply {
-                    contentDescription = "Expense breakdown: " + slices.joinToString { "${it.label} ${expenseMoney(it.amount)}" }
+                    contentDescription = "Expense breakdown: " + slices.joinToString { "${it.label} ${displayCurrency.format(it.amount)}" }
                 }, LinearLayout.LayoutParams(if (sideLegend) ui.dp(132) else -1, ui.dp(132)))
                 val legend = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                 chartRow.addView(legend, if (sideLegend) LinearLayout.LayoutParams(0, -2, 1f)
                     else LinearLayout.LayoutParams(-1, -2))
                 slices.forEachIndexed { index, slice ->
-                    ui.label(legend, "${slice.label} · ${expenseMoney(slice.amount)} · ${(amountRatio(slice.amount, total.known) * 100).toInt()}%", 13f, colors[index], true)
+                    ui.label(legend, "${slice.label} · ${displayCurrency.format(slice.amount)} · ${(amountRatio(slice.amount, total.known) * 100).toInt()}%", 13f, colors[index], true)
                 }
             }
             val trends = ui.card(panel(), compact = true)
@@ -190,13 +190,13 @@ internal class ExpenseReportScreen(
             val monthly = expenseMonths(trendEntries, trendRange)
             val max = monthly.maxOfOrNull { it.amount } ?: BigInteger.ZERO
             ui.label(trends, if (trendRange != range) "Six months ending ${range.second.take(7)}" else "Selected period · latest 12 months", 12f, ui.muted)
-            ui.label(trends, "Peak: ${expenseMoney(max)}", 12f, ui.muted)
+            ui.label(trends, "Peak: ${displayCurrency.format(max)}", 12f, ui.muted)
             if (expenseSummary(trendEntries).incomplete > 0) ui.label(trends, "Known amounts only · incomplete", 12f, ui.muted)
             trends.addView(DashboardChart(this, ui, DashboardChart.Kind.BAR,
                 monthly.map { it.label.takeLast(2) }, monthly.map { amountRatio(it.amount, max) }).apply {
-                contentDescription = "Monthly spending: " + monthly.joinToString { "${it.label} ${expenseMoney(it.amount)}" }
+                contentDescription = "Monthly spending: " + monthly.joinToString { "${it.label} ${displayCurrency.format(it.amount)}" }
             }, LinearLayout.LayoutParams(-1, ui.dp(if (wide || transactions != null) 124 else 156)))
-            monthly.takeLast(3).forEach { ui.label(trends, "${it.label} · ${expenseMoney(it.amount)}", 13f) }
+            monthly.takeLast(3).forEach { ui.label(trends, "${it.label} · ${displayCurrency.format(it.amount)}", 13f) }
             if (transactions != null) {
                 val heading = ui.card(transactions, compact = true)
                 ui.label(heading, "Recent transactions", 18f, medium = true)
@@ -223,7 +223,7 @@ internal class ExpenseReportScreen(
         ui.label(row, entry.description, 18f, medium = true)
         val vehicle = if (!MULTI_VEHICLE_ENABLED) "" else " · ${labels[entry.carId] ?: "Vehicle unavailable"}"
         ui.label(row, "${displayDates.format(entry.date)}$vehicle · ${entry.category}", 14f, ui.muted)
-        ui.label(row, expenseMoney(entry.amount) + if (entry.incomplete) " · Known subtotal" else "", 20f, medium = true)
+        ui.label(row, displayCurrency.format(entry.amount) + if (entry.incomplete) " · Known subtotal" else "", 20f, medium = true)
         ui.action(row, "Open record", icon = R.drawable.ic_forward) { openSource(entry) }
     }
 

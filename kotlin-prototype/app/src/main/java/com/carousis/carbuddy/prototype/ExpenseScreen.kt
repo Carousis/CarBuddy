@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
 import android.widget.Toast
-import java.util.Locale
 
 internal class ExpenseScreen(private val activity: MainActivity, private val refresh: () -> Unit) {
     private data class Editor(val root: LinearLayout, val content: LinearLayout, val initial: List<Any>)
@@ -114,7 +113,7 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
                 ui.recordHeader(card, title, "Edit Expense" to editRecord, "Delete Expense" to deleteRecord)
             else ui.recordHeader(card, title)
             ui.label(card, "${displayDates.format(record.date)} · ${record.category}", 14f, ui.muted)
-            ui.label(card, String.format(Locale.US, "Rp%,d", record.amount), 22f, medium = true)
+            ui.label(card, displayCurrency.format(record.amount), 22f, medium = true)
             record.notes?.let { ui.label(card, it) }
             if (!car.archived && focusedRecord != null) {
                 ui.action(card, "Edit Expense", icon = R.drawable.ic_edit, onClick = editRecord)
@@ -141,7 +140,7 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
         }
         ui.label(content, "Type a new category to save it for later use.", 14f, ui.muted)
         val description = field(content, "Description *", record?.description)
-        val amount = field(content, "Amount (IDR) *", record?.amount?.toString(), true)
+        val amount = field(content, "Amount (${displayCurrency.code}) *", record?.amount?.toString(), true)
         val notes = field(content, "Notes (optional)", record?.notes)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -164,7 +163,7 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
             try {
                 repo.save(car.id, readIsoDate(date) ?: error("Enter the expense date."), category.text.toString(),
                     description.text.toString(), amount.text.toString().trim().toLongOrNull()
-                        ?: error("Enter a valid amount in whole IDR."), notes.text.toString(), record?.id)
+                        ?: error("Enter a valid whole amount."), notes.text.toString(), record?.id)
                 if (record == null) offset = 0
                 closeEditor()
             } catch (e: Exception) {

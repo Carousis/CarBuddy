@@ -26,6 +26,8 @@ No account, backend, cloud sync, ads, analytics, AI API, paid map SDK or communi
 
 ## Documentation
 
+- [Localization and regional settings](docs/LOCALIZATION_SCOPE.md) — approved scope, audit, incremental checkpoint and remaining implementation.
+
 - [Flutter–Kotlin parity audit](docs/FLUTTER_KOTLIN_PARITY_AUDIT.md) — source comparison, gaps and UI discussion.
 - [Product specification](docs/PRODUCT_SPEC.md) — requirements and business rules.
 - [Application flow](docs/APPLICATION_FLOW.md) — navigation and workflows.

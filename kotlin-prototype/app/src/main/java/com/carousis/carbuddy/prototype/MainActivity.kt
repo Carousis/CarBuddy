@@ -239,6 +239,8 @@ class MainActivity : Activity() {
     }
 
     internal var displayDates = DateDisplayFormat.DEFAULT
+    internal val regional by lazy { RegionalPreferences(this) }
+    internal val displayCurrency get() = regional.currency()
         private set
 
     private fun render() {
@@ -447,7 +449,7 @@ class MainActivity : Activity() {
         try {
             val range = FuelPeriod.MONTH.range(today())
             val total = expenseSummary(db.expenseReport.entries(ExpenseFilter(active.id, range)))
-            metric(if (total.incomplete > 0) "Month · incomplete" else "This month", expenseMoney(total.known))
+            metric(if (total.incomplete > 0) "Month · incomplete" else "This month", displayCurrency.format(total.known))
             val fuel = db.fuel.currentEstimates(active.id)
             metric("Long-term", fuel.longTerm.kmPerLiter?.let { "${it.toPlainString()} km/L" } ?: "—", fuel.longTerm.confidence)
             metric("Recent", fuel.recent.kmPerLiter?.let { "${it.toPlainString()} km/L" } ?: "—", fuel.recent.confidence)
@@ -594,13 +596,29 @@ class MainActivity : Activity() {
                 attempt { db.setDateDisplayFormat(formats[choice]); render() }
             }.setNegativeButton("Cancel", null).show()
         }
+        val currency = displayCurrency
+        ui.action(appearance, "Currency: ${currency.code}") {
+            val codes = java.util.Currency.getAvailableCurrencies().filter { it.defaultFractionDigits >= 0 }
+                .map { it.currencyCode }.sorted()
+            AlertDialog.Builder(this).setTitle("Display currency").setSingleChoiceItems(
+                codes.toTypedArray(), codes.indexOf(currency.code)
+            ) { dialog, choice ->
+                dialog.dismiss()
+                regional.setCurrency(codes[choice])
+                render()
+            }.setNegativeButton("Cancel", null)
+                .setNeutralButton("Info") { _, _ ->
+                    AlertDialog.Builder(this).setMessage("Only the display symbol changes. Amounts are not converted.")
+                        .setPositiveButton("OK", null).show()
+                }.show()
+        }
         reminderSettings.render(body)
         val reports = ui.card(body)
         ui.label(reports, "Reports", 20f, medium = true)
         ui.action(reports, "Service Book PDF", icon = R.drawable.ic_document) { openServiceBook(car?.id) }.isEnabled = car != null || MULTI_VEHICLE_ENABLED
         val backup = ui.card(body)
         ui.label(backup, "Backup & Restore", 20f, medium = true)
-        ui.label(backup, "Local backup of all records, photos and settings. Not encrypted; keep it private.", 14f, ui.muted)
+        ui.label(backup, "Back up records, photos and reminders. Not encrypted; keep it private.", 14f, ui.muted)
         ui.action(backup, "Create backup", primary = true, icon = R.drawable.ic_save) { openBackupPicker(false) }
         ui.action(backup, "Restore backup", icon = R.drawable.ic_restore) { openBackupPicker(true) }
         val system = ui.card(body)
@@ -823,7 +841,7 @@ class MainActivity : Activity() {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
         val purchaseDate = dateField(form, "Purchase date", old?.purchaseDate)
-        val purchasePrice = field(form, "Purchase price IDR", old?.purchasePrice?.toString(), true)
+        val purchasePrice = field(form, "Purchase price (${displayCurrency.code})", old?.purchasePrice?.toString(), true)
         dialog = saveForm(if (MULTI_VEHICLE_ENABLED) { if (car == null) "Add car" else "Edit car" } else if (car == null) "Create Car Profile" else "Edit Car Profile", form, extraDirty = { selectedPath != old?.photoPath || photoBusy }, onDismiss = {
             photoResult = null
             if (!committed) photos.remove(stagedPath)

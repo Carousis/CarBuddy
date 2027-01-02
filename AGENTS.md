@@ -1,5 +1,9 @@
 # CarBuddy agent instructions
 
+## Current authority — regional settings/localization (2027-01-02)
+
+Owner approved native en/id localization and regional settings. Currency display-only, never convert amounts. Canonical km/mL and calculations stay metric; no regional preferences in backup. Compact natural translations; preserve user text and stable identifiers. See docs/LOCALIZATION_SCOPE.md. .15 checkpoint: currency and local date backup policy; conversion math prepared but language and unit UI not complete. Don't expose unfinished controls. New user-facing strings must be extracted into native resources during localization; no hardcoded UI strings in new localized features. No new dependencies, schema, signing or permissions; no CI polling.
+
 ## Current authority — .14 CI repair (2027-01-02)
 
 Owner explicitly requested CI fix. Failed run 53220704284: 4 backup exports rejected schema v10 by stale v9 validation; 1 service workflow test expected overview controls while on schedule detail. Fix export validation and explicit Back to schedules in test. Keep .14 version, schema, signing; host 20/20 PASS, Android verification pending. No CI polling.

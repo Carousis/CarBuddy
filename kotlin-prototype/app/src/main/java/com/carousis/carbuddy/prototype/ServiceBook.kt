@@ -1,7 +1,6 @@
 package com.carousis.carbuddy.prototype
 
 import java.math.BigDecimal
-import java.math.BigInteger
 import java.util.Locale
 
 internal data class ServiceBookOptions(
@@ -33,11 +32,11 @@ internal data class ServiceBookSnapshot(
 internal data class BookLine(val text: String, val heading: Boolean = false, val bold: Boolean = false)
 
 /** Text and totals are independent of Android PDF drawing and reused by tests. */
-internal fun serviceBookLines(book: ServiceBookSnapshot, format: DateDisplayFormat = DateDisplayFormat.DEFAULT): List<BookLine> = buildList {
+internal fun serviceBookLines(book: ServiceBookSnapshot, format: DateDisplayFormat = DateDisplayFormat.DEFAULT, currency: CurrencyDisplay = CurrencyDisplay()): List<BookLine> = buildList {
     fun section(value: String) { add(BookLine(value, heading = true)) }
     fun line(value: String, bold: Boolean = false) { add(BookLine(value, bold = bold)) }
     fun km(value: Long?) = value?.let { String.format(Locale.US, "%,d km", it) } ?: "Unknown"
-    fun money(value: Long?) = value?.let { expenseMoney(BigInteger.valueOf(it)) } ?: "Unknown"
+    fun money(value: Long?) = value?.let { currency.format(it) } ?: "Unknown"
     val details = book.car.details
     section("Vehicle profile")
     line("${details.brand} ${details.model} · ${details.year}", true)
@@ -88,12 +87,12 @@ internal fun serviceBookLines(book: ServiceBookSnapshot, format: DateDisplayForm
     if (book.options.expenses) {
         section("Operating expenses")
         val summary = expenseSummary(book.expenses)
-        line("Known total: ${expenseMoney(summary.known)}" + if (summary.incomplete > 0) " (incomplete)" else "", true)
+        line("Known total: ${currency.format(summary.known)}" + if (summary.incomplete > 0) " (incomplete)" else "", true)
         if (summary.incomplete > 0) line("${summary.incomplete} record(s) have incomplete pricing.")
         line("Previously paid parts count once on the original expense date. Vehicle purchase price is excluded.")
         if (book.expenses.isEmpty()) line("No expenses in this period.")
         for (entry in book.expenses) {
-            line("${format.format(entry.date)} | ${entry.source.label} · ${entry.category} | ${entry.description} | ${expenseMoney(entry.amount)}" +
+            line("${format.format(entry.date)} | ${entry.source.label} · ${entry.category} | ${entry.description} | ${currency.format(entry.amount)}" +
                 if (entry.incomplete) " (known subtotal only)" else "")
         }
     }

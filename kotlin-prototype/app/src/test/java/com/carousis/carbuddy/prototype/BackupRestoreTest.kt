@@ -32,6 +32,7 @@ class BackupRestoreTest {
         File(context.filesDir, "restore-journal").deleteRecursively()
         File(context.filesDir, "vehicle_photos").deleteRecursively()
         ReminderPreferences(context).save(ReminderSettings(), sync = true)
+        context.getSharedPreferences("regional", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     @After fun cleanup() {
@@ -39,6 +40,7 @@ class BackupRestoreTest {
         File(context.filesDir, "restore-journal").deleteRecursively()
         File(context.filesDir, "vehicle_photos").deleteRecursively()
         ReminderPreferences(context).save(ReminderSettings(), sync = true)
+        context.getSharedPreferences("regional", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     private fun fixture(photo: Boolean = false) {
@@ -122,16 +124,32 @@ class BackupRestoreTest {
         assertEquals("280000", expenseSummary(before.expenses).known.toString())
         // V1/schema-v10 archive writer. Use only the test application's DB.
         val bytes = archive(settings)
+        // Export must not change the original device preference.
+        Store(context).use { assertEquals(DateDisplayFormat.TEXT, it.dateDisplayFormat()) }
         assertTrue(context.deleteDatabase("carbuddy.sqlite"))
         ReminderPreferences(context).save(ReminderSettings(), sync = true)
-        Store(context).use { assertNull(it.activeId()); assertTrue(it.cars().isEmpty()) }
+        Store(context).use {
+            assertNull(it.activeId()); assertTrue(it.cars().isEmpty())
+            it.setDateDisplayFormat(DateDisplayFormat.MDY)
+        }
+        RegionalPreferences(context).setCurrency("USD")
         val preferences = context.getSharedPreferences("fuel_estimation", Context.MODE_PRIVATE)
         preferences.edit().putLong("$carId.time", 2000000000L).putString("$carId.date", "2033-05-18").commit()
         BackupArchive.read(context, ByteArrayInputStream(bytes)).use { preview ->
             assertEquals(1, preview.vehicles)
+            android.database.sqlite.SQLiteDatabase.openDatabase(
+                File(preview.folder, "database.sqlite").path, null,
+                android.database.sqlite.SQLiteDatabase.OPEN_READONLY
+            ).use { db ->
+                db.rawQuery("SELECT date_format FROM app_settings", null).use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals(DateDisplayFormat.DEFAULT.pattern, it.getString(0))
+                }
+            }
             BackupRestore.restore(context, preview)
         }
         assertFalse(preferences.contains("$carId.time"))
+        assertEquals("USD", RegionalPreferences(context).currency().code)
         // A new Store simulates restarting the app after restore.
         Store(context).use { store ->
             assertEquals(carId, store.activeId())
@@ -139,7 +157,7 @@ class BackupRestoreTest {
             assertEquals(25, store.fuel.history(carId).single().levelBefore!!)
             assertTrue(store.fuel.history(carId).single().filledFull)
             assertEquals("dark", store.theme())
-            assertEquals(DateDisplayFormat.TEXT, store.dateDisplayFormat())
+            assertEquals(DateDisplayFormat.MDY, store.dateDisplayFormat())
             assertEquals(1, store.cars().size)
             val after = store.serviceBook(ServiceBookOptions(carId, range))
             assertEquals(before, after)

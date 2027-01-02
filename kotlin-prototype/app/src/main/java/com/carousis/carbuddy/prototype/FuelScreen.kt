@@ -9,7 +9,6 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
-import java.util.Locale
 
 internal class FuelScreen(private val activity: MainActivity, private val refresh: () -> Unit) {
     private data class Editor(val root: LinearLayout, val content: LinearLayout, val initial: List<Any>)
@@ -121,8 +120,8 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
             val summary = ui.card(parent, compact = true)
             ui.label(summary, "Fuel statistics", 20f, medium = true)
             ui.label(summary, "Purchased: ${java.math.BigDecimal(stats.volumeMl, 3).stripTrailingZeros().toPlainString()} L")
-            ui.label(summary, "Spending: ${String.format(Locale.US, "Rp%,d", stats.cost)}")
-            ui.label(summary, "Average price: ${stats.averagePrice?.let { "Rp" + it.toPlainString() + "/L" } ?: "—"}")
+            ui.label(summary, "Spending: ${displayCurrency.format(stats.cost)}")
+            ui.label(summary, "Average price: ${stats.averagePrice?.let { displayCurrency.format(it) + "/L" } ?: "—"}")
             ui.label(summary, "Adaptive fuel estimates", 18f, medium = true)
             fun showEstimate(name: String, estimate: FuelEstimate, color: Int) {
                 ui.label(summary, "$name: ${estimate.kmPerLiter?.let { it.toPlainString() + " km/L" } ?: "Collecting data"}",
@@ -146,7 +145,7 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
                 showEstimate("Long-term", stats.estimates.longTerm, colors[0])
                 showEstimate("Recent", stats.estimates.recent, colors[1])
             }
-            stats.estimate.costPerKm?.let { ui.label(summary, "Purchase cost per km: Rp${it.toPlainString()}/km") }
+            stats.estimate.costPerKm?.let { ui.label(summary, "Purchase cost per km: ${displayCurrency.format(it)}/km") }
             ui.action(summary, if (estimationDetails) "Hide estimation details" else "Estimation details") {
                 estimationDetails = !estimationDetails; refresh()
             }
@@ -220,10 +219,10 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
         val volume = field(content, "Volume (L) *", record?.let { litersLabel(it.volumeMl) }, true).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
-        val cost = field(content, "Total cost (IDR) *", record?.totalPrice?.toString(), true)
+        val cost = field(content, "Total cost (${displayCurrency.code}) *", record?.totalPrice?.toString(), true)
         val preview = ui.label(content, "", 18f, medium = true)
         fun price() = fuelPricePerLiter(parseQuantity(volume.raw()), cost.raw().toLongOrNull()
-            ?: error("Enter the total cost in whole IDR."))
+            ?: error("Enter the whole total cost."))
         fun updatePreview() {
             preview.text = runCatching { "Price per liter: ${money(price())}/L" }
                 .getOrDefault("Price per liter: —")
@@ -278,7 +277,7 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
                 }
                 val savedDate = readIsoDate(date) ?: error("Enter the fuel date.")
                 repo.save(car.id, savedDate, actualKm, type.raw(), parseQuantity(volume.raw()),
-                    cost.raw().toLongOrNull() ?: error("Enter the total cost in whole IDR."),
+                    cost.raw().toLongOrNull() ?: error("Enter the whole total cost."),
                     notes.raw(), record?.id, levels[level.selectedItemPosition.coerceAtLeast(0)], full.isChecked)
                 val selectedRange = period.range(today())
                 if (record == null || savedDate < selectedRange.first || savedDate > selectedRange.second) {
@@ -296,9 +295,10 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
         root.requestFocus()
     }
 
+    private fun money(amount: Long) = activity.displayCurrency.format(amount)
+
     companion object {
         private const val PAGE_SIZE = 20
         private fun EditText.raw() = text.toString().trim()
-        private fun money(idr: Long) = String.format(Locale.US, "Rp%,d", idr)
     }
 }

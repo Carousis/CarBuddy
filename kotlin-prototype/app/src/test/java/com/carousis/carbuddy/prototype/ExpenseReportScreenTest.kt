@@ -75,6 +75,43 @@ class ExpenseReportScreenTest {
         } finally { context.deleteDatabase("carbuddy.sqlite") }
     }
 
+    @Test fun displayCurrencySelectionPreservesAmountsAndPersists() {
+        val context: Context = RuntimeEnvironment.getApplication()
+        val prefs = context.getSharedPreferences("regional", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        context.deleteDatabase("carbuddy.sqlite")
+        try {
+            val id = Store(context).use {
+                it.addCar(VehicleDetails("A", "One", 2004), 100, today())
+                it.activeId()!!.also { car -> it.expenses.save(car, today(), "Parking", "Test", 10000, null) }
+            }
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                val activity = controller.get()
+                fun click(text: String) {
+                    views(activity.window.decorView).first { it.isEnabled &&
+                        ((it is Button && it.text.toString() == text) ||
+                            (it is android.widget.ImageButton && it.contentDescription == text)) }.performClick()
+                    shadowOf(Looper.getMainLooper()).idle()
+                }
+                click("Settings")
+                click("Currency: IDR")
+                val list = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().listView
+                val usd = (0 until list.adapter.count).first { list.adapter.getItem(it).toString() == "USD" }
+                assertTrue(list.performItemClick(null, usd, list.adapter.getItemId(usd)))
+                shadowOf(Looper.getMainLooper()).idle()
+                click("Home")
+                assertTrue(views(activity.window.decorView).filterIsInstance<TextView>()
+                    .any { it.text.toString() == "\$10,000.00" })
+                Store(context).use { assertEquals(10000L, it.expenses.history(id).single().amount) }
+                assertEquals("USD", RegionalPreferences(context).currency().code)
+            } finally { controller.pause().stop().destroy() }
+        } finally {
+            prefs.edit().clear().commit()
+            context.deleteDatabase("carbuddy.sqlite")
+        }
+    }
+
     @Test fun datePreferenceChangesInputAndPreservesIsoHistory() {
         val context: Context = RuntimeEnvironment.getApplication()
         context.deleteDatabase("carbuddy.sqlite")

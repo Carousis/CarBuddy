@@ -10,6 +10,7 @@ import java.util.UUID
 
 /** Main UI closes its Store; reminder reconciliation uses the same monitor. */
 internal object BackupRestore {
+    private const val SETTINGS_ID = "00000000-0000-4000-8000-000000000001"
     val lock = Any()
     var openStores = 0
         private set
@@ -39,12 +40,41 @@ internal object BackupRestore {
         return file
     }
 
+    private fun dateFormat(file: File): DateDisplayFormat =
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY) { /* Preserve corrupt input. */ }.use { db ->
+            db.rawQuery("SELECT date_format FROM app_settings WHERE id=?", arrayOf(SETTINGS_ID)).use {
+                DateDisplayFormat.fromPattern(if (it.moveToFirst()) it.getString(0) else null)
+            }
+        }
+
+    private fun setDateFormat(db: SQLiteDatabase, format: DateDisplayFormat) {
+        // A restored archive can have no settings row. Never alter its active vehicle/theme.
+        if (format != DateDisplayFormat.DEFAULT) {
+            db.execSQL("INSERT OR IGNORE INTO app_settings (id, updated_at) VALUES (?, ?)",
+                arrayOf<Any>(SETTINGS_ID, System.currentTimeMillis() / 1000))
+        }
+        db.execSQL("UPDATE app_settings SET date_format=? WHERE id=?", arrayOf(format.pattern, SETTINGS_ID))
+    }
+
     fun snapshot(context: Context, archive: File) = synchronized(lock) {
         recover(context)
         val db = checkpoint(context)
-        FileOutputStream(archive).use { output ->
-            BackupArchive.write(context, db, ReminderPreferences(context).load(), output)
-        }
+        // Keep the v10 schema for compatibility, but omit the device's date preference.
+        // The live DB is never modified by the export.
+        val folder = BackupArchive.temp(context)
+        try {
+            val portable = if (dateFormat(db) == DateDisplayFormat.DEFAULT) db else {
+                File(folder, "database.sqlite").also { copy ->
+                    copySynced(db, copy)
+                    SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READWRITE).use {
+                        setDateFormat(it, DateDisplayFormat.DEFAULT)
+                    }
+                }
+            }
+            FileOutputStream(archive).use { output ->
+                BackupArchive.write(context, portable, ReminderPreferences(context).load(), output)
+            }
+        } finally { folder.deleteRecursively() }
         require(archive.length() <= 512L * 1024 * 1024) { "Backup exceeds 512 MiB." }
     }
 
@@ -97,6 +127,7 @@ internal object BackupRestore {
         recover(context)
         val original = checkpoint(context)
         val oldPhotos = BackupArchive.photoPaths(original)
+        val localDateFormat = dateFormat(original)
         val folder = journal(context)
         check(!folder.exists() || folder.deleteRecursively()) { "Could not prepare restore." }
         check(folder.mkdirs())
@@ -107,6 +138,7 @@ internal object BackupRestore {
             val staged = File(preview.folder, "database.sqlite")
             SQLiteDatabase.openDatabase(staged.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
                 db.inTransaction {
+                    setDateFormat(db, localDateFormat)
                     for (path in preview.photos) {
                         val newPath = "vehicle_photos/${UUID.randomUUID()}.png"
                         val destination = File(context.filesDir, newPath)

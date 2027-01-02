@@ -23,7 +23,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
     ) {
         fun read() = ServiceItem(name.raw().orEmpty(), editableCategories[category.selectedItemPosition],
             parseQuantity(quantity.raw().orEmpty()), price.raw()?.let {
-                it.toLongOrNull() ?: error("Enter a valid whole IDR price.")
+                it.toLongOrNull() ?: error("Enter a valid whole price.")
             }, purchase?.selectedItemPosition?.let { purchases.getOrNull(it - 1)?.id })
     }
 
@@ -245,7 +245,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
             } ?: "1", true).apply {
                 inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             }
-            val price = field(card, "Unit price (IDR, optional)", item?.unitPrice?.toString(), true)
+            val price = field(card, "Unit price (${displayCurrency.code}, optional)", item?.unitPrice?.toString(), true)
             val purchase = if (purchases.isEmpty()) null else Spinner(this).apply {
                 ui.label(card, "Previously paid part (optional)", 14f, medium = true)
                 adapter = ArrayAdapter(this@ServiceScreen.activity, android.R.layout.simple_spinner_item,
@@ -368,21 +368,23 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
         private val editableCategories = ItemCategory.entries.filter { it != ItemCategory.OTHER }
         private fun countLabel(count: Int, label: String) = "$count $label" + if (count == 1) "" else "s"
         private fun mileage(km: Long?) = km?.let { String.format(Locale.US, "%,d km", it) } ?: "Mileage unknown"
-        private fun money(idr: Long) = String.format(Locale.US, "Rp%,d", idr)
-        private fun totalLabel(items: List<ServiceItem>): String {
-            val total = serviceTotal(items)
-            if (items.any { it.priorExpenseId != null }) {
-                val unknown = if (total.incomplete) " · Total unknown" else ""
-                return "Service value: ${money(total.known)}$unknown\nPreviously paid: ${money(total.alreadyPaid)}\nNew expense: ${money(total.payable)}" +
-                    if (total.incomplete) " (known subtotal)" else ""
-            }
-            return when {
-                items.none { it.unitPrice != null } -> "Total unknown · No priced items"
-                total.incomplete -> "Known subtotal: ${money(total.known)} · Total unknown"
-                else -> "Total: ${money(total.known)}"
-            }
-        }
-        private fun safeTotal(items: List<ServiceItem>) =
-            runCatching { totalLabel(items) }.getOrDefault("Total unavailable")
     }
+
+    private fun money(amount: Long) = activity.displayCurrency.format(amount)
+
+    private fun totalLabel(items: List<ServiceItem>): String {
+        val total = serviceTotal(items)
+        if (items.any { it.priorExpenseId != null }) {
+            val unknown = if (total.incomplete) " · Total unknown" else ""
+            return "Service value: ${money(total.known)}$unknown\nPreviously paid: ${money(total.alreadyPaid)}\nNew expense: ${money(total.payable)}" +
+                if (total.incomplete) " (known subtotal)" else ""
+        }
+        return when {
+            items.none { it.unitPrice != null } -> "Total unknown · No priced items"
+            total.incomplete -> "Known subtotal: ${money(total.known)} · Total unknown"
+            else -> "Total: ${money(total.known)}"
+        }
+    }
+    private fun safeTotal(items: List<ServiceItem>) =
+        runCatching { totalLabel(items) }.getOrDefault("Total unavailable")
 }

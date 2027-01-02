@@ -116,7 +116,7 @@ internal object ServiceBookPdf {
                     y += actualHeight + 10f
                 }
             }
-            serviceBookLines(book, format).forEach(::drawLine)
+            serviceBookLines(book, format, RegionalPreferences(context).currency()).forEach(::drawLine)
             finishPage()
             FileOutputStream(file).use { output ->
                 document.writeTo(output)
