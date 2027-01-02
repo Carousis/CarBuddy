@@ -20,6 +20,7 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
     private var focusedRecord: String? = null
     private var offset = 0
     private var period = FuelPeriod.ALL
+    private var estimationDetails = false
     val isOpen get() = historyCarId != null
 
     fun saveState(state: Bundle) {
@@ -27,12 +28,14 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
         state.putString("fuelFocusedRecord", focusedRecord)
         state.putInt("fuelOffset", offset)
         state.putString("fuelPeriod", period.name)
+        state.putBoolean("estimationDetails", estimationDetails)
     }
 
     fun restoreState(state: Bundle?) {
         historyCarId = state?.getString("fuelCarId")
         focusedRecord = state?.getString("fuelFocusedRecord")
         offset = state?.getInt("fuelOffset", 0)?.coerceAtLeast(0) ?: 0
+        estimationDetails = state?.getBoolean("estimationDetails") ?: false
         period = FuelPeriod.entries.firstOrNull { it.name == state?.getString("fuelPeriod") } ?: FuelPeriod.ALL
     }
 
@@ -94,8 +97,8 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
     fun render(parent: LinearLayout, store: Store): Unit = with(activity) {
         val id = historyCarId ?: store.activeId()
         val car = store.cars().firstOrNull { it.id == id && (isOpen || !it.archived) }
-        ui.label(parent, "Fuel Log", 26f, medium = true)
-        if (isOpen) ui.action(parent, "Back", icon = R.drawable.ic_back) { back(); refresh() }
+        if (isOpen) ui.pageHeader(parent, "Fuel Log") { back(); refresh() }
+        else ui.label(parent, "Fuel Log", 26f, medium = true)
         if (car == null) {
             ui.label(parent, "No car profile. Create one in Settings.", color = ui.muted)
             return@with
@@ -115,30 +118,43 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
             }
             val range = period.range(today())
             val stats = repo.statistics(car.id, range)
-            val summary = ui.card(parent)
+            val summary = ui.card(parent, compact = true)
             ui.label(summary, "Fuel statistics", 20f, medium = true)
             ui.label(summary, "Purchased: ${java.math.BigDecimal(stats.volumeMl, 3).stripTrailingZeros().toPlainString()} L")
             ui.label(summary, "Spending: ${String.format(Locale.US, "Rp%,d", stats.cost)}")
-            ui.label(summary, "Average price: ${stats.averagePrice?.let { "Rp" + it.toPlainString() + "/L" } ?: "Insufficient data"}")
+            ui.label(summary, "Average price: ${stats.averagePrice?.let { "Rp" + it.toPlainString() + "/L" } ?: "—"}")
             ui.label(summary, "Adaptive fuel estimates", 18f, medium = true)
             fun showEstimate(name: String, estimate: FuelEstimate, color: Int) {
-                ui.label(summary, "$name: ${estimate.kmPerLiter?.let { it.toPlainString() + " km/L" } ?: "Insufficient data"}",
+                ui.label(summary, "$name: ${estimate.kmPerLiter?.let { it.toPlainString() + " km/L" } ?: "Collecting data"}",
                     20f, color, medium = true)
-                ui.label(summary, "Confidence: ${estimate.confidence.label} · ${estimate.method?.label ?: "Calibrating"}", 14f, ui.muted)
-                if (estimate.intervals > 0) {
+                ui.label(summary, "Confidence: ${estimate.confidence.label}", 14f, ui.muted)
+                if (estimationDetails) ui.label(summary, "Method: ${estimate.method?.label ?: "Calibrating"}", 14f, ui.muted)
+                if (estimationDetails && estimate.intervals > 0) {
                     val liters = java.math.BigDecimal(estimate.volumeMl, 3).stripTrailingZeros().toPlainString()
                     ui.label(summary, "Sample: ${estimate.distanceKm} km · $liters L · ${estimate.intervals} intervals", 14f, ui.muted)
                 }
             }
             val colors = chartPalette(ui)
-            showEstimate("Long-term", stats.estimates.longTerm, colors[0])
-            showEstimate("Recent", stats.estimates.recent, colors[1])
-            ui.label(summary, "Purchase cost per km: ${stats.estimate.costPerKm?.let { "Rp" + it.toPlainString() + "/km" } ?: "Insufficient data"}")
-            ui.label(summary, "Confidence reflects data quality, not measured accuracy.", 14f, ui.muted)
+            if (stats.estimates.longTerm.kmPerLiter == null && stats.estimates.recent.kmPerLiter == null) {
+                ui.label(summary, "Insufficient data", 18f, medium = true)
+                ui.label(summary, "Confidence: ${stats.estimates.longTerm.confidence.label}", 14f, ui.muted)
+                if (estimationDetails) {
+                    showEstimate("Long-term", stats.estimates.longTerm, colors[0])
+                    showEstimate("Recent", stats.estimates.recent, colors[1])
+                }
+            } else {
+                showEstimate("Long-term", stats.estimates.longTerm, colors[0])
+                showEstimate("Recent", stats.estimates.recent, colors[1])
+            }
+            stats.estimate.costPerKm?.let { ui.label(summary, "Purchase cost per km: Rp${it.toPlainString()}/km") }
+            ui.action(summary, if (estimationDetails) "Hide estimation details" else "Estimation details") {
+                estimationDetails = !estimationDetails; refresh()
+            }
+            if (estimationDetails) ui.label(summary, "Confidence reflects data quality, not measured accuracy.", 14f, ui.muted)
             if (stats.estimates.possibleAnomaly) ui.label(summary,
                 "Fuel records may be incomplete or driving conditions changed. Check entries or reset estimation if needed.",
                 14f, ui.overdue)
-            if (!car.archived) ui.action(summary, "Reset Fuel Estimation", icon = R.drawable.ic_restore) {
+            if (estimationDetails && !car.archived) ui.action(summary, "Reset Fuel Estimation", icon = R.drawable.ic_restore) {
                 confirm("Reset fuel estimation?", "Start both estimates again with the next fuel entries. All existing mileage, purchases and expenses stay unchanged. Estimation resumes when sufficient new data is available.") {
                     repo.resetEstimation(car.id)
                     refresh()
@@ -146,12 +162,11 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
             }
             val trend = stats.trend
             ui.label(summary, "Estimated km/L · adaptive trend", 18f, medium = true)
-            if (trend.none { it.estimate != null || it.recentEstimate != null }) ui.label(summary, "Insufficient data for a trend.", 14f, ui.muted)
-            else {
+            if (trend.any { it.estimate != null || it.recentEstimate != null }) {
                 summary.addView(DashboardChart(this, ui, DashboardChart.Kind.LINE,
-                    trend.map { it.date.substring(5) }, trend.map { it.estimate?.toFloat() },
+                    trend.map { displayDates.format(it.date) }, trend.map { it.estimate?.toFloat() },
                     comparisonValues = trend.map { it.recentEstimate?.toFloat() }).apply {
-                    contentDescription = "Estimated km/L: " + trend.joinToString { "${it.date}: Long-term ${it.estimate ?: "Unknown"}, Recent ${it.recentEstimate ?: "Unknown"}" }
+                    contentDescription = "Estimated km/L: " + trend.joinToString { "${displayDates.format(it.date)}: Long-term ${it.estimate ?: "Unknown"}, Recent ${it.recentEstimate ?: "Unknown"}" }
                 }, LinearLayout.LayoutParams(-1, ui.dp(140)))
             }
         }
@@ -165,21 +180,26 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
         if (records.isEmpty()) ui.label(parent, "No fuel records yet.", color = ui.muted)
         for (record in records.take(PAGE_SIZE)) {
             val card = ui.card(parent)
-            ui.label(card, "${record.date} · ${record.km} km", 18f, medium = true)
+            val title = "${displayDates.format(record.date)} · ${record.km} km"
+            val editRecord: () -> Unit = { attempt { form(repo, car, record) } }
+            val deleteRecord: () -> Unit = {
+                confirm("Delete fuel record?", "Remove this purchase? Unused fuel/service odometer readings are removed; manual and shared readings are kept.") {
+                    repo.delete(car.id, record.id)
+                    if (focusedRecord != null) clear()
+                    refresh()
+                }
+            }
+            if (!car.archived && focusedRecord == null)
+                ui.recordHeader(card, title, "Edit Fuel" to editRecord, "Delete Fuel" to deleteRecord)
+            else ui.recordHeader(card, title)
             ui.label(card, "${record.type} · ${litersLabel(record.volumeMl)} L", 16f)
             ui.label(card, money(record.totalPrice), 22f, medium = true)
             ui.label(card, "${money(fuelPricePerLiter(record.volumeMl, record.totalPrice))}/L", 14f, ui.muted)
             if (record.levelBefore != null || record.filledFull) ui.label(card, "Before: ${record.levelBefore?.let { "$it%" } ?: "Unknown"} · ${if (record.filledFull) "Filled full" else "Full not confirmed"}", 14f, ui.muted)
             record.notes?.let { ui.label(card, it) }
-            if (!car.archived) {
-                ui.action(card, "Edit Fuel", icon = R.drawable.ic_edit) { attempt { form(repo, car, record) } }
-                ui.action(card, "Delete Fuel", icon = R.drawable.ic_delete) {
-                    confirm("Delete fuel record?", "Remove this purchase? Unused fuel/service odometer readings are removed; manual and shared readings are kept.") {
-                        repo.delete(car.id, record.id)
-                        if (focusedRecord != null) clear()
-                        refresh()
-                    }
-                }
+            if (!car.archived && focusedRecord != null) {
+                ui.action(card, "Edit Fuel", icon = R.drawable.ic_edit, onClick = editRecord)
+                ui.action(card, "Delete Fuel", icon = R.drawable.ic_delete, onClick = deleteRecord)
             }
         }
         if (offset > 0) ui.action(parent, "Newer records") { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }
@@ -256,11 +276,12 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
                     km.requestFocus()
                     error("Enter the actual odometer reading.")
                 }
-                repo.save(car.id, date.raw(), actualKm, type.raw(), parseQuantity(volume.raw()),
+                val savedDate = readIsoDate(date) ?: error("Enter the fuel date.")
+                repo.save(car.id, savedDate, actualKm, type.raw(), parseQuantity(volume.raw()),
                     cost.raw().toLongOrNull() ?: error("Enter the total cost in whole IDR."),
                     notes.raw(), record?.id, levels[level.selectedItemPosition.coerceAtLeast(0)], full.isChecked)
                 val selectedRange = period.range(today())
-                if (record == null || date.raw() < selectedRange.first || date.raw() > selectedRange.second) {
+                if (record == null || savedDate < selectedRange.first || savedDate > selectedRange.second) {
                     offset = 0
                     period = FuelPeriod.ALL
                 }

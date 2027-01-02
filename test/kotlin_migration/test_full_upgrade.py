@@ -11,7 +11,7 @@ def apply_sql(db, asset):
             db.execute(line)
 
 
-def upgrade(db, start, end=9):
+def upgrade(db, start, end=10):
     # Match SQLiteOpenHelper's single transaction for a complete upgrade.
     db.execute("BEGIN")
     try:
@@ -59,18 +59,34 @@ def snapshot(db):
 
 class FullUpgradeTest(unittest.TestCase):
     def test_direct_upgrade_from_each_supported_version_preserves_records(self):
-        for version in range(4, 9):
+        for version in range(4, 10):
             with self.subTest(version=version), sqlite3.connect(":memory:") as db:
                 fixture(db, version)
                 before = snapshot(db)
                 upgrade(db, version)
                 for table, (projection, rows) in before.items():
                     self.assertEqual(rows, db.execute(f'SELECT {projection} FROM "{table}" ORDER BY {projection}').fetchall(), table)
-                self.assertEqual((9,), db.execute("PRAGMA user_version").fetchone())
+                self.assertEqual((10,), db.execute("PRAGMA user_version").fetchone())
                 self.assertEqual([], db.execute("PRAGMA foreign_key_check").fetchall())
                 self.assertEqual(("ok",), db.execute("PRAGMA integrity_check").fetchone())
                 self.assertEqual((0,), db.execute("SELECT count(*) FROM service_items WHERE prior_expense_id IS NOT NULL").fetchone())
                 self.assertEqual((7,), db.execute("SELECT count(*) FROM expense_categories WHERE builtin=1").fetchone())
+
+    def test_date_format_preference_preserves_iso_records(self):
+        with sqlite3.connect(":memory:") as db:
+            fixture(db, 9)
+            before = snapshot(db)
+            upgrade(db, 9)
+            for table, (projection, rows) in before.items():
+                self.assertEqual(rows, db.execute(f'SELECT {projection} FROM "{table}" ORDER BY {projection}').fetchall())
+            self.assertEqual(("dd/MM/yyyy",), db.execute("SELECT date_format FROM app_settings").fetchone())
+            for pattern in ("MM/dd/yyyy", "yyyy-MM-dd", "dd MMM yyyy", "dd/MM/yyyy"):
+                db.execute("UPDATE app_settings SET date_format=?", (pattern,))
+                self.assertEqual((pattern,), db.execute("SELECT date_format FROM app_settings").fetchone())
+                self.assertEqual(("2024-12-01",), db.execute("SELECT reading_date FROM odometer_readings").fetchone())
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE app_settings SET date_format='invalid'")
+            self.assertEqual([], db.execute("PRAGMA foreign_key_check").fetchall())
 
     def test_adaptive_fuel_metadata_migration(self):
         with sqlite3.connect(":memory:") as db:

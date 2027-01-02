@@ -82,8 +82,7 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
     }
 
     fun render(parent: LinearLayout, store: Store): Unit = with(activity) {
-        ui.label(parent, "Manual Expenses", 26f, medium = true)
-        ui.action(parent, "Back", icon = R.drawable.ic_back) { back(); refresh() }
+        ui.pageHeader(parent, "Manual Expenses") { back(); refresh() }
         val car = store.cars().firstOrNull { it.id == carId }
         if (car == null) {
             ui.label(parent, "Vehicle unavailable.", color = ui.muted)
@@ -102,19 +101,24 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
         if (records.isEmpty()) ui.label(parent, "No manual expenses yet.", color = ui.muted)
         for (record in records.take(PAGE_SIZE)) {
             val card = ui.card(parent)
-            ui.label(card, record.description, 20f, medium = true)
-            ui.label(card, "${record.date} · ${record.category}", 14f, ui.muted)
+            val title = record.description
+            val editRecord: () -> Unit = { attempt { form(repo, car, record) } }
+            val deleteRecord: () -> Unit = {
+                confirm("Delete expense?", "Remove this manual expense?") {
+                    repo.delete(car.id, record.id)
+                    if (focusedRecord != null) clear()
+                    refresh()
+                }
+            }
+            if (!car.archived && focusedRecord == null)
+                ui.recordHeader(card, title, "Edit Expense" to editRecord, "Delete Expense" to deleteRecord)
+            else ui.recordHeader(card, title)
+            ui.label(card, "${displayDates.format(record.date)} · ${record.category}", 14f, ui.muted)
             ui.label(card, String.format(Locale.US, "Rp%,d", record.amount), 22f, medium = true)
             record.notes?.let { ui.label(card, it) }
-            if (!car.archived) {
-                ui.action(card, "Edit Expense", icon = R.drawable.ic_edit) { attempt { form(repo, car, record) } }
-                ui.action(card, "Delete Expense", icon = R.drawable.ic_delete) {
-                    confirm("Delete expense?", "Remove this manual expense?") {
-                        repo.delete(car.id, record.id)
-                        if (focusedRecord != null) clear()
-                        refresh()
-                    }
-                }
+            if (!car.archived && focusedRecord != null) {
+                ui.action(card, "Edit Expense", icon = R.drawable.ic_edit, onClick = editRecord)
+                ui.action(card, "Delete Expense", icon = R.drawable.ic_delete, onClick = deleteRecord)
             }
         }
         if (offset > 0) ui.action(parent, "Newer records") { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }
@@ -158,7 +162,7 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
         val save = ui.action(actions, "Save Expense", primary = true, icon = R.drawable.ic_save) {
             if (!isEditing) return@action
             try {
-                repo.save(car.id, date.text.toString().trim(), category.text.toString(),
+                repo.save(car.id, readIsoDate(date) ?: error("Enter the expense date."), category.text.toString(),
                     description.text.toString(), amount.text.toString().trim().toLongOrNull()
                         ?: error("Enter a valid amount in whole IDR."), notes.text.toString(), record?.id)
                 if (record == null) offset = 0

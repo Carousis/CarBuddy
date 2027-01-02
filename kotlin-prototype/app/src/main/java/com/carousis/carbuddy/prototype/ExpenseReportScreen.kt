@@ -74,8 +74,7 @@ internal class ExpenseReportScreen(
 
     fun render(parent: LinearLayout, store: Store, dashboard: Boolean = false, transactions: LinearLayout? = null): Unit = with(activity) {
         if (!dashboard) {
-            ui.label(parent, if (statistics) "Expense Statistics" else "All Expenses", 24f, medium = true)
-            ui.action(parent, "Back", icon = R.drawable.ic_back) { back(); refresh() }
+            ui.pageHeader(parent, if (statistics) "Expense Statistics" else "All Expenses") { back(); refresh() }
         }
         val cars = store.cars()
         if (!MULTI_VEHICLE_ENABLED) {
@@ -103,8 +102,8 @@ internal class ExpenseReportScreen(
                         val from = dateField(form, "From", range.first)
                         val to = dateField(form, "To", range.second)
                         saveForm("Custom date range", form) {
-                            val start = from.text.toString().trim()
-                            val end = to.text.toString().trim()
+                            val start = readIsoDate(from) ?: error("Enter the start date.")
+                            val end = readIsoDate(to) ?: error("Enter the end date.")
                             validateHistoryDate(start, today())
                             validateHistoryDate(end, today())
                             require(start <= end) { "Start date must not be after end date." }
@@ -115,8 +114,10 @@ internal class ExpenseReportScreen(
                 }.show()
         }
         val categories = store.expenses.categories()
-        val choices = listOf("All categories", "Fuel", "Service", "Manual expenses") + categories.map { "Manual · $it" }
-        ui.compactAction(filters, "Category: ${manualCategory?.let { "Manual · $it" } ?: source?.label ?: "All"}") {
+        val sources = listOf("All categories", "Fuel", "Service", "Manual expenses", "All", "Manual")
+        fun categoryLabel(value: String) = if (sources.any { it.equals(value, true) }) "Manual · $value" else value
+        val choices = sources.take(4) + categories.map(::categoryLabel)
+        ui.compactAction(filters, "Category: ${manualCategory?.let(::categoryLabel) ?: source?.label ?: "All"}") {
             AlertDialog.Builder(this).setTitle("Category")
                 .setItems(choices.toTypedArray()) { _, choice ->
                     source = when (choice) {
@@ -129,7 +130,7 @@ internal class ExpenseReportScreen(
                     changed()
                 }.show()
         }
-        ui.label(parent, "${range.first} to ${range.second}", 12f, ui.muted)
+        ui.label(parent, "${displayDates.format(range.first)} to ${displayDates.format(range.second)}", 12f, ui.muted)
         val entries = store.expenseReport.entries(ExpenseFilter(carId, range, source, manualCategory))
         val total = expenseSummary(entries)
         val card = ui.card(parent, compact = true)
@@ -221,7 +222,7 @@ internal class ExpenseReportScreen(
         val row = ui.card(parent, compact)
         ui.label(row, entry.description, 18f, medium = true)
         val vehicle = if (!MULTI_VEHICLE_ENABLED) "" else " · ${labels[entry.carId] ?: "Vehicle unavailable"}"
-        ui.label(row, "${entry.date}$vehicle · ${entry.category}", 14f, ui.muted)
+        ui.label(row, "${displayDates.format(entry.date)}$vehicle · ${entry.category}", 14f, ui.muted)
         ui.label(row, expenseMoney(entry.amount) + if (entry.incomplete) " · Known subtotal" else "", 20f, medium = true)
         ui.action(row, "Open record", icon = R.drawable.ic_forward) { openSource(entry) }
     }

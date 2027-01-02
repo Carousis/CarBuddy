@@ -14,7 +14,6 @@ import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
-import android.text.InputType
 import android.view.View
 import android.widget.CheckBox
 import android.widget.EditText
@@ -25,6 +24,7 @@ import android.widget.Toast
 
 class ServiceBookActivity : Activity() {
     private lateinit var ui: UiStyle
+    private var displayDates = DateDisplayFormat.DEFAULT
     private var cars = emptyList<Car>()
     private var selectedId = ""
     private var full = true
@@ -56,13 +56,14 @@ class ServiceBookActivity : Activity() {
         ui = UiStyle(this, dark)
         try {
             Store(this).use { db ->
+                displayDates = db.dateDisplayFormat()
                 cars = if (MULTI_VEHICLE_ENABLED) db.cars() else db.cars().filter { it.id == db.activeId() && !it.archived }
                 selectedId = if (MULTI_VEHICLE_ENABLED) state?.getString("car") ?: intent.getStringExtra("carId") ?: db.activeId().orEmpty()
                     else db.activeId().orEmpty()
             }
             if (cars.none { it.id == selectedId }) selectedId = cars.firstOrNull()?.id.orEmpty()
-            start = state?.getString("start") ?: today().take(4) + "-01-01"
-            end = state?.getString("end") ?: today()
+            start = state?.getString("start") ?: displayDates.format(today().take(4) + "-01-01")
+            end = state?.getString("end") ?: displayDates.format(today())
             full = state?.getBoolean("full", true) ?: true
             odometer = state?.getBoolean("odometer", true) ?: true
             services = state?.getBoolean("services", true) ?: true
@@ -125,8 +126,8 @@ class ServiceBookActivity : Activity() {
         allHistory = check(card, "Full history", full)
         val dates = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         card.addView(dates)
-        startField = dateField(dates, "From (YYYY-MM-DD)", start)
-        endField = dateField(dates, "To (YYYY-MM-DD)", end)
+        startField = ui.dateInput(dates, "From", start, displayDates, raw = true)
+        endField = ui.dateInput(dates, "To", end, displayDates, raw = true)
         dates.visibility = if (full) View.GONE else View.VISIBLE
         allHistory.setOnCheckedChangeListener { _, checked -> dates.visibility = if (checked) View.GONE else View.VISIBLE }
         val sections = ui.card(root)
@@ -151,15 +152,6 @@ class ServiceBookActivity : Activity() {
         parent.addView(this)
     }
 
-    private fun dateField(parent: LinearLayout, label: String, value: String) = EditText(this).apply {
-        hint = label
-        setText(value)
-        inputType = InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_DATE
-        isSingleLine = true
-        ui.label(parent, label, 14f, ui.muted)
-        parent.addView(this, LinearLayout.LayoutParams(-1, -2))
-    }
-
     private fun captureForm() {
         if (!::allHistory.isInitialized || preview != null) return
         full = allHistory.isChecked
@@ -174,13 +166,16 @@ class ServiceBookActivity : Activity() {
 
     private fun generate() {
         captureForm()
-        val options = ServiceBookOptions(selectedId, if (full) null else start to end,
-            odometer, services, expenses, maintenance, photo)
-        try { options.validate() } catch (e: Exception) { errorMessage(e); return }
+        val options = try {
+            val range = if (full) null else
+                (displayDates.parse(start) ?: error("Enter the start date.")) to
+                    (displayDates.parse(end) ?: error("Enter the end date."))
+            ServiceBookOptions(selectedId, range, odometer, services, expenses, maintenance, photo).also { it.validate() }
+        } catch (e: Exception) { errorMessage(e); return }
         job("Generating service book", {
             val app = applicationContext
             val book = Store(app).use { it.serviceBook(options) }
-            val pdf = ServiceBookPdf.generate(app, book)
+            val pdf = ServiceBookPdf.generate(app, book, displayDates)
             pdf to ServiceBookPdf.firstPage(pdf.file)
         }) { (pdf, image) ->
             preview = pdf

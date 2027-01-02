@@ -21,7 +21,8 @@ internal fun reminderCycle(detail: ScheduleDetail): String = with(detail) {
 }
 
 internal fun maintenanceReminder(car: Car, detail: ScheduleDetail, date: String,
-                                 settings: ReminderSettings, timeReached: Boolean): ReminderCandidate? {
+                                 settings: ReminderSettings, timeReached: Boolean,
+                                 format: DateDisplayFormat = DateDisplayFormat.DEFAULT): ReminderCandidate? {
     if (!settings.enabled || car.archived || !detail.plan.enabled || detail.snoozedUntil != null) return null
     val due = detail.entry.due
     fun status(remaining: Long?, lead: Long) = when {
@@ -40,7 +41,7 @@ internal fun maintenanceReminder(car: Car, detail: ScheduleDetail, date: String,
         MaintenanceStatus.OVERDUE -> if (settings.overdue) "Overdue" else return null
         else -> return null
     }
-    val target = listOfNotNull(due.dueDate, due.dueKm?.let { "$it km" }).joinToString(" · ")
+    val target = listOfNotNull(due.dueDate?.let(format::format), due.dueKm?.let { "$it km" }).joinToString(" · ")
     return ReminderCandidate("maintenance:" + detail.entry.id, ReminderNotifications.MAINTENANCE_CHANNEL,
         reminderCycle(detail) + "|" + stage.name, car.id, car.details.label, detail.entry.id,
         car.details.label + " — " + label,
@@ -50,12 +51,13 @@ internal fun maintenanceReminder(car: Car, detail: ScheduleDetail, date: String,
 }
 
 internal fun odometerReminder(car: Car, latestDate: String?, date: String,
-                              settings: ReminderSettings, timeReached: Boolean): ReminderCandidate? {
+                              settings: ReminderSettings, timeReached: Boolean,
+                                 format: DateDisplayFormat = DateDisplayFormat.DEFAULT): ReminderCandidate? {
     if (!settings.enabled || !settings.odometer || car.archived || latestDate == null) return null
     val days = reminderDaysBetween(latestDate, date)
     if (days < settings.odometerDays) return null
     return ReminderCandidate("odometer:" + car.id, ReminderNotifications.ODOMETER_CHANNEL, latestDate, car.id, car.details.label, null,
-        car.details.label + " — Update odometer", "Last recorded: $latestDate ($days days ago).",
+        car.details.label + " — Update odometer", "Last recorded: ${format.format(latestDate)} ($days days ago).",
         settings.odometerDays, timeReached, iconRes = R.drawable.ic_odometer)
 }
 

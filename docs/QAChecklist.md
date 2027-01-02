@@ -1,6 +1,25 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.13-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.14-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+
+## QA run — 2027-01-02, UI cleanup/date format (.14)
+
+Baseline: main `f4cd7559ed1997c4f19e724cd4bcfc3bc925d3a0` (.13, owner accepted). Existing records are not rewritten.
+
+| Case | Expected | Verification |
+|---|---|---|
+| UI-010 (A/D) | Service History/Record, Odometer History, Fuel Log, Manual Expenses, All Expenses/Statistics and Schedule details have a compact accessible Back/title row. Rotation and Back preserve navigation. | Native workflow assertions updated; NOT RUN |
+| UI-011 (A/D) | History overflow opens Edit/Delete or Correct/Remove; cancel/delete confirmation and focused record actions still work; archived/shared records remain protected. | Native maintenance/fuel workflow assertions updated; NOT RUN |
+| UI-012 (A/D) | Maintenance mileage-only/time-only/both display actual configured targets; original due appears only when different. Warning/initial fields remain in Edit Schedule; status/progress/completion history and snooze remain. | Source checked; native/device NOT RUN |
+| UI-013 (A/D) | Fuel stats visible; both estimates/confidence and anomaly hint retained; expand/collapse reveals methods, samples and reset; reset cancellation/purchases intact. No duplicate insufficient trend message. | Native fuel regression updated; host fuel calculations PASS; native/device NOT RUN |
+| UI-014 (D) | Profile nickname/no nickname, Home with/without plate/fuel, Tools, manual category collision and service item quantity 1/multiple/unknown price are readable and not redundant. Notification controls expand when enabled; blocked permissions obvious. | Source checked; device NOT RUN |
+| DATE-001 (A/D) | Default dd/MM/yyyy; choose each of four formats, confirm preview, restart, change format without changing stored values; ambiguity 01/02 resolved by selected format. | Host SQLite preference/constraint PASS; native date parser and UI test added, NOT RUN |
+| DATE-002 (A/D) | Manual entry/calendar icon and existing edit values in odometer, profile purchase, fuel, service, quick completion, schedule initial basis, manual expense, custom date range and PDF. Invalid dates/future restrictions remain. | Native parser/expense UI tests added; other native/device paths NOT RUN |
+| DATE-003 (A/D) | Histories, Home latest date, due/original/preview, snooze, filter range, chart, reminder body, Service Book PDF use format; ISO comparisons/identities/totals unchanged. | Native PDF assertion updated; host cross-feature regression PASS; native/device NOT RUN |
+| DATE-004 (A/D) | In-place database 4–9→10 preserves all prior columns/rows and defaults preference; backup v8/v9 import defaults preference, v10 restore retains preference. Invalid format rejected. | Direct migration, integrity, SQL constraints PASS (host); native backup round-trip and legacy test updated, NOT RUN |
+
+- PASS host: `python3 -m unittest discover -s test/kotlin_migration -v` (20/20); `python3 scripts/generate_native_schema.py` (unchanged v4 schema); resource XML parse and `git diff --check`.
+- BLOCKED locally: Android SDK/Gradle/ADB unavailable. New/updated Kotlin/Robolectric tests, Android lint/build, signed APK size and phone/head-unit layout not executed. No CI polling. Expected APK: `car_buddy_kotlin_test_0.0.5.14_universal_release.apk`. Install over .13, do not uninstall, and verify above cases.
 
 ## QA run — 2027-01-02, personal-mode label cleanup (.13)
 

@@ -3,7 +3,6 @@ package com.carousis.carbuddy.prototype
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
-import android.app.DatePickerDialog
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
@@ -239,6 +238,9 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    internal var displayDates = DateDisplayFormat.DEFAULT
+        private set
+
     private fun render() {
         if (backupBusy) return
         if (serviceScreen.isEditing || fuelScreen.isEditing || expenseScreen.isEditing) return
@@ -305,9 +307,10 @@ class MainActivity : Activity() {
             if (page == Page.MAINTENANCE) maintenanceScreen.back()
             page = Page.SETTINGS; render()
         }
-        if (page != Page.HOME && !serviceScreen.isOpen && !fuelScreen.isOpen && !expenseScreen.isOpen && !reportScreen.isOpen) text(body, page.label, 20f)
+        if (page != Page.HOME && (page != Page.MAINTENANCE || maintenanceScreen.isOverview) && !serviceScreen.isOpen && !fuelScreen.isOpen && !expenseScreen.isOpen && !reportScreen.isOpen) text(body, page.label, 20f)
         try {
             val db = store ?: Store(this) { ReminderScheduler.request(applicationContext) }.also { store = it }
+            displayDates = db.dateDisplayFormat()
             if (serviceScreen.render(body, db)) return
             if (fuelScreen.isOpen) { fuelScreen.render(body, db); return }
             if (expenseScreen.isOpen) { expenseScreen.render(body, db); return }
@@ -425,9 +428,9 @@ class MainActivity : Activity() {
         val identity = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         row.addView(identity, LinearLayout.LayoutParams(0, -2, 1f))
         shortLabel(identity, active.details.label, 18f, medium = true)
-        shortLabel(identity, "${active.details.year} · ${active.details.plate ?: active.details.fuelType ?: "Vehicle"}", 12f, ui.muted)
+        shortLabel(identity, listOfNotNull(active.details.year.toString(), active.details.plate ?: active.details.fuelType).joinToString(" · "), 12f, ui.muted)
         shortLabel(vehicle, active.km?.let { String.format(Locale.US, "%,d km", it) } ?: "Unknown odometer", 30f, medium = true)
-        db.latestReadingDate(active.id)?.let { shortLabel(vehicle, "Recorded $it", 12f, ui.muted) }
+        db.latestReadingDate(active.id)?.let { shortLabel(vehicle, "Recorded ${displayDates.format(it)}", 12f, ui.muted) }
         val readings = ui.row(vehicle)
         ui.compactAction(readings, "Update odometer", true, icon = R.drawable.ic_odometer) { attempt { readingForm(db, active, null) } }
         ui.compactAction(readings, "Odometer history", icon = R.drawable.ic_history) { attempt { history(db, active) } }
@@ -485,7 +488,6 @@ class MainActivity : Activity() {
 
     private fun quickTools(parent: LinearLayout) {
         val card = ui.card(parent)
-        ui.label(card, "Quick Tools", 20f, medium = true)
         val available = inclinometerSensor(sensorManager(this)) != null
         ui.action(card, "Inclinometer", icon = R.drawable.ic_inclinometer) {
             startActivity(Intent(this, InclinometerActivity::class.java)
@@ -551,7 +553,7 @@ class MainActivity : Activity() {
         row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
         ui.label(labels, car.details.label, 20f, medium = true)
         if (active) ui.label(labels, "Active vehicle", 14f, ui.accentText, medium = true)
-        ui.label(labels, "${car.details.brand} ${car.details.model} · ${car.details.year}", 14f, ui.muted)
+        ui.label(labels, listOfNotNull("${car.details.brand} ${car.details.model}".takeUnless { it == car.details.label }, car.details.year.toString()).joinToString(" · "), 14f, ui.muted)
         car.details.plate?.let { ui.label(labels, it, 14f, ui.muted) }
         parent.addView(row)
     }
@@ -583,18 +585,26 @@ class MainActivity : Activity() {
                 attempt { db.setTheme(choices[choice]); recreate() }
             }.setNegativeButton("Cancel", null).show()
         }
+        ui.action(appearance, "Date format: ${displayDates.pattern}") {
+            val formats = DateDisplayFormat.entries
+            AlertDialog.Builder(this).setTitle("Date format").setSingleChoiceItems(
+                formats.map { "${it.pattern} · ${it.format("2027-01-02")}" }.toTypedArray(), displayDates.ordinal
+            ) { dialog, choice ->
+                dialog.dismiss()
+                attempt { db.setDateDisplayFormat(formats[choice]); render() }
+            }.setNegativeButton("Cancel", null).show()
+        }
         reminderSettings.render(body)
         val reports = ui.card(body)
         ui.label(reports, "Reports", 20f, medium = true)
         ui.action(reports, "Service Book PDF", icon = R.drawable.ic_document) { openServiceBook(car?.id) }.isEnabled = car != null || MULTI_VEHICLE_ENABLED
         val backup = ui.card(body)
         ui.label(backup, "Backup & Restore", 20f, medium = true)
-        ui.label(backup, "Save all vehicles, records, photos and app settings. Choose a local folder. Backup files are not encrypted; keep them private.", 14f, ui.muted)
+        ui.label(backup, "Local backup of all records, photos and settings. Not encrypted; keep it private.", 14f, ui.muted)
         ui.action(backup, "Create backup", primary = true, icon = R.drawable.ic_save) { openBackupPicker(false) }
         ui.action(backup, "Restore backup", icon = R.drawable.ic_restore) { openBackupPicker(true) }
         val system = ui.card(body)
         ui.label(system, "System", 20f, medium = true)
-        ui.label(system, "Offline by design", 14f, ui.muted)
         if (diagnostics.running) ui.label(system, "Benchmark running. Press Back to stop.", color = ui.muted)
         ui.action(system, "Device diagnostics", icon = R.drawable.ic_tools) {
             attempt {
@@ -708,7 +718,7 @@ class MainActivity : Activity() {
             render()
         }
         backupDialog = AlertDialog.Builder(this).setTitle("Replace all CarBuddy data?")
-            .setMessage("Backup: ${preview.createdAt}\nVehicles: ${preview.vehicles}\nVehicle photos: ${preview.photos.size}\n\nAll current records, photos and settings will be replaced. This cannot be undone without another backup.")
+            .setMessage("Backup: ${displayDates.timestamp(preview.createdAt)}\nVehicles: ${preview.vehicles}\nVehicle photos: ${preview.photos.size}\n\nAll current records, photos and settings will be replaced. This cannot be undone without another backup.")
             .setNegativeButton("Cancel") { _, _ -> discard() }
             .setOnCancelListener { discard() }
             .setPositiveButton("Replace all data") { _, _ ->
@@ -730,25 +740,23 @@ class MainActivity : Activity() {
         historyCarId = car.id
         val root = column()
         root.setBackgroundColor(ui.background)
-        ui.label(root, "Odometer history", 26f, medium = true)
+        ui.pageHeader(root, "Odometer history") { render() }
         if (MULTI_VEHICLE_ENABLED || car.archived) ui.label(root, car.details.label, 16f, ui.muted)
-        ui.action(root, "Back", icon = R.drawable.ic_back) { render() }
         if (!car.archived) ui.action(root, "Add reading", primary = true, icon = R.drawable.ic_add) { attempt { readingForm(db, car, null) } }
         val readings = db.readings(car.id)
         if (readings.isEmpty()) text(root, "No readings yet.")
         for ((index, reading) in readings.withIndex()) {
             val card = ui.card(root)
-            ui.label(card, "${reading.date} · ${reading.km} km", if (index == 0) 24f else 18f, medium = true)
+            val title = "${displayDates.format(reading.date)} · ${reading.km} km"
+            if (!car.archived && reading.source == "manual") {
+                ui.recordHeader(card, title,
+                    "Edit" to { attempt { readingForm(db, car, reading) } },
+                    "Delete" to {
+                        confirm("Delete reading?", title) { db.deleteReading(car.id, reading.id); history(db, car) }
+                    })
+            } else ui.recordHeader(card, title)
             ui.label(card, reading.source + if (index == 0) " · Latest reading" else "", 14f, if (index == 0) ui.accentText else ui.muted)
             reading.notes?.let { ui.label(card, it) }
-            if (!car.archived && reading.source == "manual") {
-                ui.action(card, "Edit", icon = R.drawable.ic_edit) { attempt { readingForm(db, car, reading) } }
-                ui.action(card, "Delete", icon = R.drawable.ic_delete) {
-                    confirm("Delete reading?", "${reading.date} · ${reading.km} km") {
-                        db.deleteReading(car.id, reading.id); history(db, car)
-                    }
-                }
-            }
         }
         setContentView(scroll(root).apply { fitsSystemWindows = true })
     }
@@ -824,8 +832,8 @@ class MainActivity : Activity() {
             val details = VehicleDetails(brand.value().orEmpty(), model.value().orEmpty(),
                 year.value()?.toIntOrNull() ?: error("Enter a valid model year."), nickname.value(),
                 plate.value(), transmission.value(), capacity.optionalNumber(), fuel.value(),
-                purchaseDate.value(), purchasePrice.optionalNumber(), selectedPath, tank.value()?.let(::parseQuantity))
-            if (car == null) db.addCar(details, km!!.requiredNumber(), date!!.value().orEmpty())
+                readIsoDate(purchaseDate), purchasePrice.optionalNumber(), selectedPath, tank.value()?.let(::parseQuantity))
+            if (car == null) db.addCar(details, km!!.requiredNumber(), readIsoDate(date!!).orEmpty())
             else db.editCar(car.id, details)
             committed = true
             if (car == null && !MULTI_VEHICLE_ENABLED) page = Page.HOME
@@ -871,29 +879,16 @@ class MainActivity : Activity() {
         val date = dateField(form, "Date", reading?.date ?: today())
         val notes = field(form, "Notes (optional)", reading?.notes)
         saveForm(if (reading == null) "Add reading" else "Edit reading", form) {
-            if (reading == null) db.addReading(car.id, km.requiredNumber(), date.value().orEmpty(), notes.value())
-            else db.editReading(car.id, reading.id, km.requiredNumber(), date.value().orEmpty(), notes.value())
+            if (reading == null) db.addReading(car.id, km.requiredNumber(), readIsoDate(date).orEmpty(), notes.value())
+            else db.editReading(car.id, reading.id, km.requiredNumber(), readIsoDate(date).orEmpty(), notes.value())
             history(db, car)
         }
     }
 
-    internal fun dateField(parent: LinearLayout, label: String, value: String?): EditText {
-        val edit = field(parent, "$label (YYYY-MM-DD)", value)
-        button(parent, "Pick $label") {
-            val calendar = Calendar.getInstance()
-            val raw = edit.value()
-            if (raw != null && validDate(raw) && raw >= "1886-01-01" && raw <= today()) {
-                calendar.set(raw.substring(0, 4).toInt(), raw.substring(5, 7).toInt() - 1, raw.substring(8, 10).toInt())
-            }
-            DatePickerDialog(this, { _, y, m, d -> edit.setText(String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, d)) },
-                calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH)).apply {
-                datePicker.minDate = Calendar.getInstance().apply { clear(); set(1886, 0, 1) }.timeInMillis
-                datePicker.maxDate = System.currentTimeMillis()
-                show()
-            }
-        }
-        return edit
-    }
+    internal fun dateField(parent: LinearLayout, label: String, value: String?): EditText =
+        ui.dateInput(parent, label, value, displayDates)
+
+    internal fun readIsoDate(edit: EditText): String? = displayDates.parse(edit.text.toString())
 
     internal fun field(parent: LinearLayout, label: String, value: String?, number: Boolean = false): EditText {
         ui.label(parent, label, 14f, medium = true).apply { setPadding(0, dp(8), 0, 0) }

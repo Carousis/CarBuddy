@@ -36,7 +36,7 @@ class FuelScreenTest {
                 val activity = controller.get()
                 fun root() = activity.window.decorView
                 fun click(text: String) {
-                    views(root()).filterIsInstance<Button>().first { it.text.toString() == text }.performClick()
+                    views(root()).first { (it is Button && it.text.toString() == text) || (it is android.widget.ImageButton && it.contentDescription == text) }.performClick()
                     shadowOf(Looper.getMainLooper()).idle()
                 }
                 click("Expenses")
@@ -46,7 +46,7 @@ class FuelScreenTest {
                 assertFalse(views(root()).filterIsInstance<TextView>().any { it.text.toString() == "A One" })
                 assertFalse(views(root()).filterIsInstance<Button>().any { it.text.toString() == "Expenses" })
                 val fields = views(root()).filterIsInstance<EditText>().toList()
-                assertEquals(today(), fields[0].text.toString())
+                assertEquals(DateDisplayFormat.DEFAULT.format(today()), fields[0].text.toString())
                 assertEquals("", fields[1].text.toString())
                 fields[2].setText("Pertalite")
                 fields[3].setText("20")
@@ -63,7 +63,7 @@ class FuelScreenTest {
                     assertEquals(120L, it.fuel.history(id).single().km)
                     assertEquals(120L, it.cars().single().km!!)
                 }
-                assertTrue(views(root()).filterIsInstance<Button>().any { it.text.toString() == "Edit Fuel" })
+                assertTrue(views(root()).filterIsInstance<android.widget.ImageButton>().any { it.contentDescription == "Record options" })
                 click("Back")
                 click("All Expenses")
                 click("Open record")
@@ -98,14 +98,17 @@ class FuelScreenTest {
                 click("Expenses")
                 click("Fuel Log")
                 assertTrue(has("Long-term: 10.00 km/L"))
-                assertTrue(has("Confidence: Low · Full-to-full"))
+                assertTrue(has("Confidence: Low"))
+                assertFalse(has("Method: Full-to-full"))
+                click("Estimation details")
+                assertTrue(has("Method: Full-to-full"))
                 click("Reset Fuel Estimation")
                 ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
                 assertTrue(has("Long-term: 10.00 km/L"))
                 click("Reset Fuel Estimation")
                 ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
                 shadowOf(Looper.getMainLooper()).idle()
-                assertTrue(has("Confidence: Collecting data · Calibrating"))
+                assertTrue(has("Confidence: Collecting data"))
                 assertTrue(has("Spending: Rp200,000"))
                 Store(context).use { store ->
                     assertEquals(2, store.fuel.history(car).size)

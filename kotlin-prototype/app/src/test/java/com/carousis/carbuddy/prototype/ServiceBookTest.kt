@@ -24,8 +24,8 @@ class ServiceBookTest {
         assertTrue(text.contains("Known new payment: Rp0 (incomplete pricing)"))
         assertTrue(text.contains("Unit Unknown"))
         assertTrue(text.contains("Completed tasks: Oil service"))
-        assertTrue(text.contains("2026-12-01 to 2026-12-31"))
-        assertTrue(text.contains("Maintenance status as of 2027-01-01"))
+        assertTrue(text.contains("01/12/2026 to 31/12/2026"))
+        assertTrue(text.contains("Maintenance status as of 01/01/2027"))
     }
 
     @Test fun dateRangeIsInclusiveAndInvalidRangeRejected() {

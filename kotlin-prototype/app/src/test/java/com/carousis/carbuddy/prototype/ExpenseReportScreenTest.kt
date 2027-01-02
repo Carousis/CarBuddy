@@ -34,7 +34,7 @@ class ExpenseReportScreenTest {
                 val activity = controller.get()
                 fun viewsNow() = views(activity.window.decorView)
                 fun click(text: String) {
-                    viewsNow().filterIsInstance<Button>().first { it.text.toString() == text && it.isEnabled }.performClick()
+                    viewsNow().first { it.isEnabled && ((it is Button && it.text.toString() == text) || (it is android.widget.ImageButton && it.contentDescription == text)) }.performClick()
                     shadowOf(Looper.getMainLooper()).idle()
                 }
                 fun hasText(text: String) = viewsNow().filterIsInstance<TextView>().any { it.text.toString() == text }
@@ -44,7 +44,7 @@ class ExpenseReportScreenTest {
                 click("Add Expense")
                 assertFalse(hasText("A One"))
                 val fields = viewsNow().filterIsInstance<EditText>().toList()
-                assertEquals(today(), fields[0].text.toString())
+                assertEquals(DateDisplayFormat.DEFAULT.format(today()), fields[0].text.toString())
                 fields[1].setText("Parking")
                 fields[2].setText("Mall parking")
                 fields[3].setText("5000")
@@ -71,6 +71,49 @@ class ExpenseReportScreenTest {
                 click("Back")
                 click("Home")
                 assertTrue(hasText("Rp6,000"))
+            } finally { controller.pause().stop().destroy() }
+        } finally { context.deleteDatabase("carbuddy.sqlite") }
+    }
+
+    @Test fun datePreferenceChangesInputAndPreservesIsoHistory() {
+        val context: Context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("carbuddy.sqlite")
+        try {
+            val id = Store(context).use {
+                it.addCar(VehicleDetails("A", "One", 2004), 100, "2024-01-01")
+                it.activeId()!!
+            }
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                val activity = controller.get()
+                fun click(label: String) {
+                    views(activity.window.decorView).first { it.isEnabled &&
+                        ((it is Button && it.text.toString() == label) ||
+                            (it is android.widget.ImageButton && it.contentDescription == label)) }.performClick()
+                    shadowOf(Looper.getMainLooper()).idle()
+                }
+                click("Settings")
+                click("Date format: dd/MM/yyyy")
+                val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+                val list = dialog.listView
+                assertTrue(list.performItemClick(null, 1, list.adapter.getItemId(1)))
+                shadowOf(Looper.getMainLooper()).idle()
+                click("Expenses")
+                click("Manual Expenses")
+                click("Add Expense")
+                val fields = views(activity.window.decorView).filterIsInstance<EditText>().toList()
+                assertEquals(DateDisplayFormat.MDY.format(today()), fields[0].text.toString())
+                fields[0].setText("02/01/2024")
+                fields[1].setText("Parking")
+                fields[2].setText("Date test")
+                fields[3].setText("5000")
+                click("Save Expense")
+                Store(context).use {
+                    assertEquals(DateDisplayFormat.MDY, it.dateDisplayFormat())
+                    assertEquals("2024-02-01", it.expenses.history(id).single().date)
+                }
+                assertTrue(views(activity.window.decorView).filterIsInstance<TextView>()
+                    .any { it.text.toString() == "02/01/2024 · Parking" })
             } finally { controller.pause().stop().destroy() }
         } finally { context.deleteDatabase("carbuddy.sqlite") }
     }

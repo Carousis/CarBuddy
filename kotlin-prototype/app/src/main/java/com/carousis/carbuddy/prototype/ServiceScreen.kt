@@ -116,8 +116,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
         val id = historyCarId ?: return@with false
         val car = store.cars().singleOrNull { it.id == id }
         val selectedId = detailId
-        ui.label(parent, if (selectedId == null) "Service History" else "Service Record", 26f, medium = true)
-        ui.action(parent, "Back", icon = R.drawable.ic_back) { back(); refresh() }
+        ui.pageHeader(parent, if (selectedId == null) "Service History" else "Service Record") { back(); refresh() }
         if (car == null) {
             ui.label(parent, "Vehicle unavailable.", color = ui.muted)
             return@with true
@@ -140,7 +139,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
         if (records.isEmpty()) ui.label(parent, "No service records yet.", color = ui.muted)
         for (record in records.take(PAGE_SIZE)) {
             val card = ui.card(parent)
-            ui.label(card, "${record.date} · ${mileage(record.km)}", 18f, medium = true)
+            ui.label(card, "${displayDates.format(record.date)} · ${mileage(record.km)}", 18f, medium = true)
             record.workshop?.let { ui.label(card, it, 16f) }
             ui.label(card, safeTotal(record.items), 18f, medium = true)
             ui.label(card, "${countLabel(record.items.size, "item")} · ${countLabel(record.scheduleIds.size, "maintenance task")}", 14f, ui.muted)
@@ -158,7 +157,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
             return@with
         }
         val header = ui.card(parent)
-        ui.label(header, record.date, 22f, medium = true)
+        ui.label(header, displayDates.format(record.date), 22f, medium = true)
         ui.label(header, mileage(record.km), 18f)
         record.workshop?.let { ui.label(header, "Workshop: $it") }
         record.notes?.let { ui.label(header, it) }
@@ -172,12 +171,12 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
             ui.label(card, item.name, 18f, medium = true)
             ui.label(card, item.category.label, 14f, ui.muted)
             val quantity = BigDecimal.valueOf(item.quantityMilli, 3).stripTrailingZeros().toPlainString()
-            ui.label(card, "Quantity: $quantity · Unit price: ${item.unitPrice?.let { money(it) } ?: "Unknown"}", 15f)
+            if (item.quantityMilli != 1000L) ui.label(card, "Quantity: $quantity · Unit price: ${item.unitPrice?.let { money(it) } ?: "Unknown"}", 15f)
             val subtotal = runCatching { item.subtotal()?.let { money(it) } ?: "Unknown" }.getOrDefault("Unavailable")
             ui.label(card, "Subtotal: $subtotal", 16f, medium = true)
             item.priorExpenseId?.let { id ->
                 val purchase = purchases[id]
-                ui.label(card, "Previously paid: ${purchase?.let { "${it.date} · ${it.description}" } ?: "Linked expense"}", 14f, ui.muted)
+                ui.label(card, "Previously paid: ${purchase?.let { "${displayDates.format(it.date)} · ${it.description}" } ?: "Linked expense"}", 14f, ui.muted)
             }
         }
         val tasks = ui.card(parent)
@@ -250,7 +249,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
             val purchase = if (purchases.isEmpty()) null else Spinner(this).apply {
                 ui.label(card, "Previously paid part (optional)", 14f, medium = true)
                 adapter = ArrayAdapter(this@ServiceScreen.activity, android.R.layout.simple_spinner_item,
-                    listOf("Not linked") + purchases.map { "${it.date} · ${it.description} · ${money(it.amount)}" }).apply {
+                    listOf("Not linked") + purchases.map { "${displayDates.format(it.date)} · ${it.description} · ${money(it.amount)}" }).apply {
                     setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
                 }
                 setSelection(purchases.indexOfFirst { it.id == item?.priorExpenseId } + 1)
@@ -298,14 +297,14 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
         fun updatePreview() {
             val selected = checks.filterValues { it.isChecked }.keys
             preview.text = if (selected.isEmpty()) "No maintenance will be completed." else try {
-                val serviceDate = date.raw() ?: error("Enter the service date.")
+                val serviceDate = readIsoDate(date) ?: error("Enter the service date.")
                 validateHistoryDate(serviceDate, today())
                 val actualKm = km.raw()?.toLongOrNull() ?: error("Enter the actual odometer reading.")
                 require(actualKm in 0..999999999) { "Enter a valid odometer reading." }
                 val intervals = selected.joinToString("\n") {
                     val plan = it.schedule.plan
                     val due = calculateMaintenanceDue(plan, today(), car.km, serviceDate, actualKm)
-                    val next = listOfNotNull(due.originalDate, due.originalKm?.let { value -> "$value km" })
+                    val next = listOfNotNull(due.originalDate?.let(displayDates::format), due.originalKm?.let { value -> "$value km" })
                         .joinToString(" · ")
                     "${plan.name}: $next" + if (!plan.enabled) " (disabled)" else ""
                 }
@@ -346,7 +345,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
                     km.requestFocus()
                     error("Enter the actual odometer reading.")
                 }
-                repo.save(car.id, date.raw() ?: error("Enter the service date."),
+                repo.save(car.id, readIsoDate(date) ?: error("Enter the service date."),
                     rawKm.toLongOrNull() ?: error("Enter a valid odometer reading."),
                     workshop.raw(), notes.raw(), fields.map { it.read() }, record?.id,
                     checks.filterValues { it.isChecked }.keys.map { it.schedule.id }.toSet())

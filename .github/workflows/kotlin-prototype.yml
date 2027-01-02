@@ -105,6 +105,7 @@ jobs:
               assert 'assets/migration-v6-v7.sql' in names
               assert 'assets/migration-v7-v8.sql' in names
               assert 'assets/migration-v8-v9.sql' in names
+              assert 'assets/migration-v9-v10.sql' in names
               assert 'assets/fixture.sqlite' not in names
           PY
           echo "Signed Kotlin universal APK: $size bytes" | tee "$report/size.txt" >> "$GITHUB_STEP_SUMMARY"

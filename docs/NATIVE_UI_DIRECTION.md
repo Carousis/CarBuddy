@@ -78,3 +78,12 @@ Use the generated Fuel & Service icon (left-facing car, nozzle, wrench and gauge
 ## Personal-mode cleanup — 0.0.5.13
 
 In single-car mode, display the vehicle's identity on Home and Car Profile (Settings), in the Service Book PDF and its options, and when identifying an archived vehicle or notification. Omit repeated car-name subtitles in list/detail pages (Service, Fuel, Manual Expenses, Odometer), Maintenance overview, full expense transaction cards, record/edit forms and maintenance schedule/completion dialogs. Keep page titles, Back buttons, record data, current odometer, warning/archived states and actions unchanged. The existing multi-vehicle flag retains names when vehicle selection is relevant. See UI-007–009 in QAChecklist.md.
+
+
+### 0.0.5.14 cleanup
+
+- History/detail pages: Back icon and title in one row; list record options use an accessible overflow menu, focused detail retains explicit edit/delete actions and confirmation.
+- Maintenance detail: no overview shortcuts or duplicate original due; omit unused time/mileage dimensions; initial tracking basis and warning settings live in Edit Schedule. Snooze selection title explains that due status is unchanged.
+- Fuel: compact totals, visible long-term/recent estimates and confidence, expandable method/sample/reset details. Trend and anomaly detection remain unchanged. Settings notification options collapse by default; permission status and master toggle stay visible.
+- Car Profile secondary text uses year only if model is already the title, otherwise model and year. Home omits placeholder “Vehicle”; Tools omits repeated header. Date input uses manual field and calendar icon in one row.
+- Date format preference is independent of future language localization. English text/month abbreviations remain; data stays ISO. Selected presentation format applies across dates in histories, maintenance, report ranges, reminders and PDF. Filenames and backup manifest metadata retain machine-safe ISO dates.

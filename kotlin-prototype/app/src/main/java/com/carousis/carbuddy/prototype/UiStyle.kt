@@ -1,6 +1,12 @@
 package com.carousis.carbuddy.prototype
 
+import android.app.DatePickerDialog
 import android.content.Context
+import android.text.InputType
+import android.widget.EditText
+import android.widget.PopupMenu
+import java.util.Calendar
+import java.util.Locale
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -141,6 +147,56 @@ internal class UiStyle(private val context: Context, val dark: Boolean) {
                 topMargin = dp(3)
             }
         }
+
+    fun pageHeader(parent: LinearLayout, title: String, backLabel: String = "Back", back: () -> Unit) {
+        val row = row(parent).apply { gravity = Gravity.CENTER_VERTICAL }
+        iconAction(row, backLabel, R.drawable.ic_back, onClick = back).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(10) }
+        }
+        label(row, title, 26f, medium = true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+    }
+
+    fun recordHeader(parent: LinearLayout, title: String, vararg actions: Pair<String, () -> Unit>) {
+        val row = row(parent).apply { gravity = Gravity.CENTER_VERTICAL }
+        label(row, title, 18f, medium = true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        if (actions.isEmpty()) return
+        val anchor = iconAction(row, "Record options", R.drawable.ic_more) {}
+        anchor.setOnClickListener {
+            PopupMenu(context, anchor).apply {
+                actions.forEachIndexed { index, action -> menu.add(0, index, index, action.first) }
+                setOnMenuItemClickListener { actions[it.itemId].second(); true }
+                show()
+            }
+        }
+    }
+
+    fun dateInput(parent: LinearLayout, title: String, value: String?, format: DateDisplayFormat,
+                  raw: Boolean = false): EditText {
+        label(parent, "$title (${format.pattern})", 14f, medium = true).apply { setPadding(0, dp(8), 0, 0) }
+        val row = row(parent).apply { gravity = Gravity.CENTER_VERTICAL }
+        val edit = EditText(context).apply {
+            minimumHeight = dp(48)
+            setTextColor(primaryText)
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_TEXT
+            setText(if (raw) value.orEmpty() else value?.let(format::format).orEmpty())
+            row.addView(this, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        iconAction(row, "Pick $title", R.drawable.ic_calendar) {
+            val calendar = Calendar.getInstance()
+            val iso = runCatching { format.parse(edit.text.toString()) }.getOrNull()
+            if (iso != null && iso in "1886-01-01"..today())
+                calendar.set(iso.take(4).toInt(), iso.substring(5, 7).toInt() - 1, iso.takeLast(2).toInt())
+            DatePickerDialog(context, { _, y, m, d ->
+                edit.setText(format.format(String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, d)))
+            }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH)).apply {
+                datePicker.minDate = Calendar.getInstance().apply { clear(); set(1886, 0, 1) }.timeInMillis
+                datePicker.maxDate = System.currentTimeMillis()
+                show()
+            }
+        }
+        return edit
+    }
 
     fun navigation(title: String, icon: Int, selected: Boolean, onClick: () -> Unit) = Button(context).apply {
         text = title

@@ -125,13 +125,18 @@ internal class DashboardChart(
                 drawSeries(values, colors[0], ui.dp(3).toFloat())
                 if (kind == Kind.LINE && comparisonValues.isNotEmpty())
                     drawSeries(comparisonValues, colors[1], ui.dp(2).toFloat())
-                values.indices.forEach { i ->
-                    if (i == 0 || i == values.lastIndex || values.size <= 5) {
-                        paint.color = ui.muted
-                        paint.textSize = ui.dp(11).toFloat()
-                        paint.textAlign = Paint.Align.CENTER
-                        canvas.drawText(labels.getOrElse(i) { "" }, left + step * (i + .5f),
-                            height - ui.dp(6).toFloat(), paint)
+                paint.color = ui.muted
+                paint.textSize = ui.dp(11).toFloat()
+                paint.textAlign = Paint.Align.CENTER
+                val candidates = if (values.size <= 5) values.indices.toList() else listOf(0, values.lastIndex)
+                var previousRight = -1f
+                candidates.distinct().forEach { i ->
+                    val label = labels.getOrElse(i) { "" }
+                    val half = paint.measureText(label) / 2
+                    val x = (left + step * (i + .5f)).coerceIn(half, maxOf(half, width - half))
+                    if (x - half > previousRight) {
+                        canvas.drawText(label, x, height - ui.dp(6).toFloat(), paint)
+                        previousRight = x + half + ui.dp(4)
                     }
                 }
             }

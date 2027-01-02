@@ -103,8 +103,7 @@ class PersonalDashboardTest {
                 fun named(label: String) = views(content()).filterIsInstance<TextView>()
                     .first { it.text.toString() == label }
                 fun click(label: String) {
-                    assertTrue(views(content()).filterIsInstance<Button>()
-                        .first { it.text.toString() == label && it.isEnabled }.performClick())
+                    assertTrue(views(content()).first { it.isEnabled && ((it is Button && it.text.toString() == label) || (it is android.widget.ImageButton && it.contentDescription == label)) }.performClick())
                     shadowOf(Looper.getMainLooper()).idle()
                 }
                 fun choose(index: Int) {
@@ -153,7 +152,7 @@ class PersonalDashboardTest {
                 named("Mark as completed")
                 rotate("w1024dp-h600dp-land")
                 named("Mark as completed")
-                assertNotNull(named("Back to schedules").compoundDrawablesRelative[0])
+                assertNotNull(views(content()).filterIsInstance<android.widget.ImageButton>().first { it.contentDescription == "Back to schedules" }.drawable)
                 click("Back to schedules")
                 separate(named("Filter: Needs attention"), named("Oil · Due"))
 

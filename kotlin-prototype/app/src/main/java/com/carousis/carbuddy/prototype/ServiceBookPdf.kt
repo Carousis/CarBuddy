@@ -34,7 +34,7 @@ internal object BookFiles {
 
 /** A4, monochrome-readable native Canvas PDF. Page count limit bounds memory on low-RAM devices. */
 internal object ServiceBookPdf {
-    fun generate(context: Context, book: ServiceBookSnapshot): BookPdf {
+    fun generate(context: Context, book: ServiceBookSnapshot, format: DateDisplayFormat = DateDisplayFormat.DEFAULT): BookPdf {
         val file = BookFiles.create(context)
         val document = PdfDocument()
         var page: PdfDocument.Page? = null
@@ -55,7 +55,7 @@ internal object ServiceBookPdf {
         fun finishPage() {
             page?.let { p ->
                 style(9f, color = 0xff52606d.toInt())
-                p.canvas.drawText("CarBuddy · ${book.generated}", left, 814f, paint)
+                p.canvas.drawText("CarBuddy · ${format.format(book.generated)}", left, 814f, paint)
                 val footer = "Page $count"
                 p.canvas.drawText(footer, right - paint.measureText(footer), 814f, paint)
                 document.finishPage(p)
@@ -71,7 +71,7 @@ internal object ServiceBookPdf {
             style(19f, true, 0xff172b3c.toInt())
             p.canvas.drawText("CarBuddy Service Book", left, 45f, paint)
             style(10f, color = 0xff52606d.toInt())
-            val subtitle = "${book.car.details.label} · ${book.generated}".replace('\n', ' ')
+            val subtitle = "${book.car.details.label} · ${format.format(book.generated)}".replace('\n', ' ')
             val fit = paint.breakText(subtitle, true, right - left, null)
             p.canvas.drawText(subtitle.take(fit), left, 62f, paint)
             paint.color = 0xffadbac5.toInt()
@@ -116,7 +116,7 @@ internal object ServiceBookPdf {
                     y += actualHeight + 10f
                 }
             }
-            serviceBookLines(book).forEach(::drawLine)
+            serviceBookLines(book, format).forEach(::drawLine)
             finishPage()
             FileOutputStream(file).use { output ->
                 document.writeTo(output)

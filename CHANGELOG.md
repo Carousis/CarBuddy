@@ -2,6 +2,14 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.14 — UI cleanup and configurable date format (test)
+
+- Compact Back/title rows, history overflow actions, no redundant profile/model or Tools heading, shorter expense category labels and quantity-one service items. Maintenance detail keeps status/due/basis/history, original due only when changed, and omits unconfigured dimensions and overview shortcuts.
+- Keep both adaptive fuel estimates and confidence visible; expandable methods/samples, disclaimer and non-destructive reset. Collapse notification options while retaining the master switch and Android permission status. Inline calendar action keeps manual date entry available.
+- Settings → Appearance → Date format: dd/MM/yyyy (default), MM/dd/yyyy, yyyy-MM-dd, dd MMM yyyy. One shared parser/formatter across editable dates, histories, previews, custom filter, reminders and Service Book PDF. ISO remains canonical for all storage/logic; ISO paste remains supported. English month names pending language localization.
+- Additive SQLite v9→v10 preference; backups include preference and continue to accept v8/v9 archives, migrating staged copies. No runtime dependency, package/signing or business calculation change.
+- Host 20/20 PASS, generated v4 schema unchanged, XML and diff checks PASS. Android UI/unit tests, lint, signed APK and physical-device checks pending; no CI polling. See QA checklist.
+
 ## 0.0.5.13 — Cleaner personal-mode screens (test)
 
 - Hide repeated vehicle names in Service History/Record, Fuel Log/record, Manual Expenses/record, All Expenses transaction cards, Odometer History, Maintenance overview/detail, and record/edit and maintenance schedule/completion forms and review. Keep car identification on Home, Settings/Car Profile, Service Book PDF, archived history and notifications. Preserve labels in multi-vehicle mode and leave data, navigation, signing, permissions and dependencies unchanged.

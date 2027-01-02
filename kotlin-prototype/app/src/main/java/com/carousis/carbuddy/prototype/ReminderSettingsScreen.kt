@@ -15,14 +15,13 @@ import java.util.Locale
 internal class ReminderSettingsScreen(private val activity: MainActivity, private val refresh: () -> Unit) {
     private val prefs = ReminderPreferences(activity)
     private val notifications = ReminderNotifications(activity)
+    private var expanded = false
     private val ui get() = activity.ui
 
     fun render(parent: LinearLayout) {
         val card = ui.card(parent)
         val value = prefs.load()
         ui.label(card, "Notifications", 20f, medium = true)
-        ui.label(card, "Reminders use local time and actual recorded mileage. Android may delay background notifications.",
-            14f, ui.muted)
         toggle(card, "Enable notifications", value.enabled) { enabled ->
             prefs.save(value.copy(enabled = enabled))
             if (enabled) {
@@ -49,6 +48,11 @@ internal class ReminderSettingsScreen(private val activity: MainActivity, privat
         if (!maintenanceAllowed || !odometerAllowed) {
             ui.action(card, "Android notification settings", icon = R.drawable.ic_settings) { openSystemSettings() }
         }
+        ui.action(card, if (expanded) "Hide notification options" else "Notification options") {
+            expanded = !expanded; refresh()
+        }
+        if (!expanded) return
+        ui.label(card, "Android may delay background notifications.", 14f, ui.muted)
         if (maintenanceAllowed) ui.action(card, "Send test notification", icon = R.drawable.ic_bell) {
             val posted = notifications.sendTest()
             Toast.makeText(activity, if (posted) "Test notification sent." else "Notifications are blocked.",

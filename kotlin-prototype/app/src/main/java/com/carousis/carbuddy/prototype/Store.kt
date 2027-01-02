@@ -82,6 +82,18 @@ internal class Store(context: Context, private val onChanged: () -> Unit = {}) :
         check(db.update("app_settings", values, "id=?", arrayOf(settingsId)) == 1)
     }
 
+    fun dateDisplayFormat(): DateDisplayFormat =
+        db.rawQuery("SELECT date_format FROM app_settings WHERE id=?", arrayOf(settingsId)).use {
+            DateDisplayFormat.fromPattern(if (it.moveToFirst()) it.getString(0) else null)
+        }
+
+    fun setDateDisplayFormat(format: DateDisplayFormat) = transaction {
+        db.execSQL("INSERT OR IGNORE INTO app_settings (id, updated_at) VALUES (?, ?)",
+            arrayOf<Any>(settingsId, now()))
+        val values = ContentValues().apply { put("date_format", format.pattern); put("updated_at", now()) }
+        check(db.update("app_settings", values, "id=?", arrayOf(settingsId)) == 1)
+    }
+
     private fun vehicleValues(details: VehicleDetails) = ContentValues().apply {
         put("brand", details.brand.trim()); put("model", details.model.trim()); put("year", details.year)
         put("nickname", details.nickname); put("plate", details.plate); put("transmission", details.transmission)
@@ -117,12 +129,13 @@ internal class Store(context: Context, private val onChanged: () -> Unit = {}) :
 
     fun reminderCandidates(date: String, settings: ReminderSettings, timeReached: Boolean): List<ReminderCandidate> =
         db.inTransaction {
+            val format = dateDisplayFormat()
             buildList {
                 for (car in cars().filterNot { it.archived }) {
                     for (detail in maintenance.reminderDetails(car.id, date)) {
-                        maintenanceReminder(car, detail, date, settings, timeReached)?.let { add(it) }
+                        maintenanceReminder(car, detail, date, settings, timeReached, format)?.let { add(it) }
                     }
-                    odometerReminder(car, latestReadingDate(car.id), date, settings, timeReached)?.let { add(it) }
+                    odometerReminder(car, latestReadingDate(car.id), date, settings, timeReached, format)?.let { add(it) }
                 }
             }
         }

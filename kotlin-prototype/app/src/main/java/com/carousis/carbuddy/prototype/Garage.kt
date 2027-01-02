@@ -33,7 +33,7 @@ internal fun today() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
 internal fun validateHistoryDate(date: String, today: String) {
     require(validDate(date) && date >= "1886-01-01" && date <= today) {
-        "Enter a valid date, not in the future (YYYY-MM-DD)."
+        "Enter a valid date, not in the future."
     }
 }
 

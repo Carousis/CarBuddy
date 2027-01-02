@@ -69,7 +69,7 @@ internal data class BackupPreview(val folder: File, val createdAt: String, val v
     override fun close() { folder.deleteRecursively() }
 }
 
-/** Only this app's v1 format/schema v8 or v9 is supported. Never extract arbitrary ZIP paths. */
+/** Only this app's v1 format/schema v8–v10 is supported. Never extract arbitrary ZIP paths. */
 internal object BackupArchive {
     fun temp(context: Context): File = File(context.cacheDir, "carbuddy-" + java.util.UUID.randomUUID()).apply { check(mkdir()) }
 
@@ -80,7 +80,7 @@ internal object BackupArchive {
         val photos = photoPaths(database)
         require(photos.size <= MAX_ENTRIES - 2) { "Too many photos for one backup." }
         val manifest = JSONObject().apply {
-            put("format", "CarBuddy"); put("version", 1); put("schema", 9)
+            put("format", "CarBuddy"); put("version", 1); put("schema", 10)
             put("createdAt", java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", java.util.Locale.US)
                 .format(java.util.Date()))
             put("reminders", reminderJson(settings))
@@ -142,19 +142,19 @@ internal object BackupArchive {
             require(seen.containsAll(listOf("manifest.json", "database.sqlite"))) { "Incomplete backup." }
             val manifest = JSONObject(File(folder, "manifest.json").readText())
             require(manifest.get("format") == "CarBuddy" && manifest.get("version") == 1 &&
-                manifest.get("schema") in listOf(8, 9)) { "Unsupported backup version or schema." }
+                manifest.get("schema") in listOf(8, 9, 10)) { "Unsupported backup version or schema." }
             val reminders = readReminderJson(manifest.getJSONObject("reminders"))
             val database = File(folder, "database.sqlite")
             val version = manifest.getInt("schema")
             val vehicles = validateDatabase(context, database, folder, version)
-            if (version == 8) {
+            if (version < 10) {
                 SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
                     db.setForeignKeyConstraintsEnabled(true)
                     val helper = NativeDatabase(context)
-                    try { db.inTransaction { helper.onUpgrade(db, 8, 9); db.version = 9 } }
+                    try { db.inTransaction { helper.onUpgrade(db, version, 10); db.version = 10 } }
                     finally { helper.close() }
                 }
-                validateDatabase(context, database, folder, 9)
+                validateDatabase(context, database, folder, 10)
             }
             val photos = photoPaths(database)
             require(seen == photos + setOf("manifest.json", "database.sqlite")) { "Missing or unexpected vehicle photos." }

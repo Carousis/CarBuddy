@@ -108,6 +108,7 @@ class BackupRestoreTest {
             store.addCar(VehicleDetails("A", "One", 2004, fuelTankCapacityMl = 40000), 100, range.first)
             val id = store.activeId()!!
             store.setTheme("dark")
+            store.setDateDisplayFormat(DateDisplayFormat.TEXT)
             val oil = store.maintenance.saveSchedule(id, MaintenancePlan("Oil", intervalKm = 100, initialKm = 100))
             val purchase = store.expenses.save(id, "2024-12-02", "Spare Parts", "Part", 50000, null)
             store.fuel.save(id, day, 200, "Gas", 20000, 200000, null, levelBefore = 25, filledFull = true)
@@ -119,7 +120,7 @@ class BackupRestoreTest {
         }
         val before = Store(context).use { it.serviceBook(ServiceBookOptions(carId, range)) }
         assertEquals("280000", expenseSummary(before.expenses).known.toString())
-        // V1/schema-v9 archive writer as Phase 4.2/4.3. Use only the test application's DB.
+        // V1/schema-v10 archive writer. Use only the test application's DB.
         val bytes = archive(settings)
         assertTrue(context.deleteDatabase("carbuddy.sqlite"))
         ReminderPreferences(context).save(ReminderSettings(), sync = true)
@@ -138,6 +139,7 @@ class BackupRestoreTest {
             assertEquals(25, store.fuel.history(carId).single().levelBefore!!)
             assertTrue(store.fuel.history(carId).single().filledFull)
             assertEquals("dark", store.theme())
+            assertEquals(DateDisplayFormat.TEXT, store.dateDisplayFormat())
             assertEquals(1, store.cars().size)
             val after = store.serviceBook(ServiceBookOptions(carId, range))
             assertEquals(before, after)
@@ -173,6 +175,7 @@ class BackupRestoreTest {
                 BackupRestore.restore(context, preview)
             }
             Store(context).use { store ->
+                assertEquals(DateDisplayFormat.DEFAULT, store.dateDisplayFormat())
                 assertNull(store.cars().single().details.fuelTankCapacityMl)
                 val record = store.fuel.history("a").single()
                 assertNull(record.levelBefore)

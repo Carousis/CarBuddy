@@ -288,7 +288,7 @@ class MaintenanceScreenTest {
                     return (home.parent as LinearLayout).orientation
                 }
                 assertEquals(LinearLayout.VERTICAL, navOrientation())
-                assertTrue(hasText(root(), "Recorded 2021-01-01"))
+                assertTrue(hasText(root(), "Recorded 01/01/2021"))
                 click(root(), "Update odometer")
                 val form = latestDialog()
                 val mileage = views(form.window!!.decorView).filterIsInstance<EditText>().first()
@@ -583,9 +583,15 @@ class MaintenanceScreenTest {
         views(root).filterIsInstance<TextView>().any { it.text.toString() == label }
 
     private fun click(root: View, label: String) {
-        val button = if (label == "Settings") views(root).filterIsInstance<android.widget.ImageButton>()
-            .single { it.contentDescription == label && it.isEnabled }
-        else views(root).filterIsInstance<Button>().first { it.text.toString() == label && it.isEnabled }
+        if (label in listOf("Correct completion", "Remove completion")) {
+            views(root).filterIsInstance<android.widget.ImageButton>().first { it.contentDescription == "Record options" }.performClick()
+            val menu = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu().menu
+            assertTrue(menu.performIdentifierAction(if (label == "Correct completion") 0 else 1, 0))
+            idle()
+            return
+        }
+        val button = views(root).first { it.isEnabled &&
+            ((it is Button && it.text.toString() == label) || (it is android.widget.ImageButton && it.contentDescription == label)) }
         assertTrue(button.performClick())
         idle()
     }

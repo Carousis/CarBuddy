@@ -82,14 +82,16 @@ internal class MaintenanceScreen(
         val selected = detailId
         val (controlsParent, entriesParent) = if (wide && selected == null)
             dashboardPanes(parent, 0.45f) else parent to parent
-        val vehicle = ui.card(controlsParent, compact = true)
-        if (MULTI_VEHICLE_ENABLED) ui.label(vehicle, car.details.label, 22f, medium = true)
-        ui.label(vehicle, "Current odometer: ${mileage(car.km)}", 16f, ui.muted)
-        val actions = ui.row(vehicle)
-        ui.compactAction(actions, "Record Service", true, icon = R.drawable.ic_maintenance) { serviceScreen.recordNew(store.services, car) }
-        ui.compactAction(actions, "Service History", icon = R.drawable.ic_history) { serviceScreen.showHistory(car) }
+        if (selected == null) {
+            val vehicle = ui.card(controlsParent, compact = true)
+            if (MULTI_VEHICLE_ENABLED) ui.label(vehicle, car.details.label, 22f, medium = true)
+            ui.label(vehicle, "Current odometer: ${mileage(car.km)}", 16f, ui.muted)
+            val actions = ui.row(vehicle)
+            ui.compactAction(actions, "Record Service", true, icon = R.drawable.ic_maintenance) { serviceScreen.recordNew(store.services, car) }
+            ui.compactAction(actions, "Service History", icon = R.drawable.ic_history) { serviceScreen.showHistory(car) }
+        }
         if (selected != null) {
-            ui.action(parent, "Back to schedules", icon = R.drawable.ic_back) { attempt { back(); refresh() } }
+            ui.pageHeader(parent, "Schedule details", "Back to schedules") { attempt { back(); refresh() } }
             showDetail(parent, repo, car, repo.scheduleDetail(car.id, selected))
         } else {
             val dashboard = repo.dashboard(car.id)
@@ -156,18 +158,20 @@ internal class MaintenanceScreen(
         ui.label(card, intervalLabel(plan))
         ui.label(card, dueLabel(entry.due))
         maintenanceProgress(detail, today())?.let { ui.addProgress(card, it, if (entry.status == DashboardStatus.OVERDUE) ui.overdue else if (entry.status.needsAttention) ui.due else ui.accentText) }
-        text(parent, "Original due: ${entry.due.originalDate ?: "—"} · ${mileage(entry.due.originalKm)}")
-        text(parent, if (detail.completedDate == null) "Initial basis" else "Latest recorded completion", 18f)
-        text(parent, "${detail.baselineDate ?: "Date unknown"} · ${mileage(detail.baselineKm)}")
-        if (detail.completedDate != null) {
-            text(parent, "Stored initial basis: ${plan.initialDate ?: "Date unknown"} · ${mileage(plan.initialKm)}", 14f)
+        if (entry.due.originalDate != entry.due.dueDate || entry.due.originalKm != entry.due.dueKm) {
+            val original = listOfNotNull(entry.due.originalDate?.let(displayDates::format),
+                entry.due.originalKm?.let(::mileage)).joinToString(" · ")
+            text(parent, "Original due: $original")
         }
-        text(parent, "Warning: ${plan.warningKm} km · ${plan.warningDays} days")
+        text(parent, if (detail.completedDate == null) "Initial basis" else "Latest recorded completion", 18f)
+        val basis = listOfNotNull(
+            if (plan.intervalValue != null || detail.completedDate != null) detail.baselineDate?.let(displayDates::format) ?: "Date unknown" else null,
+            if (plan.intervalKm != null || detail.completedDate != null) mileage(detail.baselineKm) else null)
+        text(parent, basis.joinToString(" · "))
         if (plan.enabled) ui.action(parent, "Mark as completed", primary = true, icon = R.drawable.ic_check) {
             attempt { completionForm(repo, car, detail) }
         }
         if (plan.enabled) {
-            text(parent, "Snooze only pauses reminders; the due date and status stay unchanged.", 14f)
             detail.snoozedUntil?.let { text(parent, "Reminders snoozed until ${snoozeLabel(it)}") }
             ui.action(parent, if (detail.snoozedUntil == null) "Snooze reminders" else "Change snooze", icon = R.drawable.ic_bell) {
                 snoozeDialog(repo, car, detail)
@@ -189,20 +193,20 @@ internal class MaintenanceScreen(
         if (history.isEmpty()) text(parent, "No completions recorded.")
         history.forEachIndexed { index, completion ->
             val historyCard = ui.card(parent)
-            ui.label(historyCard, "${completion.date} · ${mileage(completion.km)}", 18f, medium = true)
+            val title = "${displayDates.format(completion.date)} · ${mileage(completion.km)}"
+            if (completion.correctable) {
+                ui.recordHeader(historyCard, title,
+                    "Correct completion" to { attempt { completionForm(repo, car, detail, completion) } },
+                    "Remove completion" to {
+                        confirm("Remove completion?", "Remove this simple service record and recalculate the maintenance schedule? Unrelated readings will be kept.") {
+                            repo.removeCompletion(car.id, entry.id, completion.id)
+                            refresh()
+                        }
+                    })
+            } else ui.recordHeader(historyCard, title)
             if (index == 0) ui.label(historyCard, "Latest", 14f, ui.accentText)
             completion.notes?.let { ui.label(historyCard, it, 15f) }
-            if (completion.correctable) {
-                ui.action(historyCard, "Correct completion", icon = R.drawable.ic_edit) {
-                    attempt { completionForm(repo, car, detail, completion) }
-                }
-                ui.action(historyCard, "Remove completion", icon = R.drawable.ic_delete) {
-                    confirm("Remove completion?", "Remove this simple service record and recalculate the maintenance schedule? Unrelated readings will be kept.") {
-                        repo.removeCompletion(car.id, entry.id, completion.id)
-                        refresh()
-                    }
-                }
-            } else if (completion.serviceId != null) {
+            if (!completion.correctable && completion.serviceId != null) {
                 ui.action(historyCard, "Open Service Record", icon = R.drawable.ic_forward) {
                     attempt { serviceScreen.open(car, completion.serviceId) }
                 }
@@ -211,7 +215,7 @@ internal class MaintenanceScreen(
     }
 
     private fun snoozeLabel(until: Long): String =
-        SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(until * 1000))
+        SimpleDateFormat(activity.displayDates.pattern + " HH:mm", Locale.US).format(Date(until * 1000))
 
     private fun snoozeDialog(repo: MaintenanceRepository, car: Car, detail: ScheduleDetail) = with(activity) {
         val settings = ReminderPreferences(this).load()
@@ -223,7 +227,7 @@ internal class MaintenanceScreen(
             }
         }
         val days = intArrayOf(1, 3, 7, 14, 30)
-        val dialog = AlertDialog.Builder(this).setTitle("Snooze reminders")
+        val dialog = AlertDialog.Builder(this).setTitle("Snooze reminders (due status unchanged)")
             .setItems(arrayOf("Tomorrow", "3 days", "7 days", "14 days", "30 days", "Custom date")) { _, index ->
                 if (index < days.size) {
                     save(addCalendarInterval(today(), days[index], "day"))
@@ -258,7 +262,7 @@ internal class MaintenanceScreen(
         ui.label(previewCard, "Next regular interval from this completion", 16f, medium = true)
         val preview = ui.label(previewCard, "", 16f)
         ui.label(content, "Older completions may leave the current schedule unchanged. No cost is recorded.", 14f, ui.muted)
-        fun readDate() = (date.raw() ?: error("Enter the completion date.")).also {
+        fun readDate() = (readIsoDate(date) ?: error("Enter the completion date.")).also {
             validateHistoryDate(it, today())
         }
         fun readKm() = (km.number("actual mileage") ?: error("Enter the actual odometer reading.")).also {
@@ -268,7 +272,7 @@ internal class MaintenanceScreen(
             preview.text = try {
                 val due = calculateMaintenanceDue(detail.plan, today(), car.km, readDate(), readKm())
                 listOfNotNull(
-                    if (detail.plan.intervalValue != null) due.originalDate ?: "Date unknown" else null,
+                    if (detail.plan.intervalValue != null) due.originalDate?.let(displayDates::format) ?: "Date unknown" else null,
                     if (detail.plan.intervalKm != null) mileage(due.originalKm) else null
                 ).joinToString(" · ")
             } catch (e: Exception) {
@@ -381,7 +385,7 @@ internal class MaintenanceScreen(
             visibility = if (editing) View.GONE else View.VISIBLE
         }
         content.addView(automatic)
-        if (!editing) text(content, "$openedDate · ${mileage(currentKm)}", 14f)
+        if (!editing) text(content, "${displayDates.format(openedDate)} · ${mileage(currentKm)}", 14f)
         val manual = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(manual)
         val initialDate = dateField(manual, "Initial date", if (editing) old.initialDate else openedDate)
@@ -410,7 +414,7 @@ internal class MaintenanceScreen(
                 warningDays = if (time == null) 0 else warningDays.intNumber("time warning") ?: error("Enter a time warning (0 or more).")
             ).withTrackingBasis(
                 editing, automatic.isChecked, openedDate, currentKm,
-                if (automatic.isChecked) null else initialDate.raw(),
+                if (automatic.isChecked) null else readIsoDate(initialDate),
                 if (automatic.isChecked) null else initialKm.number("initial mileage")
             )
             plan.validate(today())
@@ -505,7 +509,8 @@ internal class MaintenanceScreen(
     ).joinToString(" or ").let { "Every $it" }
 
     private fun dueLabel(due: MaintenanceDue) = buildString {
-        append("Due: ${due.dueDate ?: "—"} · ${due.dueKm?.let { "$it km" } ?: "—"}")
+        val targets = listOfNotNull(due.dueDate?.let(activity.displayDates::format), due.dueKm?.let { "$it km" })
+        append(if (targets.isEmpty()) "Due: Unknown" else "Due: " + targets.joinToString(" · "))
         if (due.missingDate) append("\nDate basis unknown")
         if (due.missingKm) append("\nMileage basis or current mileage unknown")
     }
