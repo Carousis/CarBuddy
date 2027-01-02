@@ -3,6 +3,7 @@ package com.carousis.carbuddy.prototype
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ClipData
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -216,7 +217,7 @@ class ServiceBookActivity : Activity() {
         ui.action(root, this@ServiceBookActivity.getString(R.string.text_share_pdf_a951f), icon = R.drawable.ic_share) { attempt { openOrShare(pdf, true) } }
         ui.action(root, this@ServiceBookActivity.getString(R.string.text_print_pdf_c79c4), icon = R.drawable.ic_print) { attempt {
             val print = getSystemService(PRINT_SERVICE) as PrintManager
-            print.print(this@ServiceBookActivity.getString(R.string.text_carbuddy_service_book_c8557), BookPrintAdapter(pdf), PrintAttributes.Builder()
+            print.print(this@ServiceBookActivity.getString(R.string.text_carbuddy_service_book_c8557), BookPrintAdapter(pdf, this@ServiceBookActivity), PrintAttributes.Builder()
                 .setMediaSize(PrintAttributes.MediaSize.ISO_A4).build())
         } }
         ui.action(root, this@ServiceBookActivity.getString(R.string.text_change_options_6f95f), icon = R.drawable.ic_settings) { showForm() }
@@ -300,7 +301,7 @@ class ServiceBookActivity : Activity() {
 }
 
 /** Print the existing A4 PDF through Android's print framework, without regenerating records. */
-private class BookPrintAdapter(private val pdf: BookPdf) : PrintDocumentAdapter() {
+private class BookPrintAdapter(private val pdf: BookPdf, private val context: Context) : PrintDocumentAdapter() {
     override fun onLayout(oldAttributes: PrintAttributes?, newAttributes: PrintAttributes?,
                           cancellationSignal: CancellationSignal, callback: LayoutResultCallback, extras: Bundle?) {
         if (cancellationSignal.isCanceled) callback.onLayoutCancelled()
@@ -327,7 +328,7 @@ private class BookPrintAdapter(private val pdf: BookPdf) : PrintDocumentAdapter(
                 else callback.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
             } catch (e: Exception) {
                 if (cancellationSignal.isCanceled) callback.onWriteCancelled()
-                else callback.onWriteFailed(this@ServiceBookActivity.localizedError(e) ?: "Could not print PDF.")
+                else callback.onWriteFailed(context.localizedError(e) ?: context.getString(R.string.error_print_pdf))
             }
         }.start()
     }

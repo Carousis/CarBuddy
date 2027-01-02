@@ -608,4 +608,5 @@
     <string name="error_82f4c8da">Pilih tanggal yang valid.</string>
     <string name="error_f38adb3a">Masukkan data BBM yang valid.</string>
     <string name="error_date_pattern">Masukkan tanggal yang valid (%1$s).</string>
+    <string name="error_print_pdf">Gagal mencetak PDF.</string>
 </resources>

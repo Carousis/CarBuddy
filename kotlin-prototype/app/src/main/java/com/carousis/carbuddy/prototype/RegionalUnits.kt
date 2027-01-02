@@ -1,6 +1,7 @@
 package com.carousis.carbuddy.prototype
 
 import java.math.BigDecimal
+import java.math.BigInteger
 import java.math.RoundingMode
 
 // Conversion boundary only. SQLite continues storing whole km and mL.
@@ -24,7 +25,10 @@ internal enum class VolumeUnit(val symbol: String, internal val litersPerUnit: B
     US_GALLON("US gal", BigDecimal("3.785411784"), 4),
     UK_GALLON("UK gal", BigDecimal("4.54609"), 4);
 
-    fun fromMl(ml: Long): BigDecimal = BigDecimal.valueOf(ml, 3)
+    fun fromMl(ml: Long): BigDecimal = fromMl(BigInteger.valueOf(ml))
+
+    // Aggregated fuel volumes may exceed Long.MAX_VALUE. Keep them exact.
+    fun fromMl(ml: BigInteger): BigDecimal = BigDecimal(ml, 3)
         .divide(litersPerUnit, scale, RoundingMode.HALF_UP).stripTrailingZeros()
 
     fun toMl(value: BigDecimal): Long {
@@ -76,7 +80,8 @@ internal class DisplayUnits(
     fun distanceInput(km: Long?) = km?.let { number(distance.fromKm(it)) }
     fun volumeInput(ml: Long?) = ml?.let { number(volume.fromMl(it)) }
     fun km(value: Long, grouped: Boolean = false) = number(distance.fromKm(value), grouped) + " " + distance.symbol
-    fun fuel(ml: Long) = number(volume.fromMl(ml)) + " " + volume.symbol
+    fun fuel(ml: Long) = fuel(BigInteger.valueOf(ml))
+    fun fuel(ml: BigInteger) = number(volume.fromMl(ml)) + " " + volume.symbol
     fun readKm(text: String) = distance.toKm(ungroupedDecimal(text, if (distance == DistanceUnit.KM) 0 else 3))
     fun readMl(text: String) = volume.toMl(ungroupedDecimal(text, if (volume == VolumeUnit.LITER) 3 else 4))
     fun efficiencyValue(value: BigDecimal?) = value?.let(efficiency::fromKmPerLiter)

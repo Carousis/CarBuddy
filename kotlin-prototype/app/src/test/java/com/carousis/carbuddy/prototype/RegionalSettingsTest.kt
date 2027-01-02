@@ -29,6 +29,25 @@ class RegionalSettingsTest {
         assertEquals(4546L, VolumeUnit.UK_GALLON.toMl(BigDecimal.ONE))
     }
 
+    @Test fun aggregateFuelVolumeStaysExactBeyondLongRange() {
+        val ml = BigInteger.valueOf(Long.MAX_VALUE).add(BigInteger.ONE)
+        val expected = mapOf(
+            VolumeUnit.LITER to "9223372036854775.808 L",
+            VolumeUnit.US_GALLON to "2436557120638681.8307 US gal",
+            VolumeUnit.UK_GALLON to "2028858213729771.2557 UK gal"
+        )
+        for ((unit, label) in expected) {
+            val units = DisplayUnits(volume = unit)
+            assertEquals(label, units.fuel(ml))
+            for (ordinaryMl in listOf(0L, 1L, 20001L, Long.MAX_VALUE)) {
+                assertEquals(units.fuel(ordinaryMl), units.fuel(BigInteger.valueOf(ordinaryMl)))
+            }
+        }
+        assertEquals("9223372036854775,808 L",
+            DisplayUnits(locale = Locale.forLanguageTag("id-ID")).fuel(ml))
+        assertEquals("20.001 L", DisplayUnits().fuel(20001L))
+    }
+
     @Test fun efficiencyConversionIsPresentationOnly() {
         val value = BigDecimal("10")
         assertEquals(BigDecimal("10.00"), EfficiencyUnit.KM_PER_LITER.fromKmPerLiter(value))

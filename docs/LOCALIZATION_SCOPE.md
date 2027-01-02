@@ -21,6 +21,11 @@ Candidate .15 (first regional checkpoint) implements configured display currency
 - Common user-facing validation errors translated; unrecognized domain/diagnostic errors retain original detail. Existing delivered notifications may keep old wording until next delivery (no reminder state reset).
 - English and Indonesian resource parity and placeholders checked by host test. Robolectric locale/independence and canonical roundtrip regression added. No schema, signing, dependencies or permissions changed.
 
+## Build #63 compilation follow-up
+- Fuel Log totals and estimate sample volumes are BigInteger; shared display conversion now accepts them directly via BigDecimal, retaining the existing Long input overload and rounding. No narrowing, aggregation or storage change.
+- The top-level PDF print adapter now receives the localized Context explicitly, with resource-backed EN/ID print failure fallback.
+- Host regression 21/21 PASS; schema unchanged. Boundary regression added; Kotlin compile/test/lint and print device validation pending.
+
 ## Remaining validation
 1. CI compile/resource processing, Kotlin regression and lint; feature branch runs QA without signing or writing main caches. Main-only release/signing remains gated. Do not poll CI.
 2. Review residual English in special errors, diagnostics, generated descriptions and stored legacy values. Pseudo-locale and complete device UI visual pass not yet performed; review actual rendered widths, including landscape head unit and enlarged text.

@@ -696,3 +696,13 @@ Release lint PASS: `gradle -p kotlin-prototype --no-daemon :app:testDebugUnitTes
 - [ ] LOC-009 Android: full Kotlin tests, release lint, APK size on main after approval; native SDK and Gradle unavailable locally, so no Android result claimed.
 
 Feature CI runs test/lint with no signing secrets and read-only main cache. Main release job still signs only main. No CI polling. Residual technical/unknown error detail and stored legacy labels may remain English; final device language audit and pseudo-locale checks pending.
+
+
+### .15 — CI build #63 compilation repair
+
+- Baseline: GitHub Actions run 53230289872, commit ce8a036: 21/21 host checks PASS; resource processing succeeded; debug/release Kotlin compilation failed at FuelScreen.kt:122/132 (BigInteger vs Long) and ServiceBookActivity.kt:330 (unresolved Activity label). No APK generated.
+- [x] LOC-CI-001 Host regression: 21/21 PASS after repair, including EN/ID resource parity; schema regenerated unchanged.
+- [ ] LOC-CI-002 Kotlin regression added: aggregate fuel volume Long.MAX_VALUE + 1 mL formats exactly in L, US gal and UK gal with prescribed rounding, including Indonesian decimal separator; ordinary Long/BigInteger displays match. Test not run locally (Kotlin/Gradle/Android SDK unavailable).
+- [ ] LOC-CI-003 Compile debug/release, run Kotlin regression and lint in feature CI; both Fuel Log statistics and estimate sample display consume BigInteger without narrowing, print adapter receives localized Context and EN/ID error fallback. Device PDF print success/cancellation/failure still pending.
+
+No database, business calculation, version, signing or CI workflow changes. No merge to main or CI polling.

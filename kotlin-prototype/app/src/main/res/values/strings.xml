@@ -608,4 +608,5 @@
     <string name="error_82f4c8da">Choose a valid date.</string>
     <string name="error_f38adb3a">Enter valid fuel details.</string>
     <string name="error_date_pattern">Enter a valid date (%1$s).</string>
+    <string name="error_print_pdf">Could not print PDF.</string>
 </resources>
