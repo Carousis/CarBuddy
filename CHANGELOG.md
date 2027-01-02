@@ -4,6 +4,8 @@ All notable project changes are documented here. This is an unreleased technical
 
 ## 0.0.5.14 — UI cleanup and configurable date format (test)
 
+- CI follow-up: validate exported backups against schema v10 and return from schedule detail before accessing Service History in the native regression test. Host 20/20 PASS; Android rerun pending.
+
 - Compact Back/title rows, history overflow actions, no redundant profile/model or Tools heading, shorter expense category labels and quantity-one service items. Maintenance detail keeps status/due/basis/history, original due only when changed, and omits unconfigured dimensions and overview shortcuts.
 - Keep both adaptive fuel estimates and confidence visible; expandable methods/samples, disclaimer and non-destructive reset. Collapse notification options while retaining the master switch and Android permission status. Inline calendar action keeps manual date entry available.
 - Settings → Appearance → Date format: dd/MM/yyyy (default), MM/dd/yyyy, yyyy-MM-dd, dd MMM yyyy. One shared parser/formatter across editable dates, histories, previews, custom filter, reminders and Service Book PDF. ISO remains canonical for all storage/logic; ISO paste remains supported. English month names pending language localization.

@@ -1,5 +1,9 @@
 # CarBuddy agent instructions
 
+## Current authority — .14 CI repair (2027-01-02)
+
+Owner explicitly requested CI fix. Failed run 53220704284: 4 backup exports rejected schema v10 by stale v9 validation; 1 service workflow test expected overview controls while on schedule detail. Fix export validation and explicit Back to schedules in test. Keep .14 version, schema, signing; host 20/20 PASS, Android verification pending. No CI polling.
+
 ## Current authority — 0.0.5.13 personal-mode label cleanup (2027-01-02)
 
 Owner approved removing redundant car names in single-car personal mode. Guard repeated labels on service/fuel/manual expense list and detail, full expense transactions, odometer history, maintenance overview and record/schedule/completion forms/review with existing MULTI_VEHICLE_ENABLED flag. Keep Home, Car Profile, Service Book PDF, archived history identification and notification context. No data, navigation, schema, signing, permission or dependency change. Host 19/19 PASS; native UI assertions added but Android/device checks not run locally; no CI polling.

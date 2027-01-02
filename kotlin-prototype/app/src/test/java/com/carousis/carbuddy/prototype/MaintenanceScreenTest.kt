@@ -491,6 +491,7 @@ class MaintenanceScreenTest {
                     assertNull(record.items.single().unitPrice)
                 }
                 click(root, "Back")
+                click(root, "Back to schedules")
                 click(root, "Service History")
                 assertFalse(hasText(root, "A One"))
                 assertTrue(hasText(root, "1 item · 1 maintenance task"))

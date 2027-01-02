@@ -75,7 +75,7 @@ internal object BackupArchive {
 
     fun write(context: Context, database: File, settings: ReminderSettings, output: OutputStream) {
         val validation = temp(context)
-        try { validateDatabase(context, database, validation, 9) } finally { validation.deleteRecursively() }
+        try { validateDatabase(context, database, validation, 10) } finally { validation.deleteRecursively() }
         validateReminderSettings(settings)
         val photos = photoPaths(database)
         require(photos.size <= MAX_ENTRIES - 2) { "Too many photos for one backup." }

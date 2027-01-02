@@ -2,6 +2,13 @@
 
 Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.14-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
+## QA run — 2027-01-02, .14 CI repair
+
+- CI baseline: [run 53220704284](https://github.com/Carousis/CarBuddy/actions/runs/53220704284), commit 8df71c1dbe1b4e39a35c083b9825d43b7e77fab3: 179/184 passed, 5 failed.
+- Four backup tests failed on schema validation: the archive writer still required v9 although live SQLite and manifest are v10. Require v10 before export; retain strict schema/integrity/reference validation and legacy v8/v9 import.
+- Service workflow failed when looking for Service History while still on schedule detail. Use Back to schedules first, reflecting approved compact detail navigation; retain all record and data assertions.
+- Host regression: 20/20 PASS. Exact failed Android tests, lint, signed APK and device verification pending a fresh CI run; no polling.
+
 ## QA run — 2027-01-02, UI cleanup/date format (.14)
 
 Baseline: main `f4cd7559ed1997c4f19e724cd4bcfc3bc925d3a0` (.13, owner accepted). Existing records are not rewritten.
