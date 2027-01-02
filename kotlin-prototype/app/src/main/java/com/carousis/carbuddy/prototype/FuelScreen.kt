@@ -196,7 +196,7 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
                     refresh()
                 }
             }
-            if (!car.archived && focusedRecord == null)
+            if (!car.archived)
                 ui.recordHeader(card, title, activity.getString(R.string.text_edit_fuel_dae5f) to editRecord, activity.getString(R.string.text_delete_fuel_3de87) to deleteRecord)
             else ui.recordHeader(card, title)
             ui.label(card, "${record.type} · ${displayUnits.fuel(record.volumeMl)}", 16f)
@@ -204,10 +204,7 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
             ui.label(card, "${money(fuelPricePerLiter(record.volumeMl, record.totalPrice))}/${displayUnits.volume.symbol}", 14f, ui.muted)
             if (record.levelBefore != null || record.filledFull) ui.label(card, activity.getString(R.string.text_before_arg_arg_a90c2, record.levelBefore?.let { "$it%" } ?: activity.getString(R.string.text_unknown_bc781), activity.getString(if (record.filledFull) R.string.fuel_filled_full else R.string.fuel_not_full)), 14f, ui.muted)
             record.notes?.let { ui.label(card, it) }
-            if (!car.archived && focusedRecord != null) {
-                ui.action(card, activity.getString(R.string.text_edit_fuel_dae5f), icon = R.drawable.ic_edit, onClick = editRecord)
-                ui.action(card, activity.getString(R.string.text_delete_fuel_3de87), icon = R.drawable.ic_delete, onClick = deleteRecord)
-            }
+
         }
         if (offset > 0) ui.action(parent, activity.getString(R.string.text_newer_records_91f09)) { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }
         if (records.size > PAGE_SIZE) ui.action(parent, activity.getString(R.string.text_older_records_72fb4)) { offset += PAGE_SIZE; refresh() }

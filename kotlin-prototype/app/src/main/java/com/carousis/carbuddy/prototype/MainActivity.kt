@@ -326,7 +326,11 @@ class MainActivity : Activity() {
                 if (page == Page.MAINTENANCE) maintenanceScreen.back()
                 page = Page.SETTINGS; render()
             }
-            if (page != Page.HOME) text(body, pageLabel(page), 20f)
+            when (page) {
+                Page.MAINTENANCE, Page.TOOLS -> ui.overviewHeading(body, pageLabel(page), page.icon)
+                Page.HOME, Page.EXPENSES -> Unit
+                else -> text(body, pageLabel(page), 20f)
+            }
         } else if (overview) {
             ui.pageHeader(body, pageLabel(page)) { goBack() }
         }
@@ -389,17 +393,29 @@ class MainActivity : Activity() {
     }
 
     private fun expenseHome(db: Store, wide: Boolean) {
+        val heading = ui.overviewHeading(body, pageLabel(Page.EXPENSES), Page.EXPENSES.icon)
         val car = db.cars().firstOrNull { it.id == db.activeId() && !it.archived }
         if (car == null) {
             ui.label(body, this@MainActivity.getString(R.string.text_create_your_car_profile_in_settings_64c85), color = ui.muted)
             return
         }
-        val shortcuts = ui.row(body)
-        ui.compactAction(shortcuts, this@MainActivity.getString(R.string.text_fuel_log_b42ab)) { fuelScreen.showHistory(car) }
-        ui.compactAction(shortcuts, this@MainActivity.getString(R.string.text_manual_expenses_beb82)) { expenseScreen.showHistory(car) }
-        ui.compactAction(shortcuts, this@MainActivity.getString(R.string.text_add_expense_f53d1), true) { expenseScreen.recordNew(db.expenses, car) }
+        val inline = resources.configuration.run { screenWidthDp >= 340 && fontScale <= 1.2f }
+        ui.action(if (inline) heading else body, getString(R.string.text_add_expense_f53d1),
+            primary = true, icon = R.drawable.ic_add) { expenseScreen.recordNew(db.expenses, car) }.apply {
+            if (inline) {
+                textSize = 13f
+                ui.setActionIcon(this, R.drawable.ic_add, size = 16, gap = 4)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) }
+            }
+        }
         val (charts, transactions) = if (wide) dashboardPanes(body, 0.56f) else body to null
-        reportScreen.dashboard(charts, db, car.id, transactions)
+        reportScreen.dashboard(charts, db, car.id, transactions) { parent ->
+            val history = ui.card(parent, compact = true)
+            ui.label(history, getString(R.string.text_history_90ccd), 18f, medium = true)
+            ui.navigationLink(history, getString(R.string.text_fuel_log_b42ab), R.drawable.ic_fuel) { fuelScreen.showHistory(car) }
+            ui.navigationLink(history, getString(R.string.text_manual_expenses_beb82), R.drawable.ic_expenses) { expenseScreen.showHistory(car) }
+        }
     }
 
     private fun openExpenseSource(entry: ExpenseEntry) = attempt {
@@ -845,13 +861,22 @@ class MainActivity : Activity() {
         var committed = false
         val photoView = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; contentDescription = this@MainActivity.getString(R.string.text_vehicle_photo_751f0) }
         form.addView(photoView, LinearLayout.LayoutParams(dp(96), dp(96)))
+        val photoRow = ui.row(form).apply { gravity = Gravity.CENTER_VERTICAL }
         val photoStatus = TextView(this)
-        form.addView(photoStatus)
+        photoRow.addView(photoStatus, LinearLayout.LayoutParams(0, -2, 1f))
+        lateinit var removePhoto: android.widget.ImageButton
         fun refreshPhoto() {
             val image = photos.profileThumbnail(selectedPath, dp(96))
             photoView.setImageBitmap(image)
             photoView.visibility = if (image == null) View.GONE else View.VISIBLE
             photoStatus.text = if (selectedPath == null) this@MainActivity.getString(R.string.text_no_photo_optional_b93d5) else this@MainActivity.getString(R.string.text_vehicle_photo_stored_locally_bd880)
+            removePhoto.visibility = if (selectedPath == null) View.GONE else View.VISIBLE
+        }
+        removePhoto = ui.iconAction(photoRow, getString(R.string.text_remove_photo_c8f5e), R.drawable.ic_delete) {
+            attempt {
+                check(!photoBusy) { getString(R.string.text_please_wait_for_the_photo_46d80) }
+                photos.remove(stagedPath); stagedPath = null; selectedPath = null; refreshPhoto()
+            }
         }
         refreshPhoto()
         lateinit var dialog: AlertDialog
@@ -877,10 +902,6 @@ class MainActivity : Activity() {
             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE); type = "image/*"
             }, PHOTO_REQUEST)
-        }
-        button(form, this@MainActivity.getString(R.string.text_remove_photo_c8f5e)) {
-            check(!photoBusy) { this@MainActivity.getString(R.string.text_please_wait_for_the_photo_46d80) }
-            photos.remove(stagedPath); stagedPath = null; selectedPath = null; refreshPhoto()
         }
         ui.label(form, this@MainActivity.getString(R.string.text_vehicle_information_f7586), 20f, medium = true)
         val brand = field(form, this@MainActivity.getString(R.string.text_brand_62b4a), old?.brand)

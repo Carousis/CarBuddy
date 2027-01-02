@@ -120,7 +120,14 @@ class PhotoStoreTest {
                 views(content).filterIsInstance<android.widget.ImageButton>().single { it.contentDescription == "Edit Car Profile" }.performClick()
                 val dialog = ShadowAlertDialog.getLatestAlertDialog()
                 checkPhoto(dialog.window!!.decorView, "Vehicle photo", 288)
+                val remove = views(dialog.window!!.decorView).filterIsInstance<ImageButton>().single { it.contentDescription == "Remove photo" }
+                assertEquals(View.VISIBLE, remove.visibility)
+                assertTrue(remove.performClick())
+                assertEquals(View.GONE, remove.visibility)
+                assertEquals(View.GONE, views(dialog.window!!.decorView).filterIsInstance<ImageView>().single { it.contentDescription == "Vehicle photo" }.visibility)
                 dialog.dismiss()
+                Store(context).use { assertEquals(path, it.cars().single().details.photoPath) }
+                assertTrue(file.exists())
             } finally { controller.pause().stop().destroy() }
         } finally { context.deleteDatabase("carbuddy.sqlite") }
     }

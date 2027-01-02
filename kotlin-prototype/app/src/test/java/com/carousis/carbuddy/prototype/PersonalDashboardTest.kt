@@ -127,6 +127,12 @@ class PersonalDashboardTest {
                     assertSame(leftPane.parent, rightPane.parent)
                     assertEquals(LinearLayout.HORIZONTAL, (leftPane.parent as LinearLayout).orientation)
                 }
+                fun assertHeading(label: String) {
+                    val heading = views(content()).filterIsInstance<TextView>().single { it !is Button && it.text.toString() == label }
+                    assertEquals(android.graphics.Typeface.BOLD, heading.typeface.style and android.graphics.Typeface.BOLD)
+                    val icon = (heading.parent as LinearLayout).getChildAt(0) as android.widget.ImageView
+                    assertEquals(activity.ui.accentText, icon.imageTintList!!.defaultColor)
+                }
                 fun rotate(qualifiers: String) {
                     RuntimeEnvironment.setQualifiers(qualifiers)
                     activity.onConfigurationChanged(activity.resources.configuration)
@@ -135,6 +141,7 @@ class PersonalDashboardTest {
                 for (label in listOf("Update odometer", "Odometer history", "Record Fuel", "Record Service",
                     "Add Expense", "Service History")) assertNotNull(named(label).compoundDrawablesRelative[0])
                 click("Maintenance")
+                assertHeading("Maintenance")
                 for (label in listOf("Record Service", "Service History", "Add schedule", "Filter: All", "Oil · Due"))
                     assertNotNull(named(label).compoundDrawablesRelative[0])
                 separate(named("Add schedule"), named("Oil · Due"))
@@ -157,7 +164,18 @@ class PersonalDashboardTest {
                 separate(named("Filter: Needs attention"), named("Oil · Due"))
 
                 click("Expenses")
-                assertNull(named("Fuel Log").compoundDrawablesRelative[0])
+                assertHeading("Expenses")
+                assertSame(views(content()).filterIsInstance<TextView>().single { it !is Button && it.text == "Expenses" }.parent,
+                    named("Add Expense").parent)
+                assertNotNull(named("Add Expense").compoundDrawablesRelative[0])
+                assertNotNull(named("Fuel Log").compoundDrawablesRelative[0])
+                assertNotNull(named("Fuel Log").compoundDrawablesRelative[2])
+                assertSame(named("Fuel Log").parent, named("Manual Expenses").parent)
+                assertSame(pane(named("Fuel Log")), pane(named("Recent transactions")))
+                assertEquals(1, views(content()).filterIsInstance<Button>().count { it.text == "All Expenses" })
+                assertSame(named("All Expenses").parent, named("Total expenses").parent)
+                assertSame(named("This month").parent.parent, named("Total expenses").parent)
+                assertNotNull(named("All categories").compoundDrawablesRelative[2])
                 separate(named("Total expenses"), named("Recent transactions"))
                 rotate("w780dp-h360dp-land")
                 separate(named("Total expenses"), named("Recent transactions"))
@@ -170,16 +188,22 @@ class PersonalDashboardTest {
                 assertEquals(2, views(content()).filterIsInstance<DashboardChart>().count())
                 assertEquals(5, views(content()).count { it.isClickable && it.contentDescription?.toString()?.startsWith("Open record: ") == true })
                 named("Rp30,000")
-                click("Category: All")
+                click("Category: All categories")
                 choose(3)
                 rotate("w400dp-h800dp-port")
-                assertSame(pane(named("Category: Manual")), pane(named("Total expenses")))
+                assertSame(pane(named("Manual")), pane(named("Total expenses")))
                 named("Rp30,000")
+                assertSame(pane(named("Fuel Log")), pane(named("Total expenses")))
+                val chart = views(content()).filterIsInstance<DashboardChart>().first()
+                assertEquals(LinearLayout.HORIZONTAL, (chart.parent as LinearLayout).orientation)
                 assertFalse(views(content()).filterIsInstance<TextView>().any { it.text.toString() == "Recent transactions" })
+                rotate("w320dp-h640dp-port")
+                assertEquals(LinearLayout.VERTICAL, (views(content()).filterIsInstance<DashboardChart>().first().parent as LinearLayout).orientation)
+                assertNotSame(named("Add Expense").parent, views(content()).filterIsInstance<TextView>().single { it !is Button && it.text == "Expenses" }.parent)
                 rotate("w1024dp-h600dp-land")
                 separate(named("Total expenses"), named("Recent transactions"))
                 click("Open record")
-                named("Edit Expense")
+                assertTrue(views(content()).any { it is android.widget.ImageButton && it.contentDescription == "Edit Expense" })
                 click("Back")
                 click("All Expenses")
                 assertEquals(6, views(content()).count { it.isClickable && it.contentDescription?.toString()?.startsWith("Open record: ") == true })
@@ -187,6 +211,8 @@ class PersonalDashboardTest {
                     assertEquals(6, store.expenses.history(id).size)
                     assertEquals(2, store.maintenance.schedules(id).size)
                 }
+                click("Tools")
+                assertHeading("Tools")
             } finally { controller.pause().stop().destroy() }
         } finally { context.deleteDatabase("carbuddy.sqlite") }
     }

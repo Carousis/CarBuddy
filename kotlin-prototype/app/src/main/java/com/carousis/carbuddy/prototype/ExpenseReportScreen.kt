@@ -67,12 +67,14 @@ internal class ExpenseReportScreen(
 
     private fun changed() { offset = 0; refresh() }
 
-    fun dashboard(parent: LinearLayout, store: Store, car: String, transactions: LinearLayout? = null) {
+    fun dashboard(parent: LinearLayout, store: Store, car: String, transactions: LinearLayout? = null,
+                  history: (LinearLayout) -> Unit) {
         carId = car
-        render(parent, store, dashboard = true, transactions = transactions)
+        render(parent, store, dashboard = true, transactions = transactions, history = history)
     }
 
-    fun render(parent: LinearLayout, store: Store, dashboard: Boolean = false, transactions: LinearLayout? = null): Unit = with(activity) {
+    fun render(parent: LinearLayout, store: Store, dashboard: Boolean = false, transactions: LinearLayout? = null,
+               history: ((LinearLayout) -> Unit)? = null): Unit = with(activity) {
         if (!dashboard) {
             ui.pageHeader(parent, if (statistics) activity.getString(R.string.text_expense_statistics_ce1a7) else activity.getString(R.string.text_all_expenses_bd8b6)) { back(); refresh() }
         }
@@ -90,8 +92,22 @@ internal class ExpenseReportScreen(
                 }.show()
         }
         val range = customRange ?: period.range(today())
-        val filters = ui.row(parent)
-        ui.compactAction(filters, activity.getString(R.string.text_period_arg_37efe, if (customRange == null) localText.label(period) else activity.getString(R.string.text_custom_range_f3656))) {
+        val entries = store.expenseReport.entries(ExpenseFilter(carId, range, source, manualCategory))
+        val total = expenseSummary(entries)
+        val dashboardCard = if (dashboard) ui.card(parent, compact = true) else null
+        fun summary(card: LinearLayout) {
+            ui.label(card, if (total.incomplete > 0) activity.getString(R.string.text_known_expenses_8e861) else activity.getString(R.string.text_total_expenses_67fe3), 13f, ui.muted)
+            ui.label(card, displayCurrency.format(total.known), 26f, medium = true)
+        }
+        dashboardCard?.let(::summary)
+        val filterParent = dashboardCard ?: parent
+        val filters = ui.row(filterParent)
+        fun filter(value: String, resource: Int, onClick: () -> Unit) {
+            val label = activity.getString(resource, value)
+            if (dashboard) ui.dropdown(filters, value, label, onClick)
+            else ui.compactAction(filters, label, onClick = onClick)
+        }
+        filter(if (customRange == null) localText.label(period) else activity.getString(R.string.text_custom_range_f3656), R.string.text_period_arg_37efe) {
             val periods = FuelPeriod.entries
             AlertDialog.Builder(this).setTitle(activity.getString(R.string.text_period_170a2))
                 .setItems((periods.map { localText.label(it) } + activity.getString(R.string.text_custom_range_f3656)).toTypedArray()) { _, choice ->
@@ -117,7 +133,9 @@ internal class ExpenseReportScreen(
         val sources = listOf("All categories", "Fuel", "Service", "Manual expenses", "All", "Manual")
         fun categoryLabel(value: String) = if (sources.any { it.equals(value, true) }) activity.getString(R.string.text_manual_arg_5adad, localText.category(value)) else localText.category(value)
         val choices = listOf(activity.getString(R.string.period_all_categories), localText.label(ExpenseSource.FUEL), localText.label(ExpenseSource.SERVICE), activity.getString(R.string.period_manual_expenses)) + categories.map(::categoryLabel)
-        ui.compactAction(filters, activity.getString(R.string.text_category_arg_515e7, manualCategory?.let(::categoryLabel) ?: source?.let(localText::label) ?: activity.getString(R.string.text_all_6a720))) {
+        filter(manualCategory?.let(::categoryLabel) ?: source?.let(localText::label)
+            ?: activity.getString(if (dashboard) R.string.period_all_categories else R.string.text_all_6a720),
+            R.string.text_category_arg_515e7) {
             AlertDialog.Builder(this).setTitle(activity.getString(R.string.text_category_a3c68))
                 .setItems(choices.toTypedArray()) { _, choice ->
                     source = when (choice) {
@@ -130,20 +148,10 @@ internal class ExpenseReportScreen(
                     changed()
                 }.show()
         }
-        ui.label(parent, activity.getString(R.string.text_arg_to_arg_e8d7f, displayDates.format(range.first), displayDates.format(range.second)), 12f, ui.muted)
-        val entries = store.expenseReport.entries(ExpenseFilter(carId, range, source, manualCategory))
-        val total = expenseSummary(entries)
-        val card = ui.card(parent, compact = true)
-        val summaryRow = ui.row(card)
-        val summary = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        summaryRow.addView(summary, LinearLayout.LayoutParams(0, -2, 1f))
-        ui.label(summary, if (total.incomplete > 0) activity.getString(R.string.text_known_expenses_8e861) else activity.getString(R.string.text_total_expenses_67fe3), 13f, ui.muted)
-        ui.label(summary, displayCurrency.format(total.known), 26f, medium = true)
-        if (dashboard && transactions == null) ui.action(summaryRow, activity.getString(R.string.text_all_expenses_bd8b6), icon = R.drawable.ic_expenses) {
+        ui.label(filterParent, activity.getString(R.string.text_arg_to_arg_e8d7f, displayDates.format(range.first), displayDates.format(range.second)), 12f, ui.muted)
+        val card = dashboardCard ?: ui.card(parent, compact = true).also(::summary)
+        if (dashboard) ui.navigationLink(card, activity.getString(R.string.text_all_expenses_bd8b6)) {
             isOpen = true; statistics = false; offset = 0; refresh()
-        }.apply {
-            textSize = 13f
-            layoutParams = LinearLayout.LayoutParams(ui.dp(132), ui.dp(48))
         }
         if (total.incomplete > 0) ui.label(card, activity.getString(R.string.text_arg_service_record_s_have_unknown_costs_to_cab54, total.incomplete), 14f, ui.muted)
         if (entries.isEmpty()) ui.label(card, activity.getString(R.string.text_no_expenses_for_this_selection_a38e8), 14f, ui.muted)
@@ -156,13 +164,17 @@ internal class ExpenseReportScreen(
                 orientation = LinearLayout.VERTICAL
                 visuals.addView(this, if (wide) LinearLayout.LayoutParams(0, -2, 1f) else LinearLayout.LayoutParams(-1, -2))
             }
-            val categoriesCard = ui.card(panel(), compact = true)
+            val categoriesPanel = panel()
+            val categoriesCard = ui.card(categoriesPanel, compact = true)
             ui.label(categoriesCard, activity.getString(R.string.text_expense_breakdown_615ea), 18f, medium = true)
             val slices = expenseSlices(entries).map { it.copy(label = localText.chartLabel(it.label)) }
             val colors = chartPalette(ui)
             if (slices.isEmpty()) ui.label(categoriesCard, activity.getString(R.string.text_no_positive_expense_amounts_6014c), color = ui.muted)
             else {
-                val sideLegend = (wide || transactions != null) && resources.configuration.screenWidthDp >= 900
+                val sideLegend = resources.configuration.run {
+                    fontScale <= 1.2f && if (transactions != null || wide) screenWidthDp >= 900
+                    else dashboard && screenWidthDp >= 340
+                }
                 val chartRow = LinearLayout(this).apply {
                     orientation = if (sideLegend) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
                     gravity = android.view.Gravity.CENTER_VERTICAL
@@ -179,6 +191,7 @@ internal class ExpenseReportScreen(
                     ui.label(legend, "${slice.label} · ${displayCurrency.format(slice.amount)} · ${(amountRatio(slice.amount, total.known) * 100).toInt()}%", 13f, colors[index], true)
                 }
             }
+            if (dashboard) history?.invoke(transactions ?: categoriesPanel)
             val trends = ui.card(panel(), compact = true)
             ui.label(trends, activity.getString(R.string.text_monthly_spending_9925c), 18f, medium = true)
             // Short selections still get a meaningful six-month context; the category filter is shared.
@@ -200,9 +213,6 @@ internal class ExpenseReportScreen(
             if (transactions != null) {
                 val heading = ui.card(transactions, compact = true)
                 ui.label(heading, activity.getString(R.string.text_recent_transactions_29da6), 18f, medium = true)
-                ui.action(heading, activity.getString(R.string.text_all_expenses_bd8b6), icon = R.drawable.ic_expenses) {
-                    isOpen = true; statistics = false; offset = 0; refresh()
-                }
                 if (entries.isEmpty()) ui.label(transactions, activity.getString(R.string.text_no_expenses_for_this_selection_a38e8), color = ui.muted)
                 val labels = cars.associate { it.id to it.details.label }
                 // Same filtered entries and ordering as the full report; no second query.

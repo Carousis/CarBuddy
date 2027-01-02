@@ -56,6 +56,14 @@ class ExpenseReportScreenTest {
                 fields[3].setText("5000")
                 click("Save Expense")
                 assertTrue(hasText("Mall parking"))
+                fun assertRecordIcons() {
+                    val icons = viewsNow().filterIsInstance<android.widget.ImageButton>().toList()
+                    assertSame(icons.single { it.contentDescription == "Edit Expense" }.parent,
+                        icons.single { it.contentDescription == "Delete Expense" }.parent)
+                    assertFalse(icons.any { it.contentDescription == "Record options" })
+                    assertFalse(viewsNow().filterIsInstance<Button>().any { it.text in listOf("Edit Expense", "Delete Expense") })
+                }
+                assertRecordIcons()
                 Store(context).use {
                     assertEquals("Parking", it.expenses.history(id).single().category)
                     assertEquals(5000L, it.expenses.history(id).single().amount)
@@ -67,6 +75,11 @@ class ExpenseReportScreenTest {
                 assertTrue(hasText("Rp5,000"))
                 click("Open record")
                 assertFalse(hasText("A One"))
+                assertRecordIcons()
+                click("Delete Expense")
+                org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick()
+                shadowOf(Looper.getMainLooper()).idle()
+                Store(context).use { assertEquals(1, it.expenses.history(id).size) }
                 click("Edit Expense")
                 assertFalse(hasText("A One"))
                 val editFields = viewsNow().filterIsInstance<EditText>().toList()
@@ -213,6 +226,53 @@ class ExpenseReportScreenTest {
             context.getSharedPreferences("regional", Context.MODE_PRIVATE).edit().clear().commit()
             context.deleteDatabase("carbuddy.sqlite")
         }
+    }
+
+    @Test fun dashboardShortcutsAndPeriodFiltersKeepTheirOriginalTargets() {
+        val context: Context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("carbuddy.sqlite")
+        try {
+            val id = Store(context).use { store ->
+                store.addCar(VehicleDetails("A", "One", 2004), 100, "2020-01-01")
+                store.activeId()!!.also { car ->
+                    store.expenses.save(car, today(), "Parking", "Current parking", 5000, null)
+                    store.expenses.save(car, "2020-01-01", "Parking", "Old parking", 3000, null)
+                }
+            }
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                val activity = controller.get()
+                fun current() = views(activity.window.decorView)
+                fun click(text: String) {
+                    assertTrue(current().first { it.isEnabled && ((it is Button && it.text.toString() == text) ||
+                        (it.isClickable && it.contentDescription == text)) }.performClick())
+                    shadowOf(Looper.getMainLooper()).idle()
+                }
+                fun has(text: String) = current().filterIsInstance<TextView>().any { it.text.toString() == text }
+                click("Expenses")
+                assertTrue(has("Rp5,000"))
+                click("Period: This month")
+                val list = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().listView
+                val all = FuelPeriod.entries.indexOf(FuelPeriod.ALL)
+                assertTrue(list.performItemClick(null, all, list.adapter.getItemId(all)))
+                shadowOf(Looper.getMainLooper()).idle()
+                assertTrue(has("Rp8,000"))
+                click("All Expenses")
+                assertTrue(has("Current parking"))
+                assertTrue(has("Old parking"))
+                click("Back")
+                click("Fuel Log")
+                assertTrue(has("Fuel Log"))
+                click("Back")
+                click("Manual Expenses")
+                assertTrue(has("Current parking"))
+                click("Back")
+                click("Add Expense")
+                assertTrue(has("Add Expense"))
+                click("Cancel")
+                Store(context).use { assertEquals(2, it.expenses.history(id).size) }
+            } finally { controller.pause().stop().destroy() }
+        } finally { context.deleteDatabase("carbuddy.sqlite") }
     }
 
     private fun views(view: View): Sequence<View> = sequence {

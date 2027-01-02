@@ -1,5 +1,11 @@
 # Application flow
 
+## Record action icons and Expenses overview — .17
+
+Existing record edit/delete routes are now direct pencil/trash icons beside the card identity, rather than text buttons or a two-action overflow. Tap pencil to edit the same record; tap trash then confirm before any record deletion. Read-only linked or archived records remain protected. Car Profile's photo trash only changes the current draft unless Save is pressed. Pause/play remains on schedule detail only. Maintenance, Expenses and Tools overview titles use bold 24 sp and their teal icons; no new navigation actions.
+
+Expenses → one primary Add Expense from the heading, compact period/category dropdowns within Total expenses, All Expenses link opens the report using the same filters, History rows open Fuel Log and Manual Expenses directly. In portrait, History follows the breakdown (before monthly trend); in wide landscape it sits above the existing recent transactions in the right pane. At narrow widths or larger fonts, the heading action and chart legend stack. All record drill-downs and report statistics remain available.
+
 ## UI cleanup — approved 2027-01-02
 
 The latest UI pitch supersedes prior button placements below. Subpages use contextual Back/title; root navigation and Home shortcuts remain. Maintenance detail → card pencil to edit, pause/play to disable/enable (confirmation), Snooze settings → preset/custom or cancel existing snooze; Completion history expands on demand and after Quick Complete. Linked completion / Service History / Expense Report cards open the exact original record by tapping their surface. Manual Expense category is one editable input with saved-category picker; Record Service item removal is an icon. Settings → Regional settings contains date, language, distance, volume and currency; appearance keeps theme. Notifications exposes timing controls, with advanced OS/test actions grouped. Odometer History → Update odometer. Service Book options has one Back; PDF export actions remain separate.

@@ -71,4 +71,46 @@ class UiStyleTest {
         }
     }
 
+    @Test fun recordHeaderUsesDirectIconActionsAndSupportsReadOnlyCards() {
+        val context = RuntimeEnvironment.getApplication()
+        for (dark in listOf(false, true)) {
+            val ui = UiStyle(context, dark)
+            val parent = LinearLayout(context)
+            var editCount = 0
+            var deleteCount = 0
+            ui.recordHeader(parent, "Record", "Edit" to { editCount++ }, "Delete" to { deleteCount++ })
+            val row = parent.getChildAt(0) as LinearLayout
+            assertEquals(3, row.childCount)
+            for ((index, label) in listOf(1 to "Edit", 2 to "Delete")) {
+                val action = row.getChildAt(index) as android.widget.ImageButton
+                assertEquals(label, action.contentDescription)
+                assertNotNull(action.drawable)
+                assertEquals(ui.dp(48), action.layoutParams.width)
+                assertEquals(ui.dp(48), action.layoutParams.height)
+                assertTrue(action.performClick())
+            }
+            assertEquals(1, editCount)
+            assertEquals(1, deleteCount)
+            ui.recordHeader(parent, "Read-only")
+            assertEquals(1, (parent.getChildAt(1) as LinearLayout).childCount)
+        }
+    }
+
+    @Test fun overviewHeadingUsesBoldTitleAndAccentIcon() {
+        val context = RuntimeEnvironment.getApplication()
+        for (dark in listOf(false, true)) {
+            val ui = UiStyle(context, dark)
+            val parent = LinearLayout(context)
+            ui.overviewHeading(parent, "Maintenance", R.drawable.ic_maintenance)
+            val row = parent.getChildAt(0) as LinearLayout
+            val image = row.getChildAt(0) as android.widget.ImageView
+            val title = row.getChildAt(1) as android.widget.TextView
+            assertNotNull(image.drawable)
+            assertEquals(ui.accentText, image.imageTintList!!.defaultColor)
+            assertEquals("Maintenance", title.text.toString())
+            assertEquals(android.graphics.Typeface.BOLD, title.typeface.style and android.graphics.Typeface.BOLD)
+            assertEquals(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 24f, context.resources.displayMetrics), title.textSize, 0.1f)
+        }
+    }
+
 }

@@ -63,11 +63,24 @@ class FuelScreenTest {
                     assertEquals(120L, it.fuel.history(id).single().km)
                     assertEquals(120L, it.cars().single().km!!)
                 }
-                assertTrue(views(root()).filterIsInstance<android.widget.ImageButton>().any { it.contentDescription == "Record options" })
+                fun assertRecordIcons() {
+                    val icons = views(root()).filterIsInstance<android.widget.ImageButton>().toList()
+                    val edit = icons.single { it.contentDescription == "Edit Fuel" }
+                    val delete = icons.single { it.contentDescription == "Delete Fuel" }
+                    assertSame(edit.parent, delete.parent)
+                    assertFalse(icons.any { it.contentDescription == "Record options" })
+                    assertFalse(views(root()).filterIsInstance<Button>().any { it.text in listOf("Edit Fuel", "Delete Fuel") })
+                }
+                assertRecordIcons()
                 click("Back")
                 click("All Expenses")
                 click("Open record")
                 assertFalse(views(root()).filterIsInstance<TextView>().any { it.text.toString() == "A One" })
+                assertRecordIcons()
+                click("Delete Fuel")
+                ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+                shadowOf(Looper.getMainLooper()).idle()
+                Store(context).use { assertEquals(1, it.fuel.history(id).size) }
                 click("Edit Fuel")
                 assertFalse(views(root()).filterIsInstance<TextView>().any { it.text.toString() == "A One" })
             } finally { controller.pause().stop().destroy() }

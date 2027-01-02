@@ -353,6 +353,9 @@ class MaintenanceScreenTest {
                 click(form.window!!.decorView, "Save")
                 assertTrue(hasText(root(), "Odometer history"))
                 assertTrue(hasText(root(), "Update odometer"))
+                assertTrue(views(root()).filterIsInstance<android.widget.ImageButton>().any { it.contentDescription == "Edit" })
+                assertTrue(views(root()).filterIsInstance<android.widget.ImageButton>().any { it.contentDescription == "Delete" })
+                assertFalse(views(root()).any { it.contentDescription == "Record options" })
                 assertFalse(hasText(root(), "A One"))
                 RuntimeEnvironment.setQualifiers("w1024dp-h600dp-land")
                 activity.onConfigurationChanged(activity.resources.configuration)
@@ -410,6 +413,10 @@ class MaintenanceScreenTest {
                     assertEquals(190100L, it.maintenance.due(carId, scheduleId).dueKm!!)
                     assertEquals(2, it.readings(carId).size)
                 }
+                val correct = views(root()).filterIsInstance<android.widget.ImageButton>().single { it.contentDescription == "Correct completion" }
+                val remove = views(root()).filterIsInstance<android.widget.ImageButton>().single { it.contentDescription == "Remove completion" }
+                assertSame(correct.parent, remove.parent)
+                assertFalse(views(root()).any { it.contentDescription == "Record options" })
                 click(root(), "Correct completion")
                 val correction = latestDialog()
                 assertFalse(hasText(correction.window!!.decorView, "A One"))
@@ -526,6 +533,10 @@ class MaintenanceScreenTest {
                 assertTrue(hasText(root, "Oil"))
                 assertTrue(hasText(root, "Filter"))
                 assertTrue(views(root).none { it is EditText })
+                val editIcon = views(root).filterIsInstance<android.widget.ImageButton>().single { it.contentDescription == "Edit Service" }
+                val deleteIcon = views(root).filterIsInstance<android.widget.ImageButton>().single { it.contentDescription == "Delete Service" }
+                assertSame(editIcon.parent, deleteIcon.parent)
+                assertFalse(views(root).filterIsInstance<Button>().any { it.text in listOf("Edit Service", "Delete Service") })
                 click(root, "Edit Service")
                 assertFalse(hasText(root, "A One"))
                 assertTrue(activity.serviceScreen.isEditing)
@@ -646,13 +657,6 @@ class MaintenanceScreenTest {
         views(root).filterIsInstance<TextView>().any { it.text.toString() == label }
 
     private fun click(root: View, label: String) {
-        if (label in listOf("Correct completion", "Remove completion")) {
-            views(root).filterIsInstance<android.widget.ImageButton>().first { it.contentDescription == "Record options" }.performClick()
-            val menu = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu().menu
-            assertTrue(menu.performIdentifierAction(if (label == "Correct completion") 0 else 1, 0))
-            idle()
-            return
-        }
         val button = views(root).first { it.isEnabled &&
             ((it is Button && it.text.toString() == label) || (it.isClickable && (it.contentDescription == label || it.contentDescription?.toString()?.startsWith(label + ": ") == true))) }
         assertTrue(button.performClick())

@@ -2,6 +2,13 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.17 — Consistent record icons and Expenses overview revision (candidate)
+
+- Owner-approved direct pencil/trash icons in Fuel Log and focused Fuel Record, Manual Expenses and focused Expense Record, Service Record detail, manual Odometer History and correctable maintenance completion cards. Reuse one shared card header and existing accessible 48 dp native icons.
+- Photo removal icon beside photo status; hide when no photo is selected. Save/cancel draft, deletion confirmation, protected records, regional display-only, schema, package and signing unchanged. Schedule edit/pause/play stay unchanged.
+- Maintenance, Expenses, and Tools overview title: 24 sp bold with matching teal icon. .16 CI #69 succeeded and owner reports safe install on HP. See QA checklist.
+- Expenses overview: one primary Add Expense beside heading; localized compact dropdowns and All Expenses link in total card, Fuel Log/Manual Expenses in a History card, donut with side legend when space allows; landscape recent transactions kept. Narrow/large-font views stack where needed. No change to filters, calculations, data or original destinations. Owner approved full regression, lint, commit/push and CI polling. Local native 205/205 PASS (55 historical), host 21/21 PASS, release lint 0 errors/40 warnings, schema identical. Signed CI and physical device acceptance pending.
+
 ## 0.0.5.16 — Owner-approved UI cleanup (candidate)
 
 - Compact contextual Back/title for subpages and Settings; keep Home shortcuts, tabs/landscape rail and dashboard panes.

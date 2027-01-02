@@ -4,7 +4,6 @@ import android.app.DatePickerDialog
 import android.content.Context
 import android.text.InputType
 import android.widget.EditText
-import android.widget.PopupMenu
 import java.util.Calendar
 import java.util.Locale
 import android.content.res.ColorStateList
@@ -174,6 +173,39 @@ internal class UiStyle(private val context: Context, val dark: Boolean) {
             setCompoundDrawablesRelative(null, null, actionIcon(R.drawable.ic_forward, 20, textColors), null)
         }
 
+    fun navigationLink(parent: LinearLayout, title: String, icon: Int? = null,
+                       onClick: () -> Unit) = action(parent, title, icon = icon, onClick = onClick).apply {
+        background = ripple(surface, dp(8), accentText)
+        gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        setCompoundDrawablesRelative(icon?.let { actionIcon(it, 20, textColors) }, null,
+            actionIcon(R.drawable.ic_forward, 20, textColors), null)
+        compoundDrawablePadding = dp(8)
+        setPadding(dp(4), dp(8), dp(4), dp(8))
+        layoutParams = LinearLayout.LayoutParams(-1, -2)
+    }
+
+    fun dropdown(parent: LinearLayout, value: String, description: String, onClick: () -> Unit) =
+        compactAction(parent, value, onClick = onClick).apply {
+            contentDescription = description
+            maxLines = Int.MAX_VALUE
+            setCompoundDrawablesRelative(null, null, actionIcon(R.drawable.ic_expand, 16, textColors), null)
+            layoutParams.height = -2
+        }
+
+    fun overviewHeading(parent: LinearLayout, title: String, icon: Int): LinearLayout {
+        val heading = row(parent).apply { gravity = Gravity.CENTER_VERTICAL }
+        heading.addView(android.widget.ImageView(context).apply {
+            setImageResource(icon)
+            imageTintList = ColorStateList.valueOf(accentText)
+            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(8) })
+        label(heading, title, 24f).apply {
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        return heading
+    }
+
     fun pageHeader(parent: LinearLayout, title: String, backLabel: String = context.getString(R.string.text_back_b52b3), back: () -> Unit) {
         val row = row(parent).apply { gravity = Gravity.CENTER_VERTICAL }
         iconAction(row, backLabel, R.drawable.ic_back, onClick = back).apply {
@@ -182,18 +214,13 @@ internal class UiStyle(private val context: Context, val dark: Boolean) {
         label(row, title, 26f, medium = true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
     }
 
-    fun recordHeader(parent: LinearLayout, title: String, vararg actions: Pair<String, () -> Unit>) {
+    fun recordHeader(parent: LinearLayout, title: String,
+                     edit: Pair<String, () -> Unit>? = null, delete: Pair<String, () -> Unit>? = null,
+                     titleSize: Float = 18f) {
         val row = row(parent).apply { gravity = Gravity.CENTER_VERTICAL }
-        label(row, title, 18f, medium = true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        if (actions.isEmpty()) return
-        val anchor = iconAction(row, context.getString(R.string.text_record_options_fe313), R.drawable.ic_more) {}
-        anchor.setOnClickListener {
-            PopupMenu(context, anchor).apply {
-                actions.forEachIndexed { index, action -> menu.add(0, index, index, action.first) }
-                setOnMenuItemClickListener { actions[it.itemId].second(); true }
-                show()
-            }
-        }
+        label(row, title, titleSize, medium = true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        edit?.let { iconAction(row, it.first, R.drawable.ic_edit, onClick = it.second) }
+        delete?.let { iconAction(row, it.first, R.drawable.ic_delete, onClick = it.second) }
     }
 
     fun dateInput(parent: LinearLayout, title: String, value: String?, format: DisplayDates,

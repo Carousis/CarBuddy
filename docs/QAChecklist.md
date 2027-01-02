@@ -1,5 +1,31 @@
 # CarBuddy QA Checklist
 
+## QA run — 2027-01-02, 0.0.5.17 record action icons and Expenses overview
+
+Baseline: .16 `584b6f1`, [CI #69](https://github.com/Carousis/CarBuddy/actions/runs/53291125331) SUCCESS with signed APK, package/certificate/size checks PASS; owner reports .16 installed safely on HP. This is general acceptance, not individual case or head-unit evidence. Owner approved the eight audit items and .17 version. Subsequently cancelled push and CI polling and approved bold 24 sp overview titles with page-specific teal icons for Maintenance, Expenses, Tools. Owner subsequently approved the Expenses overview pitch and authorized commit/push to main and CI polling once the combined regression and lint pass.
+
+| ID | Expected | Status |
+|---|---|---|
+| ICON-17-01 | Fuel Log list: direct pencil/trash on each editable record; no overflow | PASS (automated); physical pending |
+| ICON-17-02 | Focused Fuel Record: same icons; exact edit target, delete cancel preserves data | PASS (automated); physical pending |
+| ICON-17-03 | Manual Expense list: direct pencil/trash on each editable record | PASS (automated); physical pending |
+| ICON-17-04 | Focused Expense Record: same icons; canonical category/edit and delete cancel preserved | PASS (automated); physical pending |
+| ICON-17-05 | Service Record detail: icons beside record date; edit/cancel/confirmed deletion preserved; protected/archived no actions | PASS (automated); physical pending |
+| ICON-17-06 | Odometer History: manual records pencil/trash; linked/service/fuel/archived read-only, correction/delete behavior unchanged | PASS (automated); physical pending |
+| ICON-17-07 | Completion History: correctable records pencil/trash; linked service card still links; confirmation and due recalculation retained | PASS (automated); physical pending |
+| ICON-17-08 | Car Profile: remove-photo icon beside photo status, hidden with no selected photo; draft cancel preserves stored photo | PASS (automated); physical pending |
+| ICON-17-09 | Shared card header: 48 dp touch controls, localized action descriptions, both themes, no extra icons on read-only card; portrait/landscape manual checks | PASS (automated); physical pending |
+| ICON-17-10 | Maintenance, Expenses, Tools overview titles: bold 24 sp, matching teal icon, original EN/ID text, no new navigation action; portrait/landscape | PASS (automated); physical pending |
+| EXP-17-01 | One primary Add Expense beside heading; narrow/large-font fallback; existing add/cancel behavior | PASS (automated); physical pending |
+| EXP-17-02 | Period/category dropdowns inside summary; shared filtered values and full-report drill-down | PASS (automated); physical pending |
+| EXP-17-03 | One All Expenses link; both layouts retain selected filters and exact source navigation | PASS (automated); physical pending |
+| EXP-17-04 | History card opens Fuel Log and Manual Expenses; wide right pane retains five recent transactions | PASS (automated); physical pending |
+| EXP-17-05 | Adaptive donut legend; both charts retain totals; portrait/landscape reachability, localization, theme | PASS (automated); physical pending |
+
+Interim local run (record icon revision, before the overview-title edits): native regression **PASS 203/203**, release lint **PASS** (Gradle BUILD SUCCESSFUL), host regression **PASS 21/21**, schema comparison unchanged. First combined run: 203/205 native PASS; two title assertions FAILED at `Typeface.DEFAULT_BOLD.isBold` in Robolectric (UiStyleTest and PersonalDashboardTest). Explicit sans-serif Typeface.BOLD still reproduced the two failures: SDK 28 isBold() reads mStyle directly, while Robolectric ShadowLegacyTypeface implements getStyle() from FontDesc. Verified by javap of the installed SDK and shadow. Test the BOLD bit of typeface.style instead; the bold requirement remains unchanged. Final full retry **PASS 205/205** (55 historical, 0 failed/skipped); release lint **PASS 0 errors / 40 warnings**; host **PASS 21/21**; generated schema identical; git diff --check PASS. Commands: `python3 scripts/generate_native_schema.py`, `python3 -m unittest discover -s test/kotlin_migration -v`, `gradle -p kotlin-prototype --offline --continue :app:testDebugUnitTest :app:lintRelease` (JDK 21, Gradle 9.5.0, Android SDK 36). Physical-device checks remain pending, including actual rendered title, large fonts, light/dark, portrait/head-unit navigation and touch reachability. The automated status covers asserted behavior, not physical readability.
+
+Expected artifact: `car_buddy_kotlin_test_0.0.5.17_universal_release.apk`. No repository/data/storage rules changed; no schema/signing/dependency changes. Phase 5 remains open, physical HP/head unit .17 pending. Owner has approved push and polling for this candidate; final physical acceptance remains open.
+
 ## QA run — 2027-01-02, owner-approved UI cleanup pitch
 
 Baseline: main 6570b3d, previous .15 display-only/REG-11 200/200 native PASS. Owner approved all twelve previews, with edit/pause icons inside schedule card. Local implementation and regression were completed at .15; owner now authorizes version-only bump to .16, commit/push to main and CI polling. No schema or calculation changes.
@@ -26,7 +52,7 @@ Actual results (2027-01-02):
 - Release lint PASS — 0 errors, 38 warnings (30 prior warning count; additional unused legacy UI resources). Raw evidence: `app/build/test-results/testDebugUnitTest/TEST-*.xml` and `app/build/reports/lint-results-release.txt` under kotlin-prototype.
 - Automated UI assertions: UI-P01–09 and UI-P12 partial/covered as described above, PASS for exercised paths. UI-P10 and UI-P11 PDF/reminder repository regressions PASS; their visual/control acceptance is BLOCKED pending physical device. All 12 physical portrait/landscape checks, APK signing/size and installation remain BLOCKED/pending owner testing. Owner authorized commit/push of .16 and polling this CI run; expected signed APK `car_buddy_kotlin_test_0.0.5.16_universal_release.apk`. CI results and physical acceptance pending; Phase 5 remains open.
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.16-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.17-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2027-01-02, .15 main lint repair
 

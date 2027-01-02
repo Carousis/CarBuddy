@@ -109,16 +109,13 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
                     refresh()
                 }
             }
-            if (!car.archived && focusedRecord == null)
+            if (!car.archived)
                 ui.recordHeader(card, title, activity.getString(R.string.text_edit_expense_2e469) to editRecord, activity.getString(R.string.text_delete_expense_18164) to deleteRecord)
             else ui.recordHeader(card, title)
             ui.label(card, "${displayDates.format(record.date)} · ${localText.category(record.category)}", 14f, ui.muted)
             ui.label(card, displayCurrency.format(record.amount), 22f, medium = true)
             record.notes?.let { ui.label(card, it) }
-            if (!car.archived && focusedRecord != null) {
-                ui.action(card, activity.getString(R.string.text_edit_expense_2e469), icon = R.drawable.ic_edit, onClick = editRecord)
-                ui.action(card, activity.getString(R.string.text_delete_expense_18164), icon = R.drawable.ic_delete, onClick = deleteRecord)
-            }
+
         }
         if (offset > 0) ui.action(parent, activity.getString(R.string.text_newer_records_91f09)) { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }
         if (records.size > PAGE_SIZE) ui.action(parent, activity.getString(R.string.text_older_records_72fb4)) { offset += PAGE_SIZE; refresh() }

@@ -156,7 +156,19 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
             return@with
         }
         val header = ui.card(parent)
-        ui.label(header, displayDates.format(record.date), 22f, medium = true)
+        val canEdit = record.editable && !car.archived
+        val date = displayDates.format(record.date)
+        if (canEdit) {
+            ui.recordHeader(header, date,
+                activity.getString(R.string.text_edit_service_4b4cc) to { attempt { form(repo, car, record) } },
+                activity.getString(R.string.text_delete_service_686da) to {
+                    confirm(activity.getString(R.string.text_delete_service_19ef8), activity.getString(R.string.text_remove_this_service_its_items_and_linked_c_452ec)) {
+                        repo.delete(car.id, record.id)
+                        back()
+                        refresh()
+                    }
+                }, titleSize = 22f)
+        } else ui.recordHeader(header, date, titleSize = 22f)
         ui.label(header, mileage(record.km), 18f)
         record.workshop?.let { ui.label(header, activity.getString(R.string.text_workshop_arg_08f3c, it)) }
         record.notes?.let { ui.label(header, it) }
@@ -185,16 +197,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
         if (completed.isEmpty()) ui.label(tasks, activity.getString(R.string.text_no_maintenance_linked_bb2cf), color = ui.muted)
         else completed.forEach { ui.label(tasks, it) }
 
-        if (record.editable && !car.archived) {
-            ui.action(parent, activity.getString(R.string.text_edit_service_4b4cc), primary = true, icon = R.drawable.ic_edit) { attempt { form(repo, car, record) } }
-            ui.action(parent, activity.getString(R.string.text_delete_service_686da), icon = R.drawable.ic_delete) {
-                confirm(activity.getString(R.string.text_delete_service_19ef8), activity.getString(R.string.text_remove_this_service_its_items_and_linked_c_452ec)) {
-                    repo.delete(car.id, record.id)
-                    back()
-                    refresh()
-                }
-            }
-        } else ui.label(parent, if (car.archived) activity.getString(R.string.text_archived_vehicle_read_only_0597e) else
+        if (!canEdit) ui.label(parent, if (car.archived) activity.getString(R.string.text_archived_vehicle_read_only_0597e) else
             activity.getString(R.string.text_protected_record_additional_or_inconsisten_b0837), 14f, ui.muted)
     }
 
