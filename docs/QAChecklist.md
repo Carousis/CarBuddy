@@ -2,6 +2,17 @@
 
 Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.15-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
+## QA run — 2027-01-02, .15 main lint repair
+
+Baseline: [main CI #66](https://github.com/Carousis/CarBuddy/actions/runs/53232832985), commit `d5732015972f0d0725fc21b00e767db75d755fb5`. Archived 33 test XML files confirm 190/190 PASS (0 failed/errors/skipped), including all three #65 failures. Lint: 50 errors, 24 warnings; signed APK skipped.
+
+| Case | Expected | Repair / verification |
+|---|---|---|
+| LOC-003 | Format argument types match EN/ID resources; expenses, fuel samples, backup preview, diagnostics, notifications and PDF format counts without exceptions or numeric narrowing | Full archived lint report: 25 mismatches in 14 resources, reported once per locale. Correct 24 integer/Long positions to %d and explicitly stringify font scale (preserves precision). Host resource guard expanded to cover all 24 numeric positions. Android regression includes EN/ID page counts, Long.MAX_VALUE and exact font-scale text. |
+| LOC-001 / UI-009 / UI-010 | Indonesian text and both adaptive rotation workflows | PASS in #66 archived XML; rerun pending after lint repair. |
+
+Host 21/21 PASS; schema unchanged; all 50 reported errors addressed in source, lint rerun NOT RUN locally. Nonblocking warnings retained; no suppression or lint configuration edits. Android tests, signed APK, physical acceptance pending. No CI polling.
+
 ## QA run — 2027-01-02, .15 main CI regression repair
 
 Baseline: [main CI #65](https://github.com/Carousis/CarBuddy/actions/runs/53232252906), commit `cd1e1cc854eafb490aa5349011e6f1de27924917`: debug/release Kotlin compilation PASS; host 21/21 PASS; Android tests 187/190 PASS; signed APK skipped.

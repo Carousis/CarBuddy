@@ -31,6 +31,11 @@ Candidate .15 (first regional checkpoint) implements configured display currency
 - Two existing rotation tests failed because the locale Context copied screen qualifiers. Override locale only and retain the original Context when following a supported system locale. Keep existing regression assertions.
 - Host 21/21 PASS; native rerun, lint, signed APK and device checks pending. No version, storage or workflow change.
 
+## Main build #66 lint follow-up
+- Archived native tests 190/190 PASS, including localization and both rotation regressions. Release lint failed on 50 StringFormatMatches errors, 24 warnings.
+- Correct 24 integer/Long placeholder positions in 14 resources across EN/ID; explicitly format the font-scale float as text to preserve previous precision. Keep already formatted amounts and dimensions as strings. Host format guard and native regression assertions extended; no lint suppression, schema or version changes.
+- Host 21/21 PASS; Android lint rerun and signed APK pending; no CI polling.
+
 ## Remaining validation
 1. Main CI regression, lint and signed release. Do not poll CI.
 2. Review residual English in special errors, diagnostics, generated descriptions and stored legacy values. Pseudo-locale and complete device UI visual pass not yet performed; review actual rendered widths, including landscape head unit and enlarged text.

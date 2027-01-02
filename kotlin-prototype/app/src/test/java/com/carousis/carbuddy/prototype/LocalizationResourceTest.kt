@@ -27,6 +27,11 @@ class LocalizationResourceTest {
             assertEquals(context.resources.configuration.orientation, id.resources.configuration.orientation)
             assertEquals("Terlambat", ResourceText(id).label(DashboardStatus.OVERDUE))
             assertEquals("Catat BBM", id.getString(R.string.text_record_fuel_5f1a8))
+            assertEquals("Halaman 3", id.getString(R.string.text_page_arg_6654d, 3))
+            assertEquals("RAM total: 9223372036854775807 MiB; tersedia: 0 MiB",
+                id.getString(R.string.text_device_ram_total_arg_mib_available_arg_mib_5ed61, Long.MAX_VALUE, 0L))
+            assertEquals("Layar: 800 x 480 px; 400 x 240 dp; skala font 1.15",
+                id.getString(R.string.text_app_display_arg_x_arg_px_arg_x_arg_dp_font_95f25, 800, 480, 400, 240, 1.15f.toString()))
             assertEquals("Oli Mesin".lowercase(), ResourceText(id).scheduleName("00000000-0000-4000-8000-000000000101", "Engine oil").lowercase())
             assertEquals("Custom oil service", ResourceText(id).scheduleName("00000000-0000-4000-8000-000000000101", "Custom oil service"))
             assertEquals("Engine oil", ResourceText(id).scheduleName(null, "Engine oil"))
@@ -36,7 +41,11 @@ class LocalizationResourceTest {
             assertEquals(20001L, units.readMl(units.volumeInput(20001L)!!))
             assertEquals("USD", prefs.currency().code)
             prefs.setLanguage("en")
-            assertEquals("Overdue", ResourceText(prefs.localizedContext(context)).label(DashboardStatus.OVERDUE))
+            val en = prefs.localizedContext(context)
+            assertEquals("Overdue", ResourceText(en).label(DashboardStatus.OVERDUE))
+            assertEquals("Page 3", en.getString(R.string.text_page_arg_6654d, 3))
+            assertEquals("Device RAM total: 9223372036854775807 MiB; available: 0 MiB",
+                en.getString(R.string.text_device_ram_total_arg_mib_available_arg_mib_5ed61, Long.MAX_VALUE, 0L))
             assertEquals("\$10,000.00", prefs.currency().format(10000L))
             assertEquals(DistanceUnit.MI, prefs.units().distance)
             assertEquals(VolumeUnit.UK_GALLON, prefs.units().volume)

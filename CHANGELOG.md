@@ -4,6 +4,7 @@ All notable project changes are documented here. This is an unreleased technical
 
 ## 0.0.5.15 — Regional settings checkpoint (candidate)
 
+- CI #66: all 190 Android tests pass, including previous locale and rotation regressions. Fix 25 mismatched format arguments in 14 EN/ID resources; integer/Long use %d, diagnostic font scale remains text. Lint stays enabled; rerun pending.
 - CI #65 main regression fix: use Android Indonesian resource qualifier `values-in` and override only the locale, keeping normal system resources when appropriate. Retain all three failed-test assertions; host checks pass, native rerun pending.
 - CI #63 compilation fix: format BigInteger fuel aggregates without narrowing to Long; pass localized Context to the PDF print adapter. Add overflow/locale regression and localized print failure fallback; host 21/21 PASS, Android rerun pending.
 

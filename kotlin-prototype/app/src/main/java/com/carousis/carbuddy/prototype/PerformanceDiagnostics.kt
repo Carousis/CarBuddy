@@ -60,7 +60,7 @@ internal class PerformanceDiagnostics(
             appendLine(activity.getString(R.string.text_carbuddy_performance_diagnostics_6238a))
             appendLine(activity.getString(R.string.text_version_cecdc) + activity.packageManager.getPackageInfo(activity.packageName, 0).versionName)
             appendLine(activity.getString(R.string.text_device_arg_arg_android_arg_api_arg_9cedf, Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT))
-            appendLine(activity.getString(R.string.text_app_display_arg_x_arg_px_arg_x_arg_dp_font_95f25, metrics.widthPixels, metrics.heightPixels, config.screenWidthDp, config.screenHeightDp, config.fontScale))
+            appendLine(activity.getString(R.string.text_app_display_arg_x_arg_px_arg_x_arg_dp_font_95f25, metrics.widthPixels, metrics.heightPixels, config.screenWidthDp, config.screenHeightDp, config.fontScale.toString()))
             appendLine(activity.getString(R.string.text_device_ram_total_arg_mib_available_arg_mib_5ed61, memory.totalMem / 1048576, memory.availMem / 1048576))
             appendLine(activity.getString(R.string.text_process_pss_arg_kib_java_heap_used_arg_kib_925e9, pssLabel(pss()), (runtime.totalMemory() - runtime.freeMemory()) / 1024, runCatching { (Debug.getNativeHeapAllocatedSize() / 1024).toString() }.getOrDefault(activity.getString(R.string.text_unavailable_2c9c1))))
             appendLine(activity.getString(R.string.text_process_startup_to_first_draw_arg_a2700, startupMs?.let { "$it ms" } ?: "Not recorded"))

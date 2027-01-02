@@ -1,5 +1,9 @@
 # CarBuddy agent instructions
 
+## Current authority — .15 main lint repair (2027-01-02)
+
+Owner reported CI #66 failed. Archived XML confirms all 190 Android tests passed; lint reported 50 StringFormatMatches errors (25 format arguments duplicated in EN/ID across 14 strings) and 24 nonblocking warnings. Match integer/Long placeholders to %d; preserve diagnostic font scale via explicit text. Keep lint enabled, .15 and main only, with no schema, signing, workflow or calculation changes. No CI polling.
+
 ## Current authority — .15 main CI regression repair (2027-01-02)
 
 Owner merged localization and authorized fixing main CI #65 (run 53232252906). Kotlin compilation succeeded; 187/190 Android tests passed. Use Android legacy Indonesian resource qualifier and a locale-only Context override (original Context for supported System language) to preserve adaptive layout. Keep .15, main only, no schema, business logic, signing, dependency or workflow changes; no CI polling. See QA checklist for verification. Earlier feature-branch restrictions are historical.
