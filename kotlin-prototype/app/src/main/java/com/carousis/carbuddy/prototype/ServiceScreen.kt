@@ -138,13 +138,12 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
         }
         if (records.isEmpty()) ui.label(parent, activity.getString(R.string.text_no_service_records_yet_4efac), color = ui.muted)
         for (record in records.take(PAGE_SIZE)) {
-            val card = ui.card(parent)
+            val card = ui.linkedCard(parent, activity.getString(R.string.text_view_service_record_3eca1) + ": " + displayDates.format(record.date) + " · " + mileage(record.km) + " · " + safeTotal(record.items)) { detailId = record.id; fromHistory = true; refresh() }
             ui.label(card, "${displayDates.format(record.date)} · ${mileage(record.km)}", 18f, medium = true)
             record.workshop?.let { ui.label(card, it, 16f) }
             ui.label(card, safeTotal(record.items), 18f, medium = true)
             ui.label(card, "${resources.getQuantityString(R.plurals.service_items, record.items.size, record.items.size)} · ${resources.getQuantityString(R.plurals.maintenance_tasks, record.scheduleIds.size, record.scheduleIds.size)}", 14f, ui.muted)
             if (!record.editable) ui.label(card, activity.getString(R.string.text_protected_record_d12f9), 14f, ui.muted)
-            ui.action(card, activity.getString(R.string.text_view_service_record_3eca1), icon = R.drawable.ic_forward) { detailId = record.id; fromHistory = true; refresh() }
         }
         if (offset > 0) ui.action(parent, activity.getString(R.string.text_newer_records_91f09)) { offset = (offset - PAGE_SIZE).coerceAtLeast(0); refresh() }
         if (records.size > PAGE_SIZE) ui.action(parent, activity.getString(R.string.text_older_records_72fb4)) { offset += PAGE_SIZE; refresh() }
@@ -229,6 +228,8 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
         }
         fun addItem(item: ServiceItem?) {
             val card = ui.card(rows)
+            val itemHeader = ui.row(card).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
+            ui.label(itemHeader, activity.getString(R.string.ui_service_item), 18f, medium = true).layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             val name = field(card, activity.getString(R.string.text_description_b5bba), item?.name)
             ui.label(card, activity.getString(R.string.text_category_a3c68), 14f, medium = true)
             val category = Spinner(this).apply {
@@ -265,7 +266,7 @@ internal class ServiceScreen(private val activity: MainActivity, private val ref
                 override fun onNothingSelected(parent: AdapterView<*>?) = showTotal()
             }
             listOf(name, quantity, price).forEach { it.addTextChangedListener(watcher) }
-            ui.action(card, activity.getString(R.string.text_remove_item_76ecb), icon = R.drawable.ic_delete) { fields.remove(row); rows.removeView(card); showTotal() }
+            ui.iconAction(itemHeader, activity.getString(R.string.text_remove_item_76ecb), R.drawable.ic_delete) { fields.remove(row); rows.removeView(card); showTotal() }
             showTotal()
         }
         ui.action(content, activity.getString(R.string.text_add_item_5bcf4), icon = R.drawable.ic_add) { addItem(null) }

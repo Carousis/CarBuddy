@@ -1,5 +1,9 @@
 # CarBuddy agent instructions
 
+## Current authority — owner-approved native UI cleanup (2027-01-02)
+
+Owner approved all twelve UI pitch previews, with explicit revision: schedule edit and pause/play icons must sit alongside the schedule name inside its card, not in navigation header or overflow. Keep local native Views, theme, Home shortcuts, all underlying actions/data and display-only regional rules. Apply compact subpage headers/landscape rail, collapsible completion history and one snooze dialog, tappable service/expense records, item delete icon, editable category with dropdown, no repeated fuel status, consistent odometer wording, distinct regional settings, single Service Book form Back, and notification Advanced grouping. No new functionality, schema, dependencies, app ID or signing. Owner subsequently approved version .16, commit and push to main, and explicitly requests polling this CI run. No further changes to production code or phase advancement. Host 21/21 PASS, native 202/202 PASS (55 historical), release lint 0 errors/38 warnings, generated schema unchanged; see QA checklist. Physical portrait/head-unit acceptance and signed APK remain pending.
+
 ## Current authority — .15 final display-only / REG-11 commit (2027-01-02)
 
 Owner explicitly authorized committing and pushing the tested display-only and REG-11 changes to main, retaining version .15. Local verified native 200/200 PASS, host 21/21 PASS and release lint 0 errors/30 warnings; physical acceptance remains pending. Next audit native UI for redundant controls, repeated information and portrait/landscape navigation; recommendations only until owner approves implementation. No CI polling or Phase 5 closure.

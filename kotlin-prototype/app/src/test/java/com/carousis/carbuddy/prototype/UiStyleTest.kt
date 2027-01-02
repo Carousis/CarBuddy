@@ -52,4 +52,23 @@ class UiStyleTest {
             assertEquals(2, clicks)
         }
     }
+    @Test fun linkedCardHasOneAccessibleAction() {
+        val context = RuntimeEnvironment.getApplication()
+        for (dark in listOf(false, true)) {
+            val ui = UiStyle(context, dark)
+            val parent = LinearLayout(context)
+            var clicks = 0
+            val content = ui.linkedCard(parent, "Open record: Fuel") { clicks++ }
+            ui.label(content, "Fuel")
+            val card = parent.getChildAt(0)
+            assertEquals("Open record: Fuel", card.contentDescription)
+            assertTrue(card.isClickable)
+            assertTrue(card.isFocusable)
+            assertTrue(card.performClick())
+            assertEquals(1, clicks)
+            assertEquals(1, parent.childCount)
+            assertTrue(content.getChildAt(0) !is android.widget.Button)
+        }
+    }
+
 }

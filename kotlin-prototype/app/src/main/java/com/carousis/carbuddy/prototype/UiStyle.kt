@@ -148,6 +148,32 @@ internal class UiStyle(private val context: Context, val dark: Boolean) {
             }
         }
 
+    // A single selectable card, including its visible chevron, replaces a second navigation button.
+    fun linkedCard(parent: LinearLayout, title: String, compact: Boolean = false,
+                   onClick: () -> Unit): LinearLayout {
+        val card = card(parent, compact)
+        card.foreground = RippleDrawable(ColorStateList.valueOf((accentText and 0x00FFFFFF) or 0x24000000),
+            null, shape(android.graphics.Color.WHITE, dimension(R.dimen.card_radius)))
+        card.contentDescription = title
+        card.isFocusable = true
+        card.setOnClickListener { onClick() }
+        val row = row(card).apply { gravity = Gravity.CENTER_VERTICAL }
+        val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        row.addView(content, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(android.widget.ImageView(context).apply {
+            setImageResource(R.drawable.ic_forward)
+            imageTintList = ColorStateList.valueOf(muted)
+            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(dp(24), dp(24)))
+        return content
+    }
+
+    fun settingAction(parent: LinearLayout, title: String, onClick: () -> Unit) =
+        action(parent, title, onClick = onClick).apply {
+            gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            setCompoundDrawablesRelative(null, null, actionIcon(R.drawable.ic_forward, 20, textColors), null)
+        }
+
     fun pageHeader(parent: LinearLayout, title: String, backLabel: String = context.getString(R.string.text_back_b52b3), back: () -> Unit) {
         val row = row(parent).apply { gravity = Gravity.CENTER_VERTICAL }
         iconAction(row, backLabel, R.drawable.ic_back, onClick = back).apply {

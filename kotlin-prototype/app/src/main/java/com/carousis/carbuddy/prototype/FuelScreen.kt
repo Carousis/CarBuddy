@@ -135,11 +135,19 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
             }
             val colors = chartPalette(ui)
             if (stats.estimates.longTerm.kmPerLiter == null && stats.estimates.recent.kmPerLiter == null) {
-                ui.label(summary, activity.getString(R.string.text_insufficient_data_0da1c), 18f, medium = true)
-                ui.label(summary, activity.getString(R.string.text_confidence_arg_400bf, localText.label(stats.estimates.longTerm.confidence)), 14f, ui.muted)
+                ui.label(summary, activity.getString(R.string.text_collecting_data_e6976), 18f, medium = true)
+                ui.label(summary, activity.getString(R.string.text_insufficient_data_0da1c), 14f, ui.muted)
                 if (estimationDetails) {
-                    showEstimate(activity.getString(R.string.text_long_term_0684e), stats.estimates.longTerm, colors[0])
-                    showEstimate(activity.getString(R.string.text_recent_76eec), stats.estimates.recent, colors[1])
+                    for ((name, estimate) in listOf(
+                        getString(R.string.text_long_term_0684e) to stats.estimates.longTerm,
+                        getString(R.string.text_recent_76eec) to stats.estimates.recent
+                    )) {
+                        if (estimate.intervals > 0) {
+                            ui.label(summary, name, 14f, ui.muted, medium = true)
+                            ui.label(summary, getString(R.string.text_sample_arg_arg_arg_intervals_16d17,
+                                displayUnits.km(estimate.distanceKm), displayUnits.fuel(estimate.volumeMl), estimate.intervals), 14f, ui.muted)
+                        }
+                    }
                 }
             } else {
                 showEstimate(activity.getString(R.string.text_long_term_0684e), stats.estimates.longTerm, colors[0])
@@ -160,8 +168,8 @@ internal class FuelScreen(private val activity: MainActivity, private val refres
                 }
             }
             val trend = stats.trend
-            ui.label(summary, activity.getString(R.string.text_estimated_arg_adaptive_trend_ed2ee, displayUnits.efficiencySymbol), 18f, medium = true)
             if (trend.any { it.estimate != null || it.recentEstimate != null }) {
+                ui.label(summary, activity.getString(R.string.text_estimated_arg_adaptive_trend_ed2ee, displayUnits.efficiencySymbol), 18f, medium = true)
                 summary.addView(DashboardChart(this, ui, DashboardChart.Kind.LINE,
                     trend.map { displayDates.format(it.date) }, trend.map { displayUnits.efficiencyValue(it.estimate)?.toFloat() },
                     comparisonValues = trend.map { displayUnits.efficiencyValue(it.recentEstimate)?.toFloat() }).apply {

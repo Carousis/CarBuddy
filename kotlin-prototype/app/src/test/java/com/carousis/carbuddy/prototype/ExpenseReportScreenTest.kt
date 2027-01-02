@@ -34,7 +34,7 @@ class ExpenseReportScreenTest {
                 val activity = controller.get()
                 fun viewsNow() = views(activity.window.decorView)
                 fun click(text: String) {
-                    viewsNow().first { it.isEnabled && ((it is Button && it.text.toString() == text) || (it is android.widget.ImageButton && it.contentDescription == text)) }.performClick()
+                    viewsNow().first { it.isEnabled && ((it is Button && it.text.toString() == text) || (it.isClickable && (it.contentDescription == text || it.contentDescription?.toString()?.startsWith(text + ": ") == true))) }.performClick()
                     shadowOf(Looper.getMainLooper()).idle()
                 }
                 fun hasText(text: String) = viewsNow().filterIsInstance<TextView>().any { it.text.toString() == text }
@@ -45,12 +45,19 @@ class ExpenseReportScreenTest {
                 assertFalse(hasText("A One"))
                 val fields = viewsNow().filterIsInstance<EditText>().toList()
                 assertEquals(DateDisplayFormat.DEFAULT.format(today()), fields[0].text.toString())
-                fields[1].setText("Parking")
+                val parkingIndex = Store(context).use { it.expenses.categories().indexOf("Parking") }
+                assertTrue(parkingIndex >= 0)
+                click("Choose category")
+                val list = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().listView
+                assertTrue(list.performItemClick(null, parkingIndex, list.adapter.getItemId(parkingIndex)))
+                shadowOf(Looper.getMainLooper()).idle()
+                assertEquals("Parking", fields[1].text.toString())
                 fields[2].setText("Mall parking")
                 fields[3].setText("5000")
                 click("Save Expense")
                 assertTrue(hasText("Mall parking"))
                 Store(context).use {
+                    assertEquals("Parking", it.expenses.history(id).single().category)
                     assertEquals(5000L, it.expenses.history(id).single().amount)
                     assertEquals(100L, it.cars().single().km!!)
                 }
@@ -62,8 +69,11 @@ class ExpenseReportScreenTest {
                 assertFalse(hasText("A One"))
                 click("Edit Expense")
                 assertFalse(hasText("A One"))
-                viewsNow().filterIsInstance<EditText>().toList()[3].setText("6000")
+                val editFields = viewsNow().filterIsInstance<EditText>().toList()
+                editFields[1].setText("Custom parking")
+                editFields[3].setText("6000")
                 click("Save Expense")
+                Store(context).use { assertEquals("Custom parking", it.expenses.history(id).single().category) }
                 click("Back")
                 assertTrue(hasText("Rp6,000"))
                 click("View statistics")
@@ -91,7 +101,7 @@ class ExpenseReportScreenTest {
                 fun click(text: String) {
                     views(activity.window.decorView).first { it.isEnabled &&
                         ((it is Button && it.text.toString() == text) ||
-                            (it is android.widget.ImageButton && it.contentDescription == text)) }.performClick()
+                            (it.isClickable && (it.contentDescription == text || it.contentDescription?.toString()?.startsWith(text + ": ") == true))) }.performClick()
                     shadowOf(Looper.getMainLooper()).idle()
                 }
                 click("Settings")
@@ -126,7 +136,7 @@ class ExpenseReportScreenTest {
                 fun click(label: String) {
                     views(activity.window.decorView).first { it.isEnabled &&
                         ((it is Button && it.text.toString() == label) ||
-                            (it is android.widget.ImageButton && it.contentDescription == label)) }.performClick()
+                            (it.isClickable && (it.contentDescription == label || it.contentDescription?.toString()?.startsWith(label + ": ") == true))) }.performClick()
                     shadowOf(Looper.getMainLooper()).idle()
                 }
                 click("Settings")
@@ -179,7 +189,7 @@ class ExpenseReportScreenTest {
                         val label = activity.getString(resource)
                         views(activity.window.decorView).first {
                             it.isEnabled && ((it is Button && it.text.toString() == label) ||
-                                (it is android.widget.ImageButton && it.contentDescription == label))
+                                (it.isClickable && (it.contentDescription == label || it.contentDescription?.toString()?.startsWith(label + ": ") == true)))
                         }.performClick()
                         shadowOf(Looper.getMainLooper()).idle()
                     }

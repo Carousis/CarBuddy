@@ -133,14 +133,25 @@ internal class ExpenseScreen(private val activity: MainActivity, private val ref
         val date = dateField(content, activity.getString(R.string.text_expense_date_cb2b1), record?.date ?: today())
         var chosenCanonical = record?.category
         var chosenDisplay = chosenCanonical?.let(localText::category)
-        val category = field(content, activity.getString(R.string.text_category_b1e97), chosenDisplay)
-        ui.action(content, activity.getString(R.string.text_choose_category_a23ef), icon = R.drawable.ic_filter) {
-            val names = repo.categories()
-            AlertDialog.Builder(this).setTitle(activity.getString(R.string.text_choose_category_a23ef)).setItems(names.map(localText::category).toTypedArray()) { _, index ->
-                chosenCanonical = names[index]
-                chosenDisplay = localText.category(names[index])
-                category.setText(chosenDisplay)
-            }.show()
+        ui.label(content, activity.getString(R.string.text_category_b1e97), 14f, medium = true)
+        val categoryRow = ui.row(content).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
+        val names = repo.categories()
+        val category = android.widget.EditText(this).apply {
+            minimumHeight = ui.dp(48)
+            setTextColor(ui.primaryText)
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            setText(chosenDisplay.orEmpty())
+        }
+        categoryRow.addView(category, LinearLayout.LayoutParams(0, -2, 1f))
+        ui.iconAction(categoryRow, activity.getString(R.string.text_choose_category_a23ef), R.drawable.ic_expand) {
+            // Full list, even when the editable field already contains a category.
+            AlertDialog.Builder(this).setTitle(activity.getString(R.string.text_choose_category_a23ef))
+                .setItems(names.map(localText::category).toTypedArray()) { _, index ->
+                    chosenCanonical = names[index]
+                    chosenDisplay = localText.category(names[index])
+                    category.setText(chosenDisplay)
+                }.show()
         }
         ui.label(content, activity.getString(R.string.text_type_a_new_category_to_save_it_for_later_u_8f677), 14f, ui.muted)
         val description = field(content, activity.getString(R.string.text_description_b5bba), record?.description)

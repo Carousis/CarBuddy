@@ -1,6 +1,32 @@
 # CarBuddy QA Checklist
 
-Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.15-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
+## QA run — 2027-01-02, owner-approved UI cleanup pitch
+
+Baseline: main 6570b3d, previous .15 display-only/REG-11 200/200 native PASS. Owner approved all twelve previews, with edit/pause icons inside schedule card. Local implementation and regression were completed at .15; owner now authorizes version-only bump to .16, commit/push to main and CI polling. No schema or calculation changes.
+
+| ID | Scenario / expected | Verification |
+|---|---|---|
+| UI-P01 | Root branding/settings preserved; child header has only Back/title; Settings no self-link; Back returns to appropriate page; Home shortcuts retained | Automated PASS (navigation); physical BLOCKED |
+| UI-P02 | Schedule card edit and pause/play targeted to same schedule; confirm/cancel; snooze preset/custom/cancel from one entry; history expand and correct/remove/open service | Automated PASS; physical BLOCKED |
+| UI-P03 | Service History card opens exact original record; no separate View Service Record; archived/protected records remain read-only | Automated PASS for exercised paths; physical BLOCKED |
+| UI-P04 | Item delete icon removes only selected row; add, category, price, linked purchase, total, Save/Cancel and dirty guard unchanged | Automated PASS for exercised paths; physical BLOCKED |
+| UI-P05 | Expense report transaction card opens correct original source; paging/filter/statistics and incomplete costs retained | Automated PASS for exercised paths; physical BLOCKED |
+| UI-P06 | Category editable; dropdown selects stored canonical category, also allow custom type; Save/Cancel | Automated PASS for exercised paths; physical BLOCKED |
+| UI-P07 | Both estimates unavailable: single Collecting data status, no empty chart heading; samples/reset retained; valid estimates unchanged | Automated PASS for exercised paths; physical BLOCKED |
+| UI-P08 | Odometer History action labelled Update odometer; same form/save, correction protection | Automated PASS for exercised paths; physical BLOCKED |
+| UI-P09 | Settings distinct Appearance/Regional groups, localized labels; car profile edit icon/create; display-only numbers, backup/restore unchanged | Automated PASS for exercised paths; physical BLOCKED |
+| UI-P10 | Service Book options single Back; preview/save/open/share/print still reachable | PDF regression PASS; visual BLOCKED |
+| UI-P11 | Enabled notification controls visible; permission remedy visible; Advanced OS/test remains reachable; scheduling unaffected | Reminder regression PASS; visual BLOCKED |
+| UI-P12 | Portrait bottom nav, landscape rail and existing adaptive overview panes; compact contextual heading, no clipping at narrow/large fonts | Rotation regression PASS; physical HP/head unit BLOCKED |
+
+Actual results (2027-01-02):
+- Host: `python3 -m unittest discover -s test/kotlin_migration -v` — 21/21 PASS. `python3 scripts/generate_native_schema.py` — 14 tables, 11 indexes, 10 templates; generated schema-v4.sql identical. `git diff --check` PASS.
+- First native run: 201/202 PASS; one UI test `MaintenanceScreenTest.recordServiceFromHomeRequiresMileageAndKeepsUnknownCost` failed with NoSuchElementException because it attempted to open a linked service before expanding newly collapsed completion history. Updated the test to assert collapsed state, expand history and open the same exact original record; retained all repository/record assertions. Added assertions for category picker/custom category, service item removal and Settings/odometer labels.
+- Final native: `gradle -p kotlin-prototype --no-daemon --offline :app:testDebugUnitTest :app:lintRelease --continue` — BUILD SUCCESSFUL (3m 29s), 202/202 PASS across 34 XML suites, 0 failures, errors or skipped; all 55 historical record tests PASS. New tests: schedule icon grouping/edit, confirmed disable/enable/snooze/cancel; linked-card accessible click in both themes. Existing portrait/landscape rotation, report drill-down, service form, regional/REG-11, backup/restore and reminder regression also PASS. Debug/release/test compilation PASS.
+- Release lint PASS — 0 errors, 38 warnings (30 prior warning count; additional unused legacy UI resources). Raw evidence: `app/build/test-results/testDebugUnitTest/TEST-*.xml` and `app/build/reports/lint-results-release.txt` under kotlin-prototype.
+- Automated UI assertions: UI-P01–09 and UI-P12 partial/covered as described above, PASS for exercised paths. UI-P10 and UI-P11 PDF/reminder repository regressions PASS; their visual/control acceptance is BLOCKED pending physical device. All 12 physical portrait/landscape checks, APK signing/size and installation remain BLOCKED/pending owner testing. Owner authorized commit/push of .16 and polling this CI run; expected signed APK `car_buddy_kotlin_test_0.0.5.16_universal_release.apk`. CI results and physical acceptance pending; Phase 5 remains open.
+
+Canonical QA test plan and runnable checklist for **native Kotlin / Android Views**, branch `main` (personal core; OBD deferred). Historical Phase 1–5 runs used `migration/kotlin-native`. Baseline candidate: 0.0.5.16-kotlin. This retrospectively consolidates the implemented feature checkpoints from foundation through Phase 2.6 and preserves the future product test plan separately below. English matches app labels.
 
 ## QA run — 2027-01-02, .15 main lint repair
 

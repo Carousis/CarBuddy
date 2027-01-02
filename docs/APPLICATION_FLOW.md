@@ -1,5 +1,9 @@
 # Application flow
 
+## UI cleanup — approved 2027-01-02
+
+The latest UI pitch supersedes prior button placements below. Subpages use contextual Back/title; root navigation and Home shortcuts remain. Maintenance detail → card pencil to edit, pause/play to disable/enable (confirmation), Snooze settings → preset/custom or cancel existing snooze; Completion history expands on demand and after Quick Complete. Linked completion / Service History / Expense Report cards open the exact original record by tapping their surface. Manual Expense category is one editable input with saved-category picker; Record Service item removal is an icon. Settings → Regional settings contains date, language, distance, volume and currency; appearance keeps theme. Notifications exposes timing controls, with advanced OS/test actions grouped. Odometer History → Update odometer. Service Book options has one Back; PDF export actions remain separate.
+
 English-first minimal Material 3, responsive portrait layouts and dark/light themes. No sign-in or online onboarding. Use straightforward forms with clear labels, optional fields and visible validation. All mock data are conceptual, not production defaults.
 
 ## Entry and navigation

@@ -76,7 +76,7 @@ class PersonalDashboardTest {
             org.junit.Assert.assertNotNull(settings.drawable)
             assertEquals((48 * activity.resources.displayMetrics.density + 0.5f).toInt(), settings.layoutParams.width)
             assertTrue(settings.performClick())
-            assertTrue(views(content()).filterIsInstance<Button>().any { it.text.toString() == "Edit Car Profile" })
+            assertTrue(views(content()).any { it is android.widget.ImageButton && it.contentDescription == "Edit Car Profile" })
             assertTrue(views(content()).filterIsInstance<TextView>().any { it.text.toString() == "Suzuki Aerio" })
         } finally {
             controller.pause().stop().destroy()
@@ -103,7 +103,7 @@ class PersonalDashboardTest {
                 fun named(label: String) = views(content()).filterIsInstance<TextView>()
                     .first { it.text.toString() == label }
                 fun click(label: String) {
-                    assertTrue(views(content()).first { it.isEnabled && ((it is Button && it.text.toString() == label) || (it is android.widget.ImageButton && it.contentDescription == label)) }.performClick())
+                    assertTrue(views(content()).first { it.isEnabled && ((it is Button && it.text.toString() == label) || (it.isClickable && (it.contentDescription == label || it.contentDescription?.toString()?.startsWith(label + ": ") == true))) }.performClick())
                     shadowOf(Looper.getMainLooper()).idle()
                 }
                 fun choose(index: Int) {
@@ -168,7 +168,7 @@ class PersonalDashboardTest {
                 rotate("w640dp-h360dp-land")
                 separate(named("Total expenses"), named("Recent transactions"))
                 assertEquals(2, views(content()).filterIsInstance<DashboardChart>().count())
-                assertEquals(5, views(content()).filterIsInstance<Button>().count { it.text.toString() == "Open record" })
+                assertEquals(5, views(content()).count { it.isClickable && it.contentDescription?.toString()?.startsWith("Open record: ") == true })
                 named("Rp30,000")
                 click("Category: All")
                 choose(3)
@@ -182,7 +182,7 @@ class PersonalDashboardTest {
                 named("Edit Expense")
                 click("Back")
                 click("All Expenses")
-                assertEquals(6, views(content()).filterIsInstance<Button>().count { it.text.toString() == "Open record" })
+                assertEquals(6, views(content()).count { it.isClickable && it.contentDescription?.toString()?.startsWith("Open record: ") == true })
                 Store(context).use { store ->
                     assertEquals(6, store.expenses.history(id).size)
                     assertEquals(2, store.maintenance.schedules(id).size)

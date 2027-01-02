@@ -36,7 +36,7 @@ class FuelScreenTest {
                 val activity = controller.get()
                 fun root() = activity.window.decorView
                 fun click(text: String) {
-                    views(root()).first { (it is Button && it.text.toString() == text) || (it is android.widget.ImageButton && it.contentDescription == text) }.performClick()
+                    views(root()).first { (it is Button && it.text.toString() == text) || (it.isClickable && (it.contentDescription == text || it.contentDescription?.toString()?.startsWith(text + ": ") == true)) }.performClick()
                     shadowOf(Looper.getMainLooper()).idle()
                 }
                 click("Expenses")
@@ -108,7 +108,9 @@ class FuelScreenTest {
                 click("Reset Fuel Estimation")
                 ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
                 shadowOf(Looper.getMainLooper()).idle()
-                assertTrue(has("Confidence: Collecting data"))
+                assertTrue(has("Collecting data"))
+                assertEquals(1, views(root).filterIsInstance<TextView>().count { it.text.toString() == "Collecting data" })
+                assertFalse(has("Confidence: Collecting data"))
                 assertTrue(has("Spending: Rp200,000"))
                 Store(context).use { store ->
                     assertEquals(2, store.fuel.history(car).size)
@@ -141,7 +143,7 @@ class FuelScreenTest {
                     val text = activity.getString(label)
                     views(activity.window.decorView).first {
                         (it is Button && it.text.toString() == text) ||
-                            (it is android.widget.ImageButton && it.contentDescription == text)
+                            (it.isClickable && (it.contentDescription == text || it.contentDescription?.toString()?.startsWith(text + ": ") == true))
                     }.performClick()
                     shadowOf(Looper.getMainLooper()).idle()
                 }

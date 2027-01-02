@@ -1,5 +1,7 @@
 # Localization and regional settings (owner-approved display-only revision 2027-01-02)
 
+Owner-approved UI cleanup (2027-01-02): the existing date, language, distance, volume and currency controls are grouped under Settings → Regional settings. Appearance contains theme. All display-only semantics and canonical-value guarantees below remain unchanged; independent Fuel Efficiency remains removed.
+
 **Current contract:** revised by owner on 2027-01-02 after .15 localization acceptance. The historical .15 checkpoints below describe the implementation at that time, not the desired unit behavior. Owner subsequently approved implementation and automatic efficiency labels from Distance and Volume; local .15 candidate only, no commit/push/CI polling.
 
 ## Contract

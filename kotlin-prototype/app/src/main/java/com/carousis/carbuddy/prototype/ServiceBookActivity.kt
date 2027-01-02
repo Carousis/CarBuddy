@@ -107,10 +107,9 @@ class ServiceBookActivity : Activity() {
         previewImage?.recycle()
         previewImage = null
         val root = body()
-        ui.label(root, this@ServiceBookActivity.getString(R.string.text_service_book_pdf_633ce), 28f, medium = true)
+        ui.pageHeader(root, getString(R.string.text_service_book_pdf_633ce)) { finish() }
         if (cars.isEmpty()) {
             ui.label(root, this@ServiceBookActivity.getString(R.string.text_add_a_vehicle_to_create_a_service_book_7e2c1), color = ui.muted)
-            ui.action(root, this@ServiceBookActivity.getString(R.string.text_back_b52b3), icon = R.drawable.ic_back) { finish() }
             return
         }
         val card = ui.card(root)
@@ -146,7 +145,6 @@ class ServiceBookActivity : Activity() {
         photoBox = check(sections, this@ServiceBookActivity.getString(R.string.text_vehicle_photo_751f0), photo)
         ui.label(root, this@ServiceBookActivity.getString(R.string.text_the_pdf_may_contain_private_vehicle_inform_13943), 14f, ui.muted)
         ui.action(root, this@ServiceBookActivity.getString(R.string.text_generate_preview_bc6b3), primary = true, icon = R.drawable.ic_document) { generate() }
-        ui.action(root, this@ServiceBookActivity.getString(R.string.text_back_b52b3), icon = R.drawable.ic_back) { finish() }
     }
 
     private fun check(parent: LinearLayout, label: String, checked: Boolean) = CheckBox(this).apply {

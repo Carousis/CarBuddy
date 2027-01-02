@@ -2,6 +2,13 @@
 
 All notable project changes are documented here. This is an unreleased technical prototype, not a stable software release.
 
+## 0.0.5.16 — Owner-approved UI cleanup (candidate)
+
+- Compact contextual Back/title for subpages and Settings; keep Home shortcuts, tabs/landscape rail and dashboard panes.
+- Schedule card pencil and pause/play; snooze unified, history expandable. Tappable Service History, linked completions and expense report transaction cards replace secondary open buttons. Service item trash icon and editable category dropdown.
+- Consolidate no-data fuel status, use Update odometer consistently, split regional settings from appearance, remove redundant Service Book form Back, group advanced notification options. Keep EN/ID labels, display-only numeric behavior, schema and business logic unchanged.
+- Verification: host 21/21, native 202/202 (55 historical), release lint 0 errors/38 warnings, schema unchanged. Physical acceptance/signed APK pending; see QA checklist. Owner authorized .16, commit/push to main and CI polling. Signed build and physical acceptance pending.
+
 ## 0.0.5.15 — Regional settings checkpoint (candidate)
 
 - CI #66: all 190 Android tests pass, including previous locale and rotation regressions. Fix 25 mismatched format arguments in 14 EN/ID resources; integer/Long use %d, diagnostic font scale remains text. Lint stays enabled; rerun pending.
@@ -9,7 +16,7 @@ All notable project changes are documented here. This is an unreleased technical
 - CI #63 compilation fix: format BigInteger fuel aggregates without narrowing to Long; pass localized Context to the PDF print adapter. Add overflow/locale regression and localized print failure fallback; host 21/21 PASS, Android rerun pending.
 
 - English/Indonesian native strings, System default and language selector, compact status/button labels, localized dates, notification text and PDF. Preserve stored custom names.
-- Independent date, currency, distance, volume and efficiency settings. Display-only currency, no FX. km/mi, L/US gal/UK gal and all four economy units; canonical integer km/mL and calculations unchanged.
+- Final owner-approved display-only regional behavior supersedes the initial conversion checkpoint: independent date, currency, distance and volume labels, no numeric conversion; efficiency label derived from distance and volume. Canonical values, calculations and backup contract unchanged. REG-11 fallback uses localized resources in Expense Report and Service Book PDF; 200/200 regression PASS.
 - Export neutralizes date preference in staged DB; restore preserves destination regional preferences and supports v8/v9/v10. No schema change.
 - Host suite 21/21 PASS, including resource parity. Native compilation passed in #65; regression rerun, lint, signed main release and device acceptance pending. Residual technical errors and legacy labels need device review.
 

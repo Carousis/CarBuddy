@@ -219,12 +219,11 @@ internal class ExpenseReportScreen(
 
     private fun transactionCard(parent: LinearLayout, entry: ExpenseEntry,
                                 labels: Map<String, String>, compact: Boolean = false) = with(activity) {
-        val row = ui.card(parent, compact)
+        val row = ui.linkedCard(parent, activity.getString(R.string.text_open_record_114ef) + ": " + localText.expenseDescription(entry) + " · " + displayDates.format(entry.date) + " · " + displayCurrency.format(entry.amount), compact) { openSource(entry) }
         ui.label(row, localText.expenseDescription(entry), 18f, medium = true)
         val vehicle = if (!MULTI_VEHICLE_ENABLED) "" else " · ${labels[entry.carId] ?: "Vehicle unavailable"}"
         ui.label(row, "${displayDates.format(entry.date)}$vehicle · ${localText.expenseCategory(entry)}", 14f, ui.muted)
         ui.label(row, displayCurrency.format(entry.amount) + if (entry.incomplete) activity.getString(R.string.text_known_subtotal_6ae7c) else "", 20f, medium = true)
-        ui.action(row, activity.getString(R.string.text_open_record_114ef), icon = R.drawable.ic_forward) { openSource(entry) }
     }
 
     companion object { private const val PAGE_SIZE = 20 }

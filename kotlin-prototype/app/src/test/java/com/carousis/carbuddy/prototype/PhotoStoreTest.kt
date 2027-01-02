@@ -117,7 +117,7 @@ class PhotoStoreTest {
                 checkPhoto(content, "Suzuki Aerio photo", 192)
                 views(content).filterIsInstance<ImageButton>().single { it.contentDescription == "Settings" }.performClick()
                 checkPhoto(content, "Suzuki Aerio photo", 216)
-                views(content).filterIsInstance<Button>().single { it.text == "Edit Car Profile" }.performClick()
+                views(content).filterIsInstance<android.widget.ImageButton>().single { it.contentDescription == "Edit Car Profile" }.performClick()
                 val dialog = ShadowAlertDialog.getLatestAlertDialog()
                 checkPhoto(dialog.window!!.decorView, "Vehicle photo", 288)
                 dialog.dismiss()

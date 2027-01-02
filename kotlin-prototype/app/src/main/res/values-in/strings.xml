@@ -609,4 +609,10 @@
     <string name="error_date_pattern">Masukkan tanggal yang valid (%1$s).</string>
     <string name="error_print_pdf">Gagal mencetak PDF.</string>
     <string name="expense_service_record">"Catatan Servis"</string>
+    <string name="ui_regional_settings">Pengaturan regional</string>
+    <string name="ui_service_item">Item servis</string>
+    <string name="ui_disable_schedule">Nonaktifkan jadwal</string>
+    <string name="ui_enable_schedule">Aktifkan jadwal</string>
+    <string name="ui_snooze_settings">Pengaturan tunda</string>
+    <string name="ui_advanced_notifications">Lanjutan</string>
 </resources>

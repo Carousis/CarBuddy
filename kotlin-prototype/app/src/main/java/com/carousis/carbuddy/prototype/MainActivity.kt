@@ -308,22 +308,28 @@ class MainActivity : Activity() {
             }
         }
         setContentView(root)
-        val header = ui.row(body).apply { gravity = Gravity.CENTER_VERTICAL }
-        header.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_carbuddy)
-            contentDescription = "CarBuddy"
-        }, LinearLayout.LayoutParams(dp(32), dp(32)))
-        header.addView(ImageView(this).apply {
-            setImageResource(R.drawable.carbuddy_wordmark)
-            scaleType = ImageView.ScaleType.FIT_START
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LinearLayout.LayoutParams(0, dp(32), 1f).apply { marginStart = dp(8) })
-        ui.iconAction(header, this@MainActivity.getString(R.string.text_settings_c7f73), R.drawable.ic_settings, selected = page == Page.SETTINGS) {
-            serviceScreen.clear(); fuelScreen.clear(); expenseScreen.clear(); reportScreen.clear()
-            if (page == Page.MAINTENANCE) maintenanceScreen.back()
-            page = Page.SETTINGS; render()
+        val overview = (page != Page.MAINTENANCE || maintenanceScreen.isOverview) &&
+            !serviceScreen.isOpen && !fuelScreen.isOpen && !expenseScreen.isOpen && !reportScreen.isOpen
+        if (overview && page != Page.SETTINGS) {
+            val header = ui.row(body).apply { gravity = Gravity.CENTER_VERTICAL }
+            header.addView(ImageView(this).apply {
+                setImageResource(R.drawable.ic_carbuddy)
+                contentDescription = "CarBuddy"
+            }, LinearLayout.LayoutParams(dp(32), dp(32)))
+            header.addView(ImageView(this).apply {
+                setImageResource(R.drawable.carbuddy_wordmark)
+                scaleType = ImageView.ScaleType.FIT_START
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(0, dp(32), 1f).apply { marginStart = dp(8) })
+            ui.iconAction(header, this@MainActivity.getString(R.string.text_settings_c7f73), R.drawable.ic_settings) {
+                serviceScreen.clear(); fuelScreen.clear(); expenseScreen.clear(); reportScreen.clear()
+                if (page == Page.MAINTENANCE) maintenanceScreen.back()
+                page = Page.SETTINGS; render()
+            }
+            if (page != Page.HOME) text(body, pageLabel(page), 20f)
+        } else if (overview) {
+            ui.pageHeader(body, pageLabel(page)) { goBack() }
         }
-        if (page != Page.HOME && (page != Page.MAINTENANCE || maintenanceScreen.isOverview) && !serviceScreen.isOpen && !fuelScreen.isOpen && !expenseScreen.isOpen && !reportScreen.isOpen) text(body, pageLabel(page), 20f)
         try {
             val db = store ?: Store(this) { ReminderScheduler.request(applicationContext) }.also { store = it }
             displayDates = DisplayDates(db.dateDisplayFormat(), RegionalPreferences(this).locale())
@@ -583,11 +589,14 @@ class MainActivity : Activity() {
     private fun settings(db: Store) {
         val profile = ui.card(body)
         val car = db.cars().firstOrNull { it.id == db.activeId() && !it.archived }
-        ui.label(profile, this@MainActivity.getString(R.string.text_car_profile_8c427), 20f, medium = true)
-        if (car != null) carHeader(profile, car, false)
-        ui.action(profile, if (car == null) this@MainActivity.getString(R.string.text_create_car_profile_24771) else this@MainActivity.getString(R.string.text_edit_car_profile_ff289), primary = true,
-            icon = if (car == null) R.drawable.ic_add else R.drawable.ic_edit) {
-            attempt { vehicleForm(db, car) }
+        val profileTitle = ui.row(profile).apply { gravity = Gravity.CENTER_VERTICAL }
+        ui.label(profileTitle, getString(R.string.text_car_profile_8c427), 20f, medium = true)
+            .layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        if (car != null) {
+            ui.iconAction(profileTitle, getString(R.string.text_edit_car_profile_ff289), R.drawable.ic_edit) { attempt { vehicleForm(db, car) } }
+            carHeader(profile, car, false)
+        } else ui.action(profile, getString(R.string.text_create_car_profile_24771), primary = true, icon = R.drawable.ic_add) {
+            attempt { vehicleForm(db, null) }
         }
         val appearance = ui.card(body)
         ui.label(appearance, this@MainActivity.getString(R.string.text_appearance_41def), 20f, medium = true)
@@ -602,7 +611,9 @@ class MainActivity : Activity() {
                 attempt { db.setTheme(choices[choice]); recreate() }
             }.setNegativeButton(this@MainActivity.getString(R.string.text_cancel_77dfd), null).show()
         }
-        ui.action(appearance, this@MainActivity.getString(R.string.text_date_format_arg_afb13, displayDates.pattern)) {
+        val regionalCard = ui.card(body)
+        ui.label(regionalCard, getString(R.string.ui_regional_settings), 20f, medium = true)
+        ui.settingAction(regionalCard, this@MainActivity.getString(R.string.text_date_format_arg_afb13, displayDates.pattern)) {
             val formats = DateDisplayFormat.entries
             AlertDialog.Builder(this).setTitle(this@MainActivity.getString(R.string.text_date_format_94ee8)).setSingleChoiceItems(
                 formats.map { "${it.pattern} · ${it.format("2027-01-02", regional.locale())}" }.toTypedArray(), displayDates.ordinal
@@ -613,7 +624,7 @@ class MainActivity : Activity() {
         }
         val languageChoices = listOf("system", "en", "id")
         val languageLabels = listOf(getString(R.string.language_system), "English", "Bahasa Indonesia")
-        ui.action(appearance, getString(R.string.language_setting, languageLabels[languageChoices.indexOf(regional.language())])) {
+        ui.settingAction(regionalCard, getString(R.string.language_setting, languageLabels[languageChoices.indexOf(regional.language())])) {
             AlertDialog.Builder(this).setTitle(R.string.language_title).setSingleChoiceItems(
                 languageLabels.toTypedArray(), languageChoices.indexOf(regional.language())
             ) { dialog, choice ->
@@ -624,7 +635,7 @@ class MainActivity : Activity() {
             }.setNegativeButton(android.R.string.cancel, null).show()
         }
         fun unitChoice(title: String, selected: Int, labels: List<String>, change: (Int) -> Unit) {
-            ui.action(appearance, "$title: ${labels[selected]}") {
+            ui.settingAction(regionalCard, "$title: ${labels[selected]}") {
                 AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(
                     labels.toTypedArray(), selected
                 ) { dialog, choice ->
@@ -643,7 +654,7 @@ class MainActivity : Activity() {
             regional.setVolume(VolumeUnit.entries[it])
         }
         val currency = displayCurrency
-        ui.action(appearance, this@MainActivity.getString(R.string.text_currency_arg_6250b, currency.code)) {
+        ui.settingAction(regionalCard, this@MainActivity.getString(R.string.text_currency_arg_6250b, currency.code)) {
             val codes = java.util.Currency.getAvailableCurrencies().filter { it.defaultFractionDigits >= 0 }
                 .map { it.currencyCode }.sorted()
             AlertDialog.Builder(this).setTitle(this@MainActivity.getString(R.string.text_display_currency_fb2a7)).setSingleChoiceItems(
@@ -806,7 +817,7 @@ class MainActivity : Activity() {
         root.setBackgroundColor(ui.background)
         ui.pageHeader(root, this@MainActivity.getString(R.string.text_odometer_history_a6c29)) { render() }
         if (MULTI_VEHICLE_ENABLED || car.archived) ui.label(root, car.details.label, 16f, ui.muted)
-        if (!car.archived) ui.action(root, this@MainActivity.getString(R.string.text_add_reading_e3ce9), primary = true, icon = R.drawable.ic_add) { attempt { readingForm(db, car, null) } }
+        if (!car.archived) ui.action(root, this@MainActivity.getString(R.string.text_update_odometer_79ba6), primary = true, icon = R.drawable.ic_odometer) { attempt { readingForm(db, car, null) } }
         val readings = db.readings(car.id)
         if (readings.isEmpty()) text(root, this@MainActivity.getString(R.string.text_no_readings_yet_b9766))
         for ((index, reading) in readings.withIndex()) {
@@ -940,7 +951,7 @@ class MainActivity : Activity() {
         val km = distanceField(form, this@MainActivity.getString(R.string.text_odometer_arg_4b167, displayUnits.distance.symbol), reading?.km)
         val date = dateField(form, this@MainActivity.getString(R.string.text_date_eb9a4), reading?.date ?: today())
         val notes = field(form, this@MainActivity.getString(R.string.text_notes_optional_4d56c), reading?.notes)
-        saveForm(if (reading == null) this@MainActivity.getString(R.string.text_add_reading_e3ce9) else this@MainActivity.getString(R.string.text_edit_reading_b7af3), form) {
+        saveForm(if (reading == null) this@MainActivity.getString(R.string.text_update_odometer_79ba6) else this@MainActivity.getString(R.string.text_edit_reading_b7af3), form) {
             if (reading == null) db.addReading(car.id, readDistance(km) ?: error(this@MainActivity.getString(R.string.text_enter_a_valid_odometer_reading_4b314)), readIsoDate(date).orEmpty(), notes.value())
             else db.editReading(car.id, reading.id, readDistance(km) ?: error(this@MainActivity.getString(R.string.text_enter_a_valid_odometer_reading_4b314)), readIsoDate(date).orEmpty(), notes.value())
             history(db, car)

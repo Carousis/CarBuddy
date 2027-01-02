@@ -609,4 +609,10 @@
     <string name="error_date_pattern">Enter a valid date (%1$s).</string>
     <string name="error_print_pdf">Could not print PDF.</string>
     <string name="expense_service_record">"Service record"</string>
+    <string name="ui_regional_settings">Regional settings</string>
+    <string name="ui_service_item">Service item</string>
+    <string name="ui_disable_schedule">Disable schedule</string>
+    <string name="ui_enable_schedule">Enable schedule</string>
+    <string name="ui_snooze_settings">Snooze settings</string>
+    <string name="ui_advanced_notifications">Advanced</string>
 </resources>

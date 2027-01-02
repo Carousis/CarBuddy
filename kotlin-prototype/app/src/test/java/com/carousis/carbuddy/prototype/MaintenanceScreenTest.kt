@@ -76,7 +76,9 @@ class MaintenanceScreenTest {
                 assertFalse(hasText(root(), "Garage"))
                 click(root(), "Settings")
                 assertTrue(hasText(root(), "Car Profile"))
-                assertTrue(hasText(root(), "Edit Car Profile"))
+                assertTrue(hasText(root(), "Regional settings"))
+                assertFalse(views(root()).any { it is android.widget.ImageButton && it.contentDescription == "Settings" })
+                assertTrue(views(root()).any { it is android.widget.ImageButton && it.contentDescription == "Edit Car Profile" })
                 assertFalse(hasText(root(), "B Two"))
             } finally {
                 controller.pause().stop().destroy()
@@ -84,6 +86,54 @@ class MaintenanceScreenTest {
         } finally {
             context.deleteDatabase("carbuddy.sqlite")
         }
+    }
+
+    @Test fun cleanupScheduleActionsStayOnCardAndSnoozeHasOneEntry() {
+        val context = RuntimeEnvironment.getApplication()
+        context.deleteDatabase("carbuddy.sqlite")
+        try {
+            val (carId, scheduleId) = Store(context).use { store ->
+                store.addCar(VehicleDetails("A", "One", 2004), 185000, today())
+                val id = store.activeId()!!
+                id to store.maintenance.saveSchedule(id, MaintenancePlan("Oil", intervalKm = 5000, initialKm = 180000))
+            }
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                fun root() = controller.get().window.decorView
+                click(root(), "Maintenance")
+                click(root(), "Oil · Due")
+                val edit = views(root()).filterIsInstance<android.widget.ImageButton>()
+                    .single { it.contentDescription == "Edit schedule" }
+                val pause = views(root()).filterIsInstance<android.widget.ImageButton>()
+                    .single { it.contentDescription == "Disable schedule" }
+                assertSame(edit.parent, pause.parent)
+                assertTrue(views(edit.parent as View).filterIsInstance<TextView>().any { it.text == "Oil" })
+                assertFalse(views(root()).any { it.contentDescription == "Settings" })
+                click(root(), "Edit schedule")
+                latestDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+                idle()
+                click(root(), "Snooze settings")
+                latestDialog().listView.performItemClick(latestDialog().listView.getChildAt(0), 0, 0)
+                idle()
+                assertTrue(Store(context).use { it.maintenance.scheduleDetail(carId, scheduleId).snoozedUntil != null })
+                click(root(), "Snooze settings")
+                latestDialog().getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
+                idle()
+                assertNull(Store(context).use { it.maintenance.scheduleDetail(carId, scheduleId).snoozedUntil })
+                click(root(), "Disable schedule")
+                latestDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+                idle()
+                assertTrue(Store(context).use { it.maintenance.scheduleDetail(carId, scheduleId).plan.enabled })
+                click(root(), "Disable schedule")
+                latestDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                idle()
+                assertFalse(Store(context).use { it.maintenance.scheduleDetail(carId, scheduleId).plan.enabled })
+                click(root(), "Enable schedule")
+                latestDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                idle()
+                assertTrue(Store(context).use { it.maintenance.scheduleDetail(carId, scheduleId).plan.enabled })
+            } finally { controller.pause().stop().destroy() }
+        } finally { context.deleteDatabase("carbuddy.sqlite") }
     }
 
     @Test fun actualMileageIsBlankAndDirtyCancelKeepsData() {
@@ -221,7 +271,7 @@ class MaintenanceScreenTest {
                 assertFalse(hasText(root(), "Switch car"))
                 assertFalse(hasText(root(), "Garage"))
                 click(root(), "Settings")
-                assertTrue(hasText(root(), "Edit Car Profile"))
+                assertTrue(views(root()).any { it is android.widget.ImageButton && it.contentDescription == "Edit Car Profile" })
                 assertFalse(hasText(root(), "Toyota Avanza"))
                 click(root(), "Home")
                 assertTrue(hasText(root(), "185,000 km"))
@@ -302,6 +352,7 @@ class MaintenanceScreenTest {
                 Store(context).use { assertEquals(3, it.readings(id).size) }
                 click(form.window!!.decorView, "Save")
                 assertTrue(hasText(root(), "Odometer history"))
+                assertTrue(hasText(root(), "Update odometer"))
                 assertFalse(hasText(root(), "A One"))
                 RuntimeEnvironment.setQualifiers("w1024dp-h600dp-land")
                 activity.onConfigurationChanged(activity.resources.configuration)
@@ -429,6 +480,15 @@ class MaintenanceScreenTest {
                 fields[4].setText("Combined service")
                 assertEquals("1", fields[5].text.toString())
                 assertEquals("", fields[6].text.toString())
+                click(formRoot, "Add item")
+                val deleteIcons = views(formRoot).filterIsInstance<android.widget.ImageButton>()
+                    .filter { it.contentDescription == "Remove item" }.toList()
+                assertEquals(2, deleteIcons.size)
+                deleteIcons.last().performClick()
+                idle()
+                assertEquals(1, views(formRoot).filterIsInstance<android.widget.ImageButton>()
+                    .count { it.contentDescription == "Remove item" })
+                assertEquals("Combined service", fields[4].text.toString())
                 // Layout-only reconfiguration retains the same in-memory editor.
                 activity.onConfigurationChanged(activity.resources.configuration)
                 idle()
@@ -457,6 +517,8 @@ class MaintenanceScreenTest {
                 click(root, "Maintenance")
                 assertTrue(hasText(root, "Record Service"))
                 click(root, "Oil · Up to date")
+                assertFalse(views(root).any { it.isClickable && it.contentDescription?.toString()?.startsWith("Open Service Record: ") == true })
+                click(root, "Completion history")
                 click(root, "Open Service Record")
                 assertFalse(hasText(root, "A One"))
                 assertTrue(hasText(root, "Combined service"))
@@ -592,7 +654,7 @@ class MaintenanceScreenTest {
             return
         }
         val button = views(root).first { it.isEnabled &&
-            ((it is Button && it.text.toString() == label) || (it is android.widget.ImageButton && it.contentDescription == label)) }
+            ((it is Button && it.text.toString() == label) || (it.isClickable && (it.contentDescription == label || it.contentDescription?.toString()?.startsWith(label + ": ") == true))) }
         assertTrue(button.performClick())
         idle()
     }

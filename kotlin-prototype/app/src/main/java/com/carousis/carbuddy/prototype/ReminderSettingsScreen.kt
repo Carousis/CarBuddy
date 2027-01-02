@@ -48,18 +48,6 @@ internal class ReminderSettingsScreen(private val activity: MainActivity, privat
         if (!maintenanceAllowed || !odometerAllowed) {
             ui.action(card, activity.getString(R.string.text_android_notification_settings_b9e03), icon = R.drawable.ic_settings) { openSystemSettings() }
         }
-        ui.action(card, if (expanded) activity.getString(R.string.text_hide_notification_options_22cd7) else activity.getString(R.string.text_notification_options_bc01b)) {
-            expanded = !expanded; refresh()
-        }
-        if (!expanded) return
-        ui.label(card, activity.getString(R.string.text_android_may_delay_background_notifications_4fb34), 14f, ui.muted)
-        if (maintenanceAllowed) ui.action(card, activity.getString(R.string.text_send_test_notification_258d3), icon = R.drawable.ic_bell) {
-            val posted = notifications.sendTest()
-            Toast.makeText(activity, if (posted) activity.getString(R.string.text_test_notification_sent_93829) else activity.getString(R.string.text_notifications_are_blocked_c04fa),
-                Toast.LENGTH_SHORT).show()
-            if (!posted) refresh()
-        }
-
         toggle(card, activity.getString(R.string.text_upcoming_maintenance_7c4a3), value.upcoming) { save(value.copy(upcoming = it)) }
         if (value.upcoming) {
             ui.label(card, activity.getString(R.string.text_global_notification_lead_times_do_not_chan_8818d), 14f, ui.muted)
@@ -81,6 +69,19 @@ internal class ReminderSettingsScreen(private val activity: MainActivity, privat
         toggle(card, activity.getString(R.string.text_odometer_update_reminder_aec67), value.odometer) { save(value.copy(odometer = it)) }
         if (value.odometer) choice(card, activity.getString(R.string.text_remind_after_no_update_0680b), value.odometerDays,
             ReminderPreferences.ODOMETER_OPTIONS, activity.getString(R.string.text_days_5548a)) { save(value.copy(odometerDays = it)) }
+        ui.settingAction(card, activity.getString(R.string.ui_advanced_notifications)) {
+            expanded = !expanded; refresh()
+        }
+        if (expanded) {
+            if (maintenanceAllowed && odometerAllowed) ui.settingAction(card, activity.getString(R.string.text_android_notification_settings_b9e03)) { openSystemSettings() }
+            ui.label(card, activity.getString(R.string.text_android_may_delay_background_notifications_4fb34), 14f, ui.muted)
+            if (maintenanceAllowed) ui.settingAction(card, activity.getString(R.string.text_send_test_notification_258d3)) {
+                val posted = notifications.sendTest()
+                Toast.makeText(activity, if (posted) activity.getString(R.string.text_test_notification_sent_93829) else activity.getString(R.string.text_notifications_are_blocked_c04fa),
+                    Toast.LENGTH_SHORT).show()
+                if (!posted) refresh()
+            }
+        }
     }
 
     private fun save(value: ReminderSettings) {

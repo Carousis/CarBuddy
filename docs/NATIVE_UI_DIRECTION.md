@@ -1,5 +1,16 @@
 # Native UI direction — Modern Automotive Minimalist
 
+## Owner-approved UI cleanup pitch — 0.0.5.16 (2027-01-02)
+
+- Root pages retain branding and Settings access; subordinate pages use one Back/title row and retain the existing portrait bottom navigation or landscape rail where already present. Settings uses its own Back/title instead of a gear shortcut to itself. Home recording shortcuts and wide overview panes remain unchanged.
+- Schedule detail: pencil and pause/play controls beside the schedule name within its card, with localized accessible labels and existing confirmation. Last completion/basis stays in the card; expand completion history when needed (also expands after successful Quick Complete). Snooze dialog includes cancel snooze when applicable. Linked completion cards open the original Service Record.
+- Service History and Expense Report: entire card opens the original record with a trailing chevron. Preserve details, paging, filtering and statistics. Service editor uses an accessible trash icon in each item heading; keep Save/Cancel and all fields.
+- Manual Expense: editable category field with adjacent dropdown icon (choose saved category or type a custom value, retaining canonical category identity).
+- Fuel Log: show a single collecting-data status when both estimates are unavailable, retain useful samples/reset, and render trend title only when chart data exists.
+- Odometer History uses Update odometer, matching Home. Settings separates regional settings from appearance and makes existing Car Profile edit an icon; preserve create, backup, restore and report actions.
+- Service Book form has one contextual Back. Notification timing/toggles remain available while OS settings and test notification are grouped under Advanced; permission remediation stays visible immediately.
+- No new theme, data, calculation, localization semantics or dependencies. Physical display/large-font, tap targets, accessibility and head-unit acceptance still require device verification.
+
 Owner approved the modern automotive minimalist direction on 2026-12-31, reported .09 installed and safe on the phone, approved the UI pitch and authorized .10. Phase 2.4 stays paused. Use the existing Android Views, system SQLite and minimum Android API 24; no Compose, Flutter, WebView or Material Components dependency is proposed.
 
 ## Recommended: modern automotive, not a tablet-sized phone UI
